@@ -64,6 +64,6 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting. Wireless tools are i
 
 ## Credits and license
 
-PocketOS is derived from [AmoledOS](https://github.com/charliejgallo/ESP32S3_AmoledOS) by Charlie Gallo. The original project provides the firmware architecture, dynamic loader, applications and watchface foundation. Upstream documentation and historical screenshots describe the original hardware, not validated PocketOS functionality.
+PocketOS is developed by Klimis Pepes as a fork of [AmoledOS](https://github.com/charliejgallo/ESP32S3_AmoledOS) by Charlie Gallo. The original project provides the firmware architecture, dynamic loader, applications and watchface foundation. Upstream documentation and historical screenshots describe the original hardware, not validated PocketOS functionality.
 
 PocketOS is distributed under the [MIT License](LICENSE). Original copyright and third-party license notices remain applicable.
