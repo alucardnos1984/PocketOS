@@ -46,7 +46,7 @@ table.disp th { color: var(--dim); font-weight: 500; }
         extraible. Mientras la tiene la computadora el reloj no la tiene:
         expulsala para devolversela.</span></span>
   </label>
-  <label class="opcion">
+  <label class="opcion" id="opcion-host">
     <input type="radio" name="modo" value="host">
     <span><b data-t="m_host">Host: un pendrive en el reloj</b>
       <span class="pie" data-t="m_host_desc">El reloj es el que manda en el cable.
@@ -271,6 +271,8 @@ function pintar(d) {
       : "hprt " + r.hprt + "  gotgctl " + r.gotgctl + "  gintsts " + r.gintsts +
         "  wrap " + r.wrap_otg_conf + "  rtc " + r.rtc_usb_conf;
 
+  /* A board that cannot power a USB device (the 1.91-M) does not offer host mode. */
+  $("opcion-host").hidden = s.host_ok === false;
   $("sec-teclas").hidden = s.mode !== "device";
   $("sec-host").hidden = s.mode !== "host";
   if (s.mode === "host") {

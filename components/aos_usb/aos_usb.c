@@ -21,6 +21,11 @@
  * Every switch logs the internal / executable heap before and after, which is
  * test T3: the cost of each stack, in the log and in /api/usb ("mem"). */
 #include "sdkconfig.h"
+#ifdef CONFIG_AOS_BOARD_HAS_USB_HOST
+#define USB_HOST_OK 1
+#else
+#define USB_HOST_OK 0       /* the 1.91-M: no VBUS output on its port */
+#endif
 #include <string.h>
 #include <stdio.h>
 #include "freertos/FreeRTOS.h"
@@ -1275,6 +1280,14 @@ void aos_usb_console_on_cdc(bool on)
 
 bool aos_usb_mode_set(aos_usb_mode_t mode)
 {
+    /* The 1.91-M's USB-C port is device-only: nothing on the board can put
+     * VBUS on it, so a pendrive, keyboard or webcam would sit unpowered.
+     * Host mode is refused rather than tried (plan 4.8), and Settings and
+     * the portal do not offer it (CONFIG_AOS_BOARD_HAS_USB_HOST). */
+    if (mode == AOS_USB_HOST && !USB_HOST_OK) {
+        ESP_LOGW(TAG, "USB host mode is not available on this board (no VBUS output)");
+        return false;
+    }
     if (!ensure_init()) {
         return false;
     }
@@ -1339,9 +1352,10 @@ bool aos_usb_mode_set(aos_usb_mode_t mode)
 int aos_usb_status_json(char *out, size_t len)
 {
     ensure_init();
-    int n = snprintf(out, len, "{\"mode\":\"%s\",\"console_on_cdc\":%s,\"card_away\":%s,\"net_up\":%s,\"net_ip\":\"%s\",\"hid_ready\":%s,"
+    int n = snprintf(out, len, "{\"mode\":\"%s\",\"host_ok\":%s,\"console_on_cdc\":%s,\"card_away\":%s,\"net_up\":%s,\"net_ip\":\"%s\",\"hid_ready\":%s,"
                      "\"boot_step\":%lu,\"seen\":%d,\"devices\":[",
-                     aos_usb_mode_name(s_mode), s_console_on_cdc ? "true" : "false",
+                     aos_usb_mode_name(s_mode), USB_HOST_OK ? "true" : "false",
+                     s_console_on_cdc ? "true" : "false",
                      s_card_away ? "true" : "false", aos_usb_net_up() ? "true" : "false",
                      aos_usb_net_up() ? "192.168.7.1" : "", aos_usb_hid_ready() ? "true" : "false",
                      (unsigned long)s_boot_step, s_seen);

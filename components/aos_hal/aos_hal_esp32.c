@@ -30,6 +30,8 @@
 #include "esp_memory_utils.h"
 #include "esp_mac.h"
 #include "esp_random.h"
+#include "bootloader_random.h"   /* the entropy source for credentials, at boot */
+#include "psa/crypto.h"          /* SHA-256 for credentials (Mbed TLS 4: PSA) */
 #include "esp_wifi.h"
 #include "mdns.h"
 #include "esp_netif.h"
@@ -4245,7 +4247,12 @@ void aos_hal_net_enable(bool on)
 /* Onboarding through the board's own access point                             */
 /* -------------------------------------------------------------------------- */
 
-#define AOS_AP_PASS     "amoledos"      /* WPA2 asks for 8 characters minimum */
+/* No fixed default password (Phase 4.2b security change). The inherited
+ * firmware shipped one, "amoledos", the same on every device: anyone who
+ * knew it could join a board's setup AP and reach the home Wi-Fi form.
+ * Each device now makes its own on first use (ap_pass_device(), below),
+ * keeps it in NVS and shows it on its screen with the QR. */
+#define AOS_AP_KEY_DEVPASS  "ap_pass_dev"
 
 bool aos_hal_net_has_credentials(void)
 {
@@ -4322,14 +4329,123 @@ static const char AP_PASS_ALFABETO[] =
     "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 #define AP_PASS_LARGO   10
 
-static void ap_pass_generar(char *out, size_t len)
+/* --------------------------------------------------------------------------
+ * Randomness for credentials
+ *
+ * ESP-IDF (docs: api-reference/system/random): once the app runs, esp_random()
+ * returns true random numbers only while Wi-Fi or Bluetooth is running, or
+ * between bootloader_random_enable() and bootloader_random_disable(); the
+ * latter must be called before the ADC or the radio are used. The hotspot's
+ * password is wanted before the radio is up (the screen shows it and its QR
+ * first), and the battery ADC starts in aos_board_init().
+ *
+ * So one 32-byte seed is captured at boot with the internal (SAR ADC) entropy
+ * source on, before the ADC driver or Wi-Fi exist (aos_hal_init()). Every
+ * credential is derived from it: SHA-256 over the seed, a counter and fresh
+ * esp_random() words. Without the seed no credential is made, and the hotspot
+ * does not start.
+ * -------------------------------------------------------------------------- */
+static uint8_t  s_cred_seed[32];
+static DRAM_ATTR uint32_t s_cred_counter;   /* internal RAM: atomics, not PSRAM */
+static bool     s_cred_seed_ok;
+
+static void cred_entropy_capture(void)
 {
-    /* esp_random() uses the hardware generator; with the radio up it has real
-     * entropy, and here it runs right before esp_wifi_start(). */
-    for (size_t i = 0; i + 1 < len && i < AP_PASS_LARGO; i++) {
-        out[i] = AP_PASS_ALFABETO[esp_random() % (sizeof(AP_PASS_ALFABETO) - 1)];
-        out[i + 1] = 0;
+    bootloader_random_enable();
+    esp_fill_random(s_cred_seed, sizeof(s_cred_seed));
+    bootloader_random_disable();        /* before the ADC driver and Wi-Fi */
+    s_cred_seed_ok = true;
+}
+
+/* 32 bytes of credential material; false with no true-random seed. */
+static bool cred_random(uint8_t out[32])
+{
+    if (!s_cred_seed_ok || psa_crypto_init() != PSA_SUCCESS) {
+        return false;
     }
+    uint8_t in[32 + 4 + 16];
+    uint32_t n = __atomic_add_fetch(&s_cred_counter, 1, __ATOMIC_RELAXED);
+    memcpy(in, s_cred_seed, 32);
+    memcpy(in + 32, &n, sizeof(n));
+    esp_fill_random(in + 36, 16);
+    size_t got = 0;
+    bool ok = psa_hash_compute(PSA_ALG_SHA_256, in, sizeof(in), out, 32, &got) == PSA_SUCCESS &&
+              got == 32;
+    memset(in, 0, sizeof(in));
+    return ok;
+}
+
+/* For the portal's access token, sessions and confirmation codes
+ * (aos_access.c). Named aos_access_* so that tools/gen_symbols.py never lends
+ * it to a module. False, and 'out' zeroed, with no secure source. */
+bool aos_access_random(void *out, size_t len)
+{
+    uint8_t blk[32];
+    uint8_t *p = out;
+    size_t left = len;
+    while (left) {
+        if (!cred_random(blk)) {
+            memset(out, 0, len);
+            return false;
+        }
+        size_t n = left < sizeof(blk) ? left : sizeof(blk);
+        memcpy(p, blk, n);
+        p += n;
+        left -= n;
+    }
+    memset(blk, 0, sizeof(blk));
+    return true;
+}
+
+/* A new password of AP_PASS_LARGO characters, uniform over the alphabet
+ * (bytes past the largest multiple of its size are dropped, so no character
+ * is likelier than another). False, and 'out' empty, with no secure source. */
+static bool ap_pass_generar(char *out, size_t len)
+{
+    const unsigned n = sizeof(AP_PASS_ALFABETO) - 1;
+    const unsigned limit = 256 - (256 % n);
+    uint8_t buf[32];
+    size_t i = 0;
+    if (len < AP_PASS_LARGO + 1) {
+        return false;
+    }
+    out[0] = 0;
+    while (i < AP_PASS_LARGO) {
+        if (!cred_random(buf)) {
+            out[0] = 0;
+            return false;
+        }
+        for (size_t k = 0; k < sizeof(buf) && i < AP_PASS_LARGO; k++) {
+            if (buf[k] < limit) {
+                out[i++] = AP_PASS_ALFABETO[buf[k] % n];
+            }
+        }
+    }
+    out[i] = 0;
+    memset(buf, 0, sizeof(buf));
+    return true;
+}
+
+/* The device's own default password: made once with the hardware RNG,
+ * then kept. Used whenever the owner has not set one ("empty" in the
+ * portal means "back to the device's default", never an open network). */
+static void ap_pass_device(char *out, size_t len)
+{
+    char guardada[AP_PASS_LARGO + 1] = {0};
+    if (aos_hal_pref_get_str(AOS_AP_KEY_DEVPASS, guardada, sizeof(guardada)) &&
+        strlen(guardada) == AP_PASS_LARGO) {
+        snprintf(out, len, "%s", guardada);
+        return;
+    }
+    if (!ap_pass_generar(guardada, sizeof(guardada))) {
+        out[0] = 0;
+        ESP_LOGE(TAG, "softAP: no secure random source; no password made, the hotspot stays off");
+        return;
+    }
+    aos_hal_pref_set_str(AOS_AP_KEY_DEVPASS, guardada);
+    snprintf(out, len, "%s", guardada);
+    memset(guardada, 0, sizeof(guardada));
+    ESP_LOGI(TAG, "softAP: a per-device password was generated and stored");
 }
 
 /* Leaves in s_ap_ssid / s_ap_pass whatever should be used right now. With
@@ -4357,8 +4473,12 @@ static void ap_config_resolver(bool rotar)
          * working for as long as it lasts. */
         if (rotar || !hay) {
             char nueva[AP_PASS_LARGO + 1] = {0};
-            ap_pass_generar(nueva, sizeof(nueva));
+            if (!ap_pass_generar(nueva, sizeof(nueva))) {
+                s_ap_pass[0] = 0;       /* no hotspot: aos_hal_net_ap_start() refuses */
+                return;
+            }
             snprintf(s_ap_pass, sizeof(s_ap_pass), "%s", nueva);
+            memset(nueva, 0, sizeof(nueva));
             aos_hal_pref_set_str(AOS_AP_KEY_PASS, s_ap_pass);
         } else {
             snprintf(s_ap_pass, sizeof(s_ap_pass), "%s", clave);
@@ -4366,7 +4486,11 @@ static void ap_config_resolver(bool rotar)
         return;
     }
 
-    snprintf(s_ap_pass, sizeof(s_ap_pass), "%s", hay ? clave : AOS_AP_PASS);
+    if (hay) {
+        snprintf(s_ap_pass, sizeof(s_ap_pass), "%s", clave);
+    } else {
+        ap_pass_device(s_ap_pass, sizeof(s_ap_pass));
+    }
 }
 
 const char *aos_hal_net_ap_ssid(void)
@@ -4395,7 +4519,7 @@ bool aos_hal_net_ap_set_config(const char *ssid, const char *pass,
         return false;
     }
     /* WPA2 asks for between 8 and 63 characters. Empty is legitimate: it means
-     * "go back to the factory one", not "open network" - a setup AP with no
+     * "go back to the device's own default", not "open network" - a setup AP with no
      * password leaves the home WiFi form within anybody's reach. */
     if (mode == AOS_AP_PASS_FIXED && pass && pass[0] &&
         (strlen(pass) < 8 || strlen(pass) > 63)) {
@@ -4449,6 +4573,13 @@ bool aos_hal_net_ap_start(void)
     memcpy(ap.ap.ssid, s_ap_ssid, n_ssid);
     ap.ap.ssid_len = (uint8_t)n_ssid;
 
+    /* No hotspot without a secure password: one set by the owner, or one made
+     * from the true-random seed. Never an open network, never a guessable key. */
+    if (strlen(s_ap_pass) < 8) {
+        ESP_LOGE(TAG, "access point refused: no secure password");
+        return false;
+    }
+
     /* The password is terminated: 63 characters plus the zero, which is the
      * WPA2 maximum and what aos_hal_net_ap_set_config() validates. */
     size_t n_pass = strlen(s_ap_pass);
@@ -4498,8 +4629,8 @@ bool aos_hal_net_ap_start(void)
     }
 
     s_ap_active = true;
-    ESP_LOGI(TAG, "access point up: %s / %s -> http://%s/",
-             s_ap_ssid, s_ap_pass, s_ap_ip);
+    /* The password is not logged: the log is kept for the portal's /registro. */
+    ESP_LOGI(TAG, "access point up: %s -> http://%s/", s_ap_ssid, s_ap_ip);
     return true;
 }
 
@@ -7205,6 +7336,10 @@ bool aos_hal_init(void)
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
     aos_board_gpio_safe_init();
+    /* The seed for credentials, while the internal entropy source may still be
+     * switched on: before aos_board_init() starts the battery ADC, and before
+     * Wi-Fi (see "Randomness for credentials"). */
+    cred_entropy_capture();
     aos_board_init();
     /* On a fitted battery that is too low, deep sleep now, before the
      * display or the radio draw anything (plan 4.7). No-op without one. */

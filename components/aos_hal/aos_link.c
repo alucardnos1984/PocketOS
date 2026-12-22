@@ -60,7 +60,11 @@
 #define LINK_BUMP_WINDOW_MS 400
 #define LINK_PAIR_QUIET_MS  3000
 #define LINK_RSSI_NEAR      (-50)
-#define LINK_PMK            "AmoledOS-link-01"
+/* A key fixed in the source and shared by every device: anyone with the
+ * source can derive it. The link is DISABLED on PocketOS until a security
+ * review replaces it with per-pair keys (Phase 4.2b; see AOS_LINK_ENABLED). */
+#define LINK_PMK            "PocketOS-link-01"
+#define AOS_LINK_ENABLED    0
 
 #define LINK_RING_LEN       16          /* fast frames waiting for the app */
 #define LINK_REL_WINDOW     4
@@ -757,6 +761,11 @@ void aos_link_bump_hint(void)
 
 bool aos_hal_link_start(void)
 {
+#if !AOS_LINK_ENABLED
+    /* Disabled pending a security review (fixed shared key, see LINK_PMK).
+     * The apps that use the link already handle a start that fails. */
+    return false;
+#endif
     if (s_started) {
         return true;
     }

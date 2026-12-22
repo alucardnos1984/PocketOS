@@ -49,4 +49,14 @@ menu "PocketOS board"
             only after the coexistence stress test passes at 40
             (docs/PHASE42-BOARD-SUPPORT-PLAN.md, section 8).
 
+    config AOS_BOARD_HAS_USB_HOST
+        bool
+        default n
+        help
+            Whether the board can power a USB device on its port (VBUS out).
+            The 1.91-M cannot: its USB-C port is device-only. With this off,
+            USB host mode (a flash drive, a keyboard, a webcam on the
+            device) is refused, and Settings and the portal do not offer it.
+            Not user-settable: it follows the board.
+
 endmenu

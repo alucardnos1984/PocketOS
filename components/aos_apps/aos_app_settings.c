@@ -27,6 +27,17 @@
 #include "aos_quick.h"
 #include "aos_gesture.h"
 #include "aos_update.h"      /* Settings -> Update */
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
+/* USB host mode is offered only on a board that can power the device on its
+ * port. Not the 1.91-M (CONFIG_AOS_BOARD_HAS_USB_HOST unset), nor the
+ * simulator. */
+#ifdef CONFIG_AOS_BOARD_HAS_USB_HOST
+#define USB_HOST_OFFERED 1
+#else
+#define USB_HOST_OFFERED 0
+#endif
 
 #include <math.h>
 #include <stdio.h>
@@ -2469,6 +2480,12 @@ static void build_usb(lv_obj_t *p)
     lv_obj_t *c = card(p);
     int mode = (int)aos_hal_usb_mode();
     for (int i = 0; i < 4; i++) {
+        /* No host mode on a board that cannot power the device (the 1.91-M):
+         * the row is not offered at all. */
+        if (i == AOS_HAL_USB_HOST && !USB_HOST_OFFERED) {
+            s_set.usb_check[i] = NULL;
+            continue;
+        }
         s_set.usb_check[i] = radio_row(c, usb_name(i), i == mode, usb_mode_cb, i);
     }
     s_set.usb_label = note(p, "");

@@ -33,8 +33,28 @@ static uint32_t random32(void)
 static SemaphoreHandle_t s_mx;
 #define LOCK()      xSemaphoreTake(s_mx, portMAX_DELAY)
 #define UNLOCK()    xSemaphoreGive(s_mx)
-#define random32()  esp_random()
+/* The firmware's credential generator (aos_hal_esp32.c, "Randomness for
+ * credentials"): SHA-256 over a seed taken from a true-random source at boot.
+ * esp_random() alone is only pseudo-random while the radio is off, and the
+ * token is made on the first boot, possibly before Wi-Fi. The aos_access_
+ * prefix keeps it out of the modules' symbol table (tools/gen_symbols.py). */
+bool aos_access_random(void *out, size_t len);
 #endif
+
+/* Fills 'out' with random bytes; false (and zeros) if there is no secure
+ * source, in which case the caller makes nothing rather than something weak. */
+static bool random_bytes(void *out, size_t len)
+{
+#ifdef AOS_SIM
+    uint8_t *p = out;
+    for (size_t i = 0; i < len; i++) {
+        p[i] = (uint8_t)random32();
+    }
+    return true;
+#else
+    return aos_access_random(out, len);
+#endif
+}
 
 #define PREF_NETS   "web_redes"
 #define PREF_TOKEN  "web_token"
@@ -67,16 +87,23 @@ static struct {
 static uint32_t s_denials;              /* in a row: each doubles the wait */
 static uint64_t s_wait_until_ms;
 
-static void random_hex(char *out, size_t hex_len)
+/* hex_len hex digits. With no secure source 'out' is left empty, and an
+ * empty token or session id never matches (same_id() wants the full length). */
+static bool random_hex(char *out, size_t hex_len)
 {
     static const char HEX[] = "0123456789abcdef";
-    for (size_t i = 0; i < hex_len; i += 8) {
-        uint32_t r = random32();
-        for (size_t j = 0; j < 8 && i + j < hex_len; j++) {
-            out[i + j] = HEX[(r >> (4 * j)) & 0xF];
-        }
+    uint8_t r[AOS_ACCESS_ID_LEN / 2 + 1];
+    size_t bytes = (hex_len + 1) / 2;
+    out[0] = 0;
+    if (bytes > sizeof r || !random_bytes(r, bytes)) {
+        return false;
+    }
+    for (size_t i = 0; i < hex_len; i++) {
+        out[i] = HEX[(r[i / 2] >> (4 * (i & 1))) & 0xF];
     }
     out[hex_len] = 0;
+    memset(r, 0, sizeof r);
+    return true;
 }
 
 /* The same time whatever the first difference: a session id is not guessed
@@ -123,8 +150,9 @@ void aos_access_init(void)
     }
     if (!aos_hal_pref_get_str(PREF_TOKEN, s_token, sizeof s_token) ||
         strlen(s_token) != AOS_ACCESS_ID_LEN) {
-        random_hex(s_token, AOS_ACCESS_ID_LEN);
-        aos_hal_pref_set_str(PREF_TOKEN, s_token);
+        if (random_hex(s_token, AOS_ACCESS_ID_LEN)) {
+            aos_hal_pref_set_str(PREF_TOKEN, s_token);
+        }
     }
     s_ready = true;
 }
@@ -231,9 +259,15 @@ void aos_access_sessions_close_all(void)
     UNLOCK();
 }
 
-/* with the lock held */
-static void session_new(char *out)
+/* with the lock held. False, with no slot taken and 'out' empty, if there
+ * is no secure random source: nothing is evicted for an id that can't be made. */
+static bool session_new(char *out)
 {
+    char id[AOS_ACCESS_ID_LEN + 1];
+    out[0] = 0;
+    if (!random_hex(id, AOS_ACCESS_ID_LEN)) {
+        return false;
+    }
     int slot = 0;
     for (int i = 0; i < AOS_ACCESS_SESSIONS_MAX; i++) {
         if (!s_sessions[i].id[0]) {
@@ -244,9 +278,11 @@ static void session_new(char *out)
             slot = i;
         }
     }
-    random_hex(s_sessions[slot].id, AOS_ACCESS_ID_LEN);
+    memcpy(s_sessions[slot].id, id, AOS_ACCESS_ID_LEN + 1);
+    memset(id, 0, sizeof id);
     s_sessions[slot].serial = ++s_serial;
     memcpy(out, s_sessions[slot].id, AOS_ACCESS_ID_LEN + 1);
+    return true;
 }
 
 bool aos_access_token_ok(const char *token)
@@ -270,8 +306,9 @@ void aos_access_token_new(void)
 {
     aos_access_init();
     LOCK();
-    random_hex(s_token, AOS_ACCESS_ID_LEN);
-    aos_hal_pref_set_str(PREF_TOKEN, s_token);
+    if (random_hex(s_token, AOS_ACCESS_ID_LEN)) {
+        aos_hal_pref_set_str(PREF_TOKEN, s_token);
+    }
     UNLOCK();
 }
 
@@ -311,10 +348,15 @@ bool aos_access_ask(const char *from, uint32_t *id, uint16_t *code, uint32_t *wa
         UNLOCK();
         return true;
     }
+    uint32_t r[2];
+    if (!random_bytes(r, sizeof r)) {
+        UNLOCK();
+        return false;               /* no code without a secure random source */
+    }
     memset(&s_ask, 0, sizeof s_ask);
     s_ask.active = true;
-    s_ask.id = random32() | 1;
-    s_ask.code = (uint16_t)(1000 + random32() % 9000);
+    s_ask.id = r[0] | 1;
+    s_ask.code = (uint16_t)(1000 + r[1] % 9000);
     snprintf(s_ask.from, sizeof s_ask.from, "%s", from);
     s_ask.since_ms = now;
     s_ask.state = AOS_ACCESS_ASK_PENDING;
@@ -363,10 +405,13 @@ void aos_access_answer(bool allow)
     LOCK();
     if (s_ask.active && s_ask.state == AOS_ACCESS_ASK_PENDING) {
         s_ask.since_ms = aos_hal_uptime_ms();
-        if (allow) {
-            session_new(s_ask.session);
+        if (allow && session_new(s_ask.session)) {
             s_ask.state = AOS_ACCESS_ASK_APPROVED;
             s_denials = 0;
+        } else if (allow) {
+            /* approved, but no session id could be made: refused, with no
+             * back-off, since the person on the device said yes */
+            s_ask.state = AOS_ACCESS_ASK_DENIED;
         } else {
             s_ask.state = AOS_ACCESS_ASK_DENIED;
             /* 10, 20, 40 s... up to five minutes before the next request */

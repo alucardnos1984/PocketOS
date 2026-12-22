@@ -28,7 +28,7 @@
 static const char *TAG = "aos_link";
 
 #define LINK_QUEUE_LEN  16
-#define LINK_PMK_BYTES  "AmoledOS-link-01"
+#define LINK_PMK_BYTES  "PocketOS-link-01"   /* unused while the link is disabled (aos_link.c) */
 
 typedef struct {
     uint8_t  mac[6];
