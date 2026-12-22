@@ -528,7 +528,7 @@ These come after it, each with its own approval:
 | Corner radius | still 0; not measured in the first session (the content 12 px from the edges is visible) | a photo or a test pattern |
 | ~~Touch window~~ | **resolved 2026-12-22**: touch reaches x 4–239 and y 1–535, the whole panel, with no axis swap or mirroring | step 6 |
 | Touch accuracy | finger presses read up to 29 px from the edge targets and 14 px from the middle one; not established at ±5 px | a stylus, or targets away from the edges |
-| FT3168 power modes and its auto-sleep | the inherited auto-sleep fix is for a CST820 at 0x15 and skips itself here. In the first session a read fails every 3.4–3.45 s, touched or not, and some presses were missed: possibly a power-mode change | the chip's power-mode register; reads on the INT line; light-sleep tests |
+| FT3168 power modes and its auto-sleep | the inherited auto-sleep fix is for a CST820 at 0x15 and skips itself here. On the board a read fails every 3.4–3.45 s while idle, never during contact; the cause is not established, and a power-mode change is only one candidate (PHASE42C-FIRST-FLASH.md, section 14). An early report of missed presses was not confirmed | the chip's power-mode register; reads on the INT line; light-sleep tests |
 | External pull-ups on I2C and SD | unconfirmed; internal pull-ups are on as a backup | steps 3, 8 and 9; a meter later |
 | Panel TE and SDO wiring on V2 | electrically unknown; TE is never enabled, the panel never read | stays a rule until the schematic or a meter settles it |
 | ~~QIO on this XMC flash under PocketOS's bootloader~~ | **resolved 2026-12-22**: the application logs `flash io: qio`. The bootloader's own line cannot be captured over USB | step 2 |

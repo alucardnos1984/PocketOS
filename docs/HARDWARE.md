@@ -154,7 +154,9 @@ nothing may be connected to GPIO4 or GPIO13.
   - While idle, the controller fails a read of register 0x02 about every
     3.43 s. By ESP-IDF's code this is a NACK. It never happens while a
     finger is on the glass.
-  - Some short taps go unreported.
+  - No missed press is confirmed: the seven inputs recorded so far were
+    all detected. (An earlier note that short taps go unreported came
+    from miscounted tests and is withdrawn.)
   - Waveshare's factory code writes only 0x00 = 0 at init. The
     `esp_lcd_touch_ft5x06` driver also writes nine FT5x06 tuning registers
     (0x80–0x89). Whether the FT3168 gives those registers the same

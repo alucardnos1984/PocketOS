@@ -208,10 +208,10 @@ The touch investigation is in [section 14](PHASE42C-FIRST-FLASH.md#14-touch-inve
   while idle, and never during contact.
 - By ESP-IDF's code it is a NACK, returned as `ESP_ERR_INVALID_RESPONSE`.
 
-**Missed taps:**
-- 1 of 3 single taps, and 10 of 13 rapid taps, were missed.
-- Their cause needs an image that logs releases and the controller's raw
-  values.
+**Taps (corrected):**
+- All seven inputs the owner made during the recording were detected.
+- The earlier "missed taps" counts were wrong and are withdrawn. There
+  is no confirmed missed press.
 
 **Defect and fix:**
 - A failed read is taken as a release, in both the bring-up image and the

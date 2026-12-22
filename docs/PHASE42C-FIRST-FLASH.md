@@ -524,18 +524,20 @@ None of the stop conditions of section 10 occurred.
 Items 1 to 3 are investigated in [section 14](#14-touch-investigation-2026-12-22).
 
 1. **Touch read errors.** `FT5x06: I2C read error!` appears every 3.4–3.45 s
-   from boot onwards, whether or not the screen is touched: about 1,050 an
-   hour.
+   from boot onwards while the screen is idle: about 1,050 an hour.
+   (Corrected: this first said "whether or not the screen is touched";
+   14.3 found that it never happens during contact.)
    - Each one costs a single 30 ms poll; touch keeps working.
    - The cause is not confirmed. A likely one is the FT3168 not answering
      while it changes power mode.
    - Next steps: read the chip's power-mode register, and read on the
      interrupt line (GPIO41) instead of polling.
-2. **Missed presses.**
+2. **Missed presses: not confirmed** (corrected 2026-12-22; see 14.4).
    - In one run, five presses and four edge drags produced only 4 touch
-     events.
+     events. That run was recorded in a fixed time window, which could
+     close before the owner had finished, so the count is not evidence
+     of a missed press.
    - In the follow-up, all five presses registered.
-   - The rate is not quantified. It may be linked to item 1.
 3. **Touch accuracy.** It is not established at the ±5 px level. A stylus,
    or targets farther from the edges, would separate finger error from a
    real offset.
@@ -651,23 +653,29 @@ them.
 | --- | --- | --- | --- | --- | --- |
 | T1 centre taps | not counted ("spammed") | 9 | unknown | 0 | two taps 249 ms apart were both detected |
 | T2 long presses, 10 s | 2 | 2 | 0 | 0 | **no false release** in either hold |
-| T3 single taps, 6 s apart | 3 | 2 | **1** | — | where the missed tap was, one periodic failure is also missing: the controller's cycle was disturbed, but our poll never saw a touch |
-| T4 rapid taps | 13 (3, a 3 s pause, then 10) | 3 | **10** | — | this image cannot tell a tap never reported from taps merged into one press |
-| First session | 5 presses + 4 drags; then 5 presses | 4; then 7 | — | — | fewer events than touches, then more |
+| T3 single taps, 6 s apart | **2** (corrected) | 2 | 0 | — | the owner made 2 taps, not 3 |
+| T4 rapid taps | **3** captured (corrected) | 3 | 0 | — | the owner's other 10 taps came after a long pause, when the recording no longer covered them: they say nothing about detection |
+| First session (section 13) | 5 presses + 4 drags; then 5 presses | 4; then 7 | — | — | **not usable**: recorded in fixed time windows that could close before the owner had finished |
+
+**Correction (2026-12-22).** The first version of this table read the
+owner's description of a sequence as the number of taps made while the
+recorder was capturing. The owner has since confirmed: 2 long presses,
+2 single taps and 3 rapid taps were made in the recording, and **all
+seven were detected**, each once. The earlier "1 of 3" and "10 of 13"
+missed taps, and the link drawn between the "missed" tap and a missing
+periodic failure, are withdrawn. **There is no confirmed evidence of a
+missed press.** No driver change is based on those counts.
 
 Not run on this image, because it can't measure them: the quadrants, the
 four edge midpoints, slow and fast drags, and release detection. They are
 in the test sheet of 14.7.
 
-**Where missed presses come from: not yet determined.** Logging can be ruled
-out: the image prints only on a press, and the periodic failure costs one
-poll. The candidates left:
-
-- a touch reported for less than one 30 ms poll;
-- a 0x02 value outside 1–5, which the driver drops;
-- a tap the controller did not report at all;
-- for rapid taps, a release the controller reported late, so that several
-  taps merged into one press.
+**Whether presses are ever missed** is still open: seven presses are too
+few to show a small rate. Phase 4.2d tests it with larger counts.
+If one is missed, the candidates are a touch reported for
+less than one 30 ms poll, a 0x02 value outside 1–5 (which the driver
+drops), a tap the controller did not report, or a late release merging
+rapid taps.
 
 ### 14.5 Position: finger placement against calibration
 
@@ -696,7 +704,7 @@ No coordinate offset is applied.
 
 | # | Finding | Evidence | Effect |
 | --- | --- | --- | --- |
-| D1 | A failed read is taken as a release: the bring-up loop, and the full firmware's `touch_read_frame()`, which also returns success to LVGL | code review | a failure during a press would give a false release, then a new press: a stray click, or a broken drag or long press. Not observed yet: no failure has happened during contact |
+| D1 | A failed read is taken as a release: the bring-up loop, and the full firmware's `touch_read_frame()`, which also returns success to LVGL | code review (not the tap counts corrected in 14.4) | a failure during a press would give a false release, then a new press: a stray click, or a broken drag or long press. Not observed yet: no failure has happened during contact |
 | D2 | The nine FT5x06 init writes, which Waveshare does not make; and the full firmware's panel recovery quietly drops them | code comparison | unknown; tested by `tinit` in 14.7 |
 | D3 | A non-zero 0x02 outside 1..5 is dropped by the driver; Waveshare would take it as a touch | code comparison | unknown; the revised image logs every such value |
 

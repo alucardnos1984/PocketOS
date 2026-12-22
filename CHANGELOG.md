@@ -70,7 +70,7 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
   - Battery pin: stable; the reading is the charger's output, not a battery voltage.
   - With no card, the card step is skipped safely.
 - **Open.**
-  - The FT3168 fails a read every ~3.4 s; some presses were missed.
+  - The FT3168 fails a read every ~3.4 s while idle. (This first also said that some presses were missed; that was not confirmed: see the touch investigation.)
   - Touch accuracy, the IMU axis directions, the corner radius, the card tests and deep sleep are not yet measured.
   - Details: [docs/PHASE42C-FIRST-FLASH.md](docs/PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22).
 - The full PocketOS firmware has not been flashed. No firmware release is published.
@@ -80,8 +80,9 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 
 - **Compared with Waveshare's factory driver.** Waveshare writes only register 0x00 at init and reads at 300 kHz. PocketOS writes nine FT5x06 tuning registers and reads at 400 kHz.
 - **The recurring read failure.** It is always the touch-count read (0x02), about every 3.43 s while idle, never during contact. By ESP-IDF's code it is a NACK (`ESP_ERR_INVALID_RESPONSE`). Its cause in the controller is not established.
-- **Missed taps.**
-  - Measured: 1 of 3 isolated taps and 10 of 13 rapid taps were missed; no false release in two 10 s holds.
+- **Taps.**
+  - All seven inputs the owner made during the recording were detected, each once: 2 long presses of 10 s with no false release, 2 single taps and 3 rapid taps.
+  - Corrected: this entry first said 1 of 3 single taps and 10 of 13 rapid taps were missed. Those counts included taps not made, or made outside the recording. There is no confirmed missed press.
   - Centre presses are 7.8 px right of the target, about 0.65 mm; a rotation test is prepared to tell finger bias from sensor offset.
 - **Fixed: a failed touch read no longer counts as a release**, in the bring-up image and in the full firmware's LVGL path. Every failure is still logged. The module compatibility identifier is unchanged.
 - **Bring-up image: touch instrumentation.** It logs presses, releases, raw values, failures with their error code, and INT edges. New commands: `tstat`, `tregs`, `tpoll`, `tclk`, `tmoves`, `tinit ws|drv`.
