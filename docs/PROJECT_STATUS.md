@@ -7,7 +7,7 @@ that work: what is done, what is verified and how, and what must not be done
 yet. It is kept in the repository so that nothing essential lives only in a
 person's notes or an assistant's memory.
 
-Last updated: 2026-12-22, Phase 3.5 checkpoint (approved and pushed).
+Last updated: 2026-12-22, Phase 4.1 approved (hardware identification and factory backup); Phase 4.2a (board-version test and board-support plan) next.
 
 ## Targets
 
@@ -18,11 +18,16 @@ Last updated: 2026-12-22, Phase 3.5 checkpoint (approved and pushed).
 | C library | Newlib (selected in `sdkconfig.defaults`; ESP-IDF 6 defaults to Picolibc) |
 | Crypto | Mbed TLS 4.1.1 / PSA Crypto |
 | Branch | `migration/esp-idf-6.1` on GitHub (alucardnos1984/PocketOS); not merged into `main` |
-| Hardware (port target) | ESP32-S3, 16 MB flash, 8 MB octal PSRAM, microSD ≥ 8 GB, 1000 mAh LiPo |
+| Hardware (port target) | Waveshare ESP32-S3-Touch-AMOLED-1.91-M: ESP32-S3 rev v0.2, 16 MB XMC flash, 8 MB embedded PSRAM (verified on the board); microSD ≥ 8 GB, 1000 mAh LiPo (not connected) |
 
-The code still describes the board AmoledOS was written for
-([HARDWARE.md](HARDWARE.md), the Waveshare 1.8"). No pin, panel or power
-assumption has been changed for the 1.91-M yet.
+[HARDWARE.md](HARDWARE.md) maps the 1.91-M, marking each finding as verified
+on the board, seen on the PCB, or taken from Waveshare's schematic and
+examples, and compares it with the inherited 1.8" board. The owner's board was
+identified with read-only commands and its full flash backed up and verified
+([RECOVERY.md](RECOVERY.md)). The **code** still
+describes the 1.8" board: no pin, panel or power assumption has been changed
+yet, and the current firmware must not be flashed on the 1.91-M
+([PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md)).
 
 ## Phases
 
@@ -33,7 +38,8 @@ assumption has been changed for the 1.91-M yet.
 | — | Move the working copy to a path without spaces | done (see below) |
 | 3 | Dynamic module ABI and module build migration | done, reviewed — [MODULE-ABI.md](MODULE-ABI.md), [PHASE3-MODULE-REPORT.md](PHASE3-MODULE-REPORT.md) |
 | 3.5 | Stabilization and independence: build compatibility identifier, PSRAM atomics, inherited defects, loader pin, Store/OTA/portal upload off and repointed, SPI bus-lock patch, app inventory | **done, approved 2026-12-22**, committed and pushed as a checkpoint — [PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md), [APP_INVENTORY.md](APP_INVENTORY.md), [DISTRIBUTION.md](DISTRIBUTION.md) |
-| 4 | Waveshare 1.91-M hardware port | **not started**; waits for the owner's review of the checkpoint ([ROADMAP.md](ROADMAP.md)) |
+| 4.1 | Hardware identification, factory backup, recovery procedure, board mapping, battery charging investigation, IRAM investigation, C++ SDK plan | **done, approved 2026-12-22**. Chip, flash, PSRAM and security identified on the board; 16 MB backup made twice, identical and verified; board version (V1/V2) not yet identified ([PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md), [HARDWARE.md](HARDWARE.md), [RECOVERY.md](RECOVERY.md), [CPP_MODULE_SDK.md](CPP_MODULE_SDK.md)) |
+| 4.2 | Board version, meter checks, board layer for the 1.91-M, bring-up image, first flash | not started; needs owner approval for each step that touches the board |
 
 ### Why the path must not contain spaces
 
@@ -87,7 +93,9 @@ Three kinds of validation are kept apart:
 
 * **Static**: built, linked, inspected or checked by a host tool.
 * **Emulator**: run in Espressif's QEMU for the ESP32-S3.
-* **Hardware**: run on the physical board. There is no hardware result yet.
+* **Hardware**: run on the physical board. The only hardware results so far are
+  the read-only identification and the factory backup (Phase 4.1); no PocketOS
+  code has run on a board.
 
 | What | How | Kind |
 | --- | --- | --- |
@@ -102,9 +110,11 @@ Three kinds of validation are kept apart:
 | SPI bus-lock fix | ESP-IDF commit a16c0037 applied to a build-local copy, version- and hash-checked; ESP-IDF installation unchanged | static |
 | Firmware reproducible (Phase 3) | a clean build into a fresh directory gives the same image apart from the compile time in the app descriptor and the hashes over it | static |
 | TLS, OTA, Store, link (Phase 2) | code review of the PSA changes: certificate verification unchanged, hash failures refuse the image | static |
+| Board identification and factory backup (Phase 4.1) | esptool/espefuse 5.7.0, read-only: ESP32-S3 v0.2, 8 MB PSRAM, 16 MB flash, no secure boot or encryption; two 16 MB reads byte-identical, `verify-flash` against the chip matched ([RECOVERY.md](RECOVERY.md)) | hardware (read-only) |
 
-**Nothing has been run on a board.** Every result above is a build or
-inspection result; none shows that the firmware boots or that a module runs.
+**No PocketOS code has run on a board.** Apart from the read-only board
+identification, every result above is a build or inspection result; none
+shows that the firmware boots or that a module runs.
 
 ## Open risks
 
@@ -113,9 +123,13 @@ inspection result; none shows that the firmware boots or that a module runs.
 | Nothing has run on hardware | everything | the identifier gate, the atomics change and the SPI fix are verified statically and in the emulator only |
 | No firmware authenticity | images and catalogues are not signed; no secure boot | every firmware install path (OTA download, portal upload, rollback to the other slot) is off by default until a design exists ([DISTRIBUTION.md](DISTRIBUTION.md)); serial flashing is unrestricted |
 | Display adaptation | all modules | laid out for 368 × 448; the target is 240 × 536 ([APP_INVENTORY.md](APP_INVENTORY.md)) |
-| Audio hardware unconfirmed | target board | the published specification lists no speaker or microphone |
+| No audio hardware | target board | the schematic has no codec, speaker, microphone or buzzer; audio modules must degrade |
 | ESP-IDF upgrade | `tools/idf-patches` | the SPI patch refuses any version but 6.1.1, on purpose; drop it once the fix is released |
 | GCC 15 code-generation changes reach modules | `project_so()` flags | `{0}` unions, `malloc` DCE; ESP-IDF restores the old behaviour for the firmware only |
+| Board version unknown; display and microSD | V2: SD on SDMMC 9/42/8; V1: SD on SPI sharing the panel clock GPIO47 | no marking on the board; V2 coexists (separate peripheral) but the V2 wiring of the panel's TE/SDO is unknown; V1 needs pin hand-over between SPI hosts ([HARDWARE.md](HARDWARE.md#microsd)) |
+| Battery charging exceeds the policy as built | 4054-family charger, PROG 1 kΩ (schematic) | about 1 A against the approved 300 mA preferred / 500 mA ceiling ([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#battery-charging-policy-permanent-hardware-requirement)); not firmware-controllable; needs an approved resistor change and a measurement; charger identity unconfirmed; polarity printed but not measured; **do not connect the battery** |
+| No PMU, RTC or power switch on the target | 1.91-M | battery by voltage only (GPIO1); no charge state; no cell temperature sensing; the firmware must cut off at low voltage |
+| Inherited firmware unsafe on the target | `bsp_audio_init()`, 1.8" BSP pins | drives GPIO45/46 (IMU interrupts) and GPIO8/9 (card and panel); must not be flashed on the 1.91-M |
 | Upstream names inside the firmware | CMake project and image `amoledos`, mDNS name, USB product string | the website, Pages workflow and tools are PocketOS-branded; renaming the firmware's own names is a separate change |
 | Remaining firmware warnings | `aos_hal_esp32.c` (deprecated `esp_sleep_get_wakeup_cause`), `aos_app_settings.c` (two unused functions) | harmless at build time |
 | Untested tooling | `tools/build_apps.sh`, the desktop simulator, `tools/update_harness.c`, `tools/gen_store.py` end to end | written or updated, never run in this migration (no macOS/Linux host, no SDL2 or host C compiler, no catalogue published) |
@@ -172,13 +186,18 @@ Not implemented in Phase 3; recorded so later work preserves it.
 
 ## Next
 
-The owner reviews the pushed checkpoint. Then Phase 4, the hardware port,
-starts without flashing:
+Phase 4.1 is approved. Phase 4.2a, verification without flashing, comes
+next. The open items are listed in
+[PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md#9-recommended-phase-42-work):
 
-1. Identify the board.
-2. Back up its full 16 MB flash and verify that the backup reads back.
-3. Write the recovery procedure.
-4. Map the pins from Waveshare's documentation.
+1. Identify the board version (V1 or V2), which decides the SD driver.
+2. Run the meter checks with the power off: battery polarity, the charger
+   pinout, the PROG resistor, D1.
+3. Get the battery's datasheet.
+4. Copy the factory backup to a second medium.
+5. Approve a change to the charge-current resistor before any battery is
+   connected.
 
-Only then is a first flash proposed for approval. The order of the later work
-is in [ROADMAP.md](ROADMAP.md).
+Only then comes the Phase 4.2 board layer and bring-up image. No flash,
+erase, eFuse operation, soldering or battery connection happens without
+explicit approval.

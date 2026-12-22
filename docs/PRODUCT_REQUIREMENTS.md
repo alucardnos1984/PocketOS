@@ -1,7 +1,8 @@
 # Product requirements
 
 What PocketOS is meant to be, as approved by the owner (Klimis Pepes) at the
-Phase 3.5 checkpoint on 2026-12-22. These are requirements and goals, not a
+Phase 3.5 checkpoint on 2026-12-22, with the battery charging policy added
+in Phase 4.1. These are requirements and goals, not a
 list of features that work today: what is implemented and verified is in
 [PROJECT_STATUS.md](PROJECT_STATUS.md), and the order of the work is in
 [ROADMAP.md](ROADMAP.md).
@@ -30,9 +31,48 @@ smartwatch and not a phone accessory: nothing it does may need a phone.
 | Enclosure | custom 3D-printed case |
 
 **No additional electronic modules are planned.** Features must work with the
-board as sold, the card and the battery. The board's published specification
-lists no speaker or microphone. Audio features stay unconfirmed until the
-hardware is inspected (see [PROJECT_STATUS.md](PROJECT_STATUS.md)).
+board as sold, the card and the battery. The board has no speaker,
+microphone or audio codec ([HARDWARE.md](HARDWARE.md), from the schematic),
+so audio features must degrade or be reconsidered.
+
+## Battery charging policy (permanent hardware requirement)
+
+Approved by the owner in Phase 4.1 (2026-12-22). **Battery safety takes
+priority over charging speed.** The policy applies to the planned cell (3.7 V,
+1000 mAh, LP803040 LiPo) and to any cell that replaces it.
+
+| Requirement | Value |
+| --- | --- |
+| Preferred charge current | **300 mA (0.3C)** |
+| Maximum design charge current | **500 mA (0.5C)**, worst case including component tolerances |
+| Cell maker's limit | **never exceeded**: when it is lower than the values above, it applies |
+| Fast charging | not required, not wanted |
+| Charge method | CC/CV, appropriate for the exact cell |
+| Full-charge voltage | 4.2 V, subject to the cell's datasheet |
+| Cell protection | a protected cell: overcharge, over-discharge and short-circuit protection on the cell itself |
+| Temperature | monitored where technically feasible |
+| Enclosure | a safe thermal design for the 3D-printed case (cell kept away from heat sources, room for swelling, strain relief) |
+
+What follows from the Phase 4.1 investigation
+([HARDWARE.md](HARDWARE.md#battery-charging)):
+
+- **The board as built does not meet the policy.** Its 4054-family charger is
+  programmed by a resistor to about 1 A, per the schematic; this is not yet
+  measured.
+- **Firmware cannot control the charge current.** Meeting the policy needs a
+  hardware change: a new PROG resistor.
+  - **The preferred candidate is 3.3 kΩ ±1 %** (about 300 mA). It is
+    conditional on confirming the charger's identity, its formula, the
+    existing resistor and the actual current.
+  - The resistor must be no lower than 2.4 kΩ, for the 500 mA ceiling.
+  - Any change is followed by a measurement.
+- **Thermal current limiting is not a safe regulator.** The charger's
+  thermal fold-back must never be counted on to keep the current within the
+  policy.
+- **Temperature monitoring of the cell is not feasible on the board as
+  built.** The charger has no thermistor input.
+- **The battery is not connected**, and no resistor is changed, without the
+  owner's explicit approval of each step.
 
 ## Priorities
 

@@ -1,5 +1,580 @@
 # Hardware
 
+PocketOS targets the **Waveshare ESP32-S3-Touch-AMOLED-1.91-M** (SKU 28871:
+the touch version with pre-soldered pin headers). This page maps that board.
+It compares the map with the board AmoledOS was written for, the Waveshare
+ESP32-S3-Touch-AMOLED-1.8, whose description is kept below as the
+[inherited board](#inherited-board-waveshare-esp32-s3-touch-amoled-18-historical).
+
+**Status (Phase 4.1, 2026-12-22).** The owner's board was connected by USB
+only, with no battery or microSD card, and identified with read-only
+commands:
+
+- The chip, PSRAM, flash and security state are **verified on the board**.
+- The full 16 MB flash is backed up and verified ([RECOVERY.md](RECOVERY.md)).
+- The owner inspected the PCB markings from photographs.
+- Nothing has been flashed, erased or burned.
+- The **board version (V1 or V2) is not yet identified**: no marking on the
+  board says which it is, and the evidence so far is indirect (see
+  [microSD](#microsd)).
+- Everything about the display, touch, IMU and power circuits still comes
+  from the documents. It is checked on the board in Phase 4.2.
+
+## How findings are marked
+
+| Mark | Meaning |
+| --- | --- |
+| **[board]** | read from the physical board with read-only tools (esptool, espefuse, the flash image) |
+| **[owner]** | seen by the owner on the PCB (markings, silkscreen), not yet measured |
+| **[schematic]** | from Waveshare's published schematic, which shows one board version |
+| **[examples]** | from Waveshare's example code or factory program source |
+| **[unverified]** | an inference or a datasheet-family assumption; must be checked |
+
+## Sources
+
+| Source | What it gave | Where |
+| --- | --- | --- |
+| Schematic | every net below unless marked otherwise | <https://files.waveshare.com/wiki/ESP32-S3-AMOLED-1.91/ESP32-S3-AMOLED-1.91.pdf> (one page; downloaded 2026-12-22, 122,794 bytes) |
+| Documentation | SKU table, specifications, QSPI pin table | <https://docs.waveshare.com/ESP32-S3-AMOLED-1.91>, <https://docs.waveshare.com/ESP32-S3-AMOLED-1.91/Resources-And-Documents> |
+| Example code and factory program | pins as used in practice, I2C addresses, panel init, SD board versions, the factory image | <https://github.com/waveshareteam/ESP32-S3-AMOLED-1.91> (commit `e134d305`, 2026-11-17): `02_Example/ESP-IDF/*` (including `07_FactoryProgram`), `02_Example/Arduino/04_SD_Card/sd_card_bsp.cpp`, `04_Firmware/ESP32-S3-AMOLED-1.91-Factory.bin`; the "Arduino Playablity" examples' `pins_config.h` (<https://files.waveshare.com/wiki/ESP32-S3-AMOLED-1.91/ESP32-S3-AMOLED-1.91-Arduino_Playablity.zip>) |
+| Datasheets | display controller, IMU, SoC, 4054-family charger | RM67162 <https://files.waveshare.com/wiki/common/RM67162.pdf>; QMI8658 <https://files.waveshare.com/wiki/common/QMI8658C_datasheet_rev_0.9.pdf>; ESP32-S3 <https://documentation.espressif.com/esp32-s3_datasheet_en.pdf>; LTC4054 (the family's reference part) <https://www.analog.com/media/en/technical-documentation/data-sheets/405442xf.pdf> |
+| The board itself | chip, PSRAM, flash, eFuses, factory image | esptool / espefuse 5.7.0, read-only; records kept privately outside the repository |
+
+## The board at a glance
+
+| Block | Part | Interface | Evidence and notes |
+| --- | --- | --- | --- |
+| PCB | "ESP32-S3-AMOLED-1.91", Waveshare; sticker "ESP32-S3 Touch-1.91"; both headers soldered | — | **[owner]**; no version marking |
+| SoC | ESP32-S3 (QFN56), **revision v0.2**, dual core 240 MHz, 40 MHz crystal | — | **[board]**; the schematic names the ESP32-S3R8; no 32.768 kHz crystal **[schematic]** |
+| PSRAM | **8 MB**, embedded, vendor AP, 3.3 V | octal (from the R8 part) | 8 MB / AP_3v3 **[board]** (eFuse); octal mode **[schematic]** + ESP32-S3 datasheet |
+| Flash | **XMC XM25QH128-family, 16 MB** (JEDEC 0x20 / 0x4018) | quad SPI; eFuse FLASH_TYPE quad; 3.3 V | **[board]** + marking "XMC 25QH128" **[owner]**. The schematic shows a W25Q128: a second-source part |
+| Security | secure boot **off**, flash encryption **off**, no keys, no protected eFuses, download mode and USB-JTAG **on** | — | **[board]** (`get-security-info`, `espefuse summary`) |
+| VDD_SPI | **3.3 V forced by eFuse** | — | **[board]**: GPIO45's strapping does not select the flash voltage on this board |
+| Display | 1.91" AMOLED, **240 × 536** native (portrait), controller **RM67162** | QSPI | **[schematic]** **[examples]**; panel supply from a TPS65137 (U4), enabled by the panel itself (`OL_EN`); brightness is a panel command, no backlight |
+| Touch | **FT3168** on the panel's FPC | I2C, address 0x38 | **[schematic]** **[examples]**; 5 points per the documentation |
+| IMU | **QMI8658C** (U5) | I2C, address 0x6B | **[schematic]** **[examples]**; two interrupt lines to the ESP32 |
+| microSD | TF socket (TF1) | **SDMMC 1-bit** on V2, **SPI** on V1 | wiring depends on the board version, see [microSD](#microsd) |
+| USB | USB-C straight to the ESP32-S3's **native USB** (GPIO19/20) | USB-Serial-JTAG | **[board]**: enumerates as VID 0x303A / PID 0x1001 ("USB JTAG/serial debug unit" + a CDC COM port); no bridge chip; device only (5.1 kΩ CC pull-downs) **[schematic]** |
+| Power | 5 V → diode D1 → VSYS → LDO U1 → 3.3 V; battery → P-MOSFET Q1 (APM2307) → VSYS | — | **[schematic]**; no PMU, no power switch, no power key |
+| Charger | **PL4054** in the schematic (a 4054-family linear charger); PROG resistor R1 **1 kΩ** in the schematic | none to the MCU | **[schematic]**; the 5-pin IC by the connector is marked "2KAX" **[owner]**, identity **unconfirmed**; see [Battery charging](#battery-charging) |
+| Battery sense | 100 kΩ / 100 kΩ divider → **GPIO1** (ADC1 channel 0) | ADC | **[schematic]**; the factory program reads ADC1_CH0 at 12 dB **[examples]** |
+| Battery connector | BAT1, 2-pin (MX1.25 per the product page) | — | **"+" on the left, "−" on the right**, seen from the rear with USB-C facing up **[owner]**; to be confirmed with a meter before any connection |
+| RTC | none external | — | **[schematic]**; only the ESP32-S3's internal RTC |
+| Audio | **none** | — | **[schematic]**: no codec, speaker, microphone, buzzer or I2S device |
+| Buttons | BOOT (GPIO0), RESET (EN) | — | **[schematic]** |
+| Expansion | two 20-pin headers (Pico-style); they also carry VBUS, VSYS and `3V3_EN` | — | **[schematic]**; the pin order must be read from the silkscreen before wiring |
+| Antenna | on-board; IPEX footprint selected by 0 Ω resistors | — | **[schematic]** |
+
+## Pin map
+
+From the schematic and examples unless marked. "V1" and "V2" are Waveshare's
+board versions; the schematic shows V1 (see [microSD](#microsd)).
+
+| GPIO | Function on this board | Shared with | Source |
+| --- | --- | --- | --- |
+| 0 | BOOT button (strapping) | header | schematic |
+| 1 | `BAT_ADC` (battery ÷ 2) | header | schematic; ADC example and factory program (`ADC_CHANNEL_0`, 12 dB) |
+| 2, 3 | free (header). GPIO3 is a strapping pin (JTAG source) | — | schematic |
+| 4, 13 | free (header). **Waveshare's factory firmware toggles both as outputs every 1.5 s** (its GPIO test) | — | schematic; factory program `user_bsp.c` |
+| 5 | AMOLED QSPI D3 (`DB1`) | — | schematic, docs, LVGL example |
+| 6 | AMOLED QSPI CS | — | schematic, docs, LVGL example |
+| 7 | AMOLED QSPI D1 (`DCX_RS`) | — | schematic, docs, LVGL example |
+| 8 | SD `D0` (V2, SDMMC) / SD `MISO` (V1, SPI) | AMOLED `SDO` on V1; **unknown on V2** | schematic (V1), SD example, factory program |
+| 9 | SD `CLK` (V2, SDMMC) / SD `CS` (V1, SPI) | AMOLED `TE` on V1 (`TFT_TE 9` in `pins_config.h`); **unknown on V2** | schematic (V1), SD example, factory program |
+| 10–12, 14–16 | free (header) | — | schematic |
+| 17 | AMOLED reset **and** touch reset (through R13, 0 Ω) | header | schematic; LVGL example `LCD_RST 17` |
+| 18 | AMOLED QSPI D0 (`RD_SDI`) | — | schematic, docs, LVGL example |
+| 19, 20 | USB D− / D+ | header | schematic; **[board]** native USB works |
+| 21 | free (header) | — | schematic |
+| 26 | **not usable**: the in-package PSRAM's chip select on the S3R8, although the schematic routes it to the header | header | ESP32-S3 datasheet |
+| 33–37 | **not usable**: the octal PSRAM's data and strobe lines on the S3R8, although the schematic routes them to the header | header | ESP32-S3 datasheet; eFuse `PIN_POWER_SELECTION` = VDD_SPI **[board]** |
+| 38 | free (header) | — | schematic |
+| 39 | I2C SCL: touch and IMU | header | schematic; examples (`SCL 39`) |
+| 40 | I2C SDA: touch and IMU | header | schematic; examples (`SDA 40`) |
+| 41 | touch interrupt (`TP_INT`) | — | schematic; `pins_config.h` (`TP_INT 41`) |
+| 42 | SD `CMD` (V2, SDMMC) / SD `MOSI` (V1, SPI); 10 kΩ pull-up (R14) | — | schematic, SD example, factory program |
+| 43, 44 | UART0 TX / RX (ROM boot log; most likely the factory firmware's console) | header | schematic; **[board]** the factory firmware prints nothing on USB |
+| 45 | IMU `INT1`. Strapping pin for VDD_SPI, but **ignored here**: VDD_SPI is forced to 3.3 V by eFuse | — | schematic; **[board]** eFuse |
+| 46 | IMU `INT2` (**strapping pin**: must not be high while BOOT is held for download mode; also ROM log control) | — | schematic; download mode worked on the board **[board]** |
+| 47 | AMOLED QSPI clock (`WRX_SCL`); **also** SD `CLK` on V1 only | SD on V1 | schematic, docs, LVGL example, SD example |
+| 48 | AMOLED QSPI D2 (`DB0`) | — | schematic, docs, LVGL example |
+
+The flash uses the dedicated SPI pins (GPIO27–32), which are not available.
+No external wiring is planned. The exact header order must be read from the
+silkscreen before anything is wired to it. While the factory firmware runs,
+nothing may be connected to GPIO4 or GPIO13.
+
+## Display
+
+- **RM67162**, 240 × 536 native (portrait). Waveshare's examples rotate it to
+  landscape (536 × 240, `MADCTL 0xF0`) and use RGB565 (`COLMOD 0x55`).
+  Brightness is command `0x51`, as on the inherited panel.
+- QSPI on SPI2: CS 6, clock 47, D0 18, D1 7, D2 48, D3 5, reset 17. The
+  "Playablity" examples clock it at 75 MHz, and the factory program uses
+  Espressif's SH8601 driver component with an RM67162 init table.
+- On the schematic (V1) the panel's tearing-effect output (`TE`) goes to
+  GPIO9, and its `SDO` to GPIO8. Waveshare's init leaves TE off (`0x35`
+  commented out), and nothing reads the panel back. **PocketOS must not turn
+  TE on or read from the panel** until the V2 wiring of those two pins is
+  known (see [microSD](#microsd)).
+- AMOLED supplies (ELVDD/ELVSS) come from a TPS65137 enabled by the panel
+  (`OL_EN`), not by a GPIO.
+
+**Adaptation needed:**
+
+- A panel driver for the RM67162 (the inherited code drives a CO5300 or an
+  SH8601 through the 1.8" BSP).
+- 240 × 536 instead of 368 × 448: a different aspect ratio and 21 % fewer
+  pixels. Every layout needs work ([APP_INVENTORY.md](APP_INVENTORY.md)).
+- A choice between portrait and landscape for the handheld. That is a product
+  decision.
+- Measure on the board whether the whole panel is touchable. The 1.8" panel
+  is not; see below.
+
+## Touch
+
+- FT3168 on I2C (SDA 40, SCL 39), address **0x38**, interrupt GPIO41, reset
+  shared with the panel's (GPIO17).
+- The inherited `aos_board.c` identifies its board revision by probing 0x15
+  and 0x38. On this board it would find 0x38 and wrongly conclude "v1,
+  SH8601 + FT3168". Its revision detection must not be used here.
+- Because the touch reset is the panel reset, resetting one resets both.
+
+## IMU
+
+- QMI8658C on the same I2C bus, address **0x6B** in Waveshare's driver.
+  `INT1` goes to GPIO45 and `INT2` to GPIO46.
+- **GPIO45:** its strapping function (flash voltage) is overridden on this
+  board. The eFuses force VDD_SPI to 3.3 V **[board]**, so the IMU cannot
+  change the flash voltage at reset.
+- **GPIO46:** still matters for entering download mode (BOOT held). The IMU
+  should keep `INT2` inactive or high-impedance after reset (its power-on
+  default). PocketOS should use `INT1` for wake-up and leave `INT2` unused or
+  configured open-drain, active-low only, after boot.
+- The inherited firmware routes the IMU interrupt through an I/O expander.
+  Here it is direct, so wake-on-motion may become possible. That is untested.
+
+## microSD
+
+### Two board versions
+
+Waveshare's SD example (`sd_card_bsp.cpp`) and its factory program select the
+wiring with `#define VersionControl_V2`:
+
+| Version | Bus | CLK | CMD / MOSI | D0 / MISO | CS | Where it is documented |
+| --- | --- | --- | --- | --- | --- | --- |
+| **V2** (`VersionControl_V2` defined: the default in both sources) | **SDMMC, 1-bit** | **9** | 42 | 8 | — | example and factory program code only; **no V2 schematic is published** |
+| **V1** (the `#else` branch) | **SPI** (`SPI3_HOST`) | **47** (the panel clock) | 42 | 8 | 9 | the code's `#else` branch **and the published schematic**, whose TF socket nets are `SD_CS`, `SD_MOSI`, `SD_MISO` |
+
+An earlier draft of this page had V1 and V2 swapped. The table above follows
+the code, and the published schematic matches V1.
+
+### This board's version: not identified
+
+- **No marking.** The PCB has no V1/V2/V1.0/V2.0 marking **[owner]**.
+- **The factory firmware leans to V2, but this is not proof.** It is
+  Waveshare's published factory image for this board, matching byte for byte
+  **[board]**, and it is built with `VersionControl_V2`. It runs SDMMC on
+  GPIO9/42/8 at every boot, whether or not a card is inserted.
+  - It is unlikely that Waveshare ships firmware driving GPIO9 as a clock on
+    boards where GPIO9 is the panel's TE output.
+  - However, the same image could also be shipped on both versions.
+- **Proposed identification test** (needs the owner's approval; writes no
+  flash):
+  1. Insert an **expendable, empty** microSD card while the factory firmware
+     runs. Its code formats a card that fails to mount
+     (`format_if_mount_failed = true`).
+  2. If its screen shows the card's capacity, the socket is on SDMMC
+     9/42/8, which means **V2**.
+  3. If it shows nothing, the board may be V1, or the card may be
+     incompatible: inconclusive.
+- **Continuity check** (power off, no battery, needs approval): measure
+  between the TF socket's CLK contact and the panel or the ESP32 net. It is
+  harder, because GPIO9 and GPIO47 are not on the header.
+
+### Display and microSD coexistence
+
+The display and the card must work together. The constraints differ by
+version:
+
+**V2 (SDMMC on 9/42/8):**
+
+- The card has its own peripheral (SDMMC), separate from the display's SPI2.
+  There is no bus sharing and no lock between them, and both can run at
+  once. The factory program does exactly that.
+- **Open question:** whether the panel's `TE` and `SDO` pins are still wired
+  to GPIO9 and GPIO8 on V2. The published schematic is V1 only.
+  - If they are, the panel must never drive them: TE off, no panel reads.
+  - Otherwise the SD clock (GPIO9) or D0 (GPIO8) would fight a panel output.
+  - A continuity check, a V2 schematic from Waveshare, or a scope trace
+    answers it.
+- SDMMC 1-bit needs pull-ups on CMD and D0. R14 (10 kΩ) on GPIO42 is in the
+  schematic. A pull-up on GPIO8 is not visible there, so the internal pull-up
+  may be needed. Check on the board.
+- Speed: 1-bit at up to 40 MHz (about 4–5 MB/s in practice), which is enough
+  for the module store and media.
+
+**V1 (SPI, CLK shared on GPIO47):**
+
+- The card's clock is the panel's QSPI clock (GPIO47), but its MOSI (42) and
+  MISO (8) are not the panel's data lines. One GPIO can be driven by only one
+  peripheral output at a time through the GPIO matrix.
+- The options are:
+  1. Re-route GPIO47 between SPI2 (display) and SPI3 (card) at run time,
+     under one lock shared by both drivers, with the panel's CS high and the
+     card's CS high at every hand-over.
+  2. Put both on SPI2 and switch the MOSI/MISO routing per transaction. This
+     is not supported by ESP-IDF's bus driver as is.
+  3. Bit-bang the card. This is slow.
+- In every case display DMA flushes block card I/O and the reverse, and the
+  card's chip select (GPIO9) is also the panel's TE output. **TE must stay
+  off.**
+- This is a real design and stress-test task. It makes the SPI bus-lock fix
+  (`tools/idf-patches`) directly relevant.
+
+**Both versions:**
+
+- The card-detect contacts are not routed to the ESP32, so there is no card
+  detection: the firmware probes.
+- The inherited firmware's SDMMC on GPIO1–3 does not exist on this board.
+- No driver is written or flashed in Phase 4.1. The recommended order is to
+  identify the version first, then implement only that version's path; see
+  [PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md#9-recommended-phase-42-work).
+
+## Power, charging and battery
+
+```
+USB-C VBUS (5 V) ──D1 (1N4148 in the schematic)──┬── VSYS ── LDO U1 (EN = 3V3_EN, 10 kΩ pull-up) ── 3.3 V
+                                                 │
+battery + ──Q1 APM2307 P-MOSFET──────────────────┘   (gate pulled to VBUS: off while USB is present)
+     │
+     ├── charger U "PL1" (PL4054 in the schematic), fed from VBUS; PROG = R1 (1 kΩ in the schematic)
+     │       CHRG ── 470 Ω ── charge LED ── no line to the ESP32
+     └── 100 kΩ / 100 kΩ ── GPIO1 (BAT_ADC)
+```
+
+All of this is **[schematic]** unless marked. None of it has been measured.
+
+- **No PMU.** There is nothing to read charge state, battery current,
+  temperature or power-key events from. The whole inherited AXP2101 layer has
+  no counterpart here.
+- **No power switch.** With a battery connected the board stays powered,
+  apart from deep sleep. Two options exist, both owner decisions:
+  - The header's `3V3_EN` turns the LDO off when pulled to GND. A switch
+    there needs no board modification, but the divider (about 21 µA), the
+    LDO's shutdown current and the charger still load the battery.
+  - A switch in the battery lead isolates the cell completely.
+- **Battery percentage** can only be estimated from voltage: GPIO1 reads the
+  battery through a ÷2 divider. With USB connected it reads the charger's
+  output instead.
+- **Low-battery cut-off.** On battery, VSYS ≈ battery voltage, and the 3.3 V
+  LDO (part number not given) drops out as the cell discharges. The firmware
+  must stop at a safe voltage itself, and the cell's own protection circuit
+  is the last line.
+
+### Battery charging
+
+The approved PocketOS charging policy is in
+[PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#battery-charging-policy-permanent-hardware-requirement):
+preferred **300 mA (0.3C)**, design ceiling **500 mA (0.5C)**, never above the
+cell maker's limit. This section says what the board does and what it takes to
+meet that policy.
+
+**Charger identity: unconfirmed.**
+
+- The schematic names a **PL4054**. Its connections match the common
+  4054-family SOT-23-5 pinout: 1 CHRG, 2 GND, 3 BAT, 4 VCC, 5 PROG.
+- No manufacturer datasheet for a "PL4054" could be found. The name only
+  appears in seller listings next to LTC4054, TP4054 and LP4054 clones.
+- The 5-pin IC by the connector is marked **"2KAX" [owner]**. That code is in
+  no marking database searched. It may be the charger, or the 3.3 V LDO,
+  which is also a 5-pin part.
+- **Next step:** identify it by its pinout with a meter (power off). Pin 4
+  connects to VBUS, and pin 3 to the battery "+" contact.
+
+**Programming resistor: unknown on the board.**
+
+- The schematic gives R1 = 1 kΩ on PROG.
+- The photographs do not show its value **[owner]**.
+- With the board unpowered and no battery, its value can be measured in
+  circuit with an ohmmeter. The charger's PROG pin may skew the reading
+  slightly.
+
+**Charge-current formula (4054 family) [unverified for this part].**
+
+- In constant-current mode, PROG regulates to 1 V and the charge current is
+  1000 × the PROG pin current:
+  - **I_CHG = 1000 V / R_PROG**;
+  - equivalently I = (V_PROG / R_PROG) × 1000.
+- This holds for the LTC4054 (the family's reference part) and for its
+  clones. Some clones are rated for only 500–800 mA maximum, below what
+  1 kΩ asks for.
+- With R1 = 1 kΩ the charger is programmed for **about 1 A (1C for a
+  1000 mAh cell)**.
+- Its thermal regulation will probably hold it lower in practice:
+  - a SOT-23-5 package dissipating (5 V − 3.7 V) × 1 A ≈ 1.3 W would reach
+    its regulation temperature (typically about 120 °C);
+  - the current would then fold back to something like 300–500 mA, varying
+    with temperature and cell voltage.
+- That fold-back is not a design limit to rely on. **As built, the board can
+  exceed the PocketOS 500 mA ceiling**, so the cell must not be connected
+  until the current is measured or changed.
+
+**Resistor values for the policy.**
+
+These assume the formula above holds for this part; confirm it by a
+measurement first. They allow ±1 % for the resistor and ±10 % for a clone
+charger's current accuracy (the LTC4054 itself is specified at about ±5–7 %).
+
+| Target | R_PROG | Nominal | Range (±1 % R, ±10 % IC) | Termination (C/10) | Fit |
+| --- | ---: | ---: | ---: | ---: | --- |
+| preferred 300 mA | **3.3 kΩ** (E24) or 3.32 kΩ (E96) | 303 mA / 301 mA | ≈ 270–337 mA | ≈ 30 mA | **recommended** |
+| conservative | 3.6 kΩ | 278 mA | ≈ 248–309 mA | ≈ 28 mA | if the cell's standard charge is below 0.3C |
+| design ceiling 500 mA | **2.4 kΩ** | 417 mA | ≈ 375–463 mA | ≈ 42 mA | highest value that stays **≤ 500 mA worst case** |
+| — | 2.2 kΩ | 455 mA | ≈ 409–505 mA | ≈ 45 mA | worst case slightly over 500 mA: not recommended |
+| — | 2.0 kΩ | 500 mA | ≈ 450–556 mA | 50 mA | exceeds the ceiling at tolerance: **not allowed** |
+| as built | 1 kΩ (schematic) | 1000 mA | thermally limited | 100 mA | **exceeds the policy** |
+
+The resistor must be a 1 % thick-film part in the same footprint as R1 (size
+unknown: 0402 or 0603). A higher R_PROG also lowers the charger's dissipation:
+
+| Current | Dissipation in the charger |
+| --- | --- |
+| 300 mA | about 0.3–0.45 W in normal CC charging (cell 3.5–4.0 V); up to about 0.6 W at a cell voltage near 3.0 V |
+| 500 mA | about 0.5–1.0 W, so thermal regulation would often be active |
+
+**Firmware cannot control charging.**
+
+- PROG is not connected to the ESP32, and the 4054 SOT-23-5 package has no
+  enable or temperature pin.
+- CHRG drives only the LED, through 470 Ω. The firmware cannot read the
+  charge state unless that line is wired to a free GPIO, which is a hardware
+  modification.
+- So the firmware cannot set, reduce or stop the charge current. Meeting the
+  policy is a **hardware change**: replacing R1, or a different charger.
+- The firmware can only:
+  - read the battery voltage on GPIO1, and see whether VBUS is present
+    indirectly, from that voltage;
+  - read its own die temperature;
+  - warn and power down.
+
+**Termination while the device runs.**
+
+- With USB present, Q1's gate is pulled to VBUS and Q1 is off. The system
+  then runs from USB through D1, and the charger's current goes only into the
+  cell. This is a basic **load-sharing power path**, so C/10 termination and
+  automatic recharge (about 4.05 V in the 4054 family) work while the device
+  runs.
+- **Caveat 1: D1.**
+  - A 1N4148 is a small-signal diode, typically rated for only 150–300 mA
+    continuous, depending on maker and package, with about 1 V drop near
+    its limit.
+  - If the system draws more (display at full brightness plus Wi-Fi), VSYS
+    sags. D1 is stressed, and once VSYS falls below the cell voltage, Q1's
+    body diode conducts.
+  - The cell then supplies part of the load while charging. Termination may
+    never be reached: the charger holds the cell at 4.2 V, its CV limit.
+    That is not an overcharge, but not ideal for a LiPo.
+- **Caveat 2: the three-pin part.** It is marked "M07P" **[owner]**. It is
+  more likely Q1 (a SOT-23 MOSFET; "2307" fits) than D1, because a 1N4148 is
+  normally a two-terminal package. Its identity is unconfirmed, and so are
+  D1's real part and rating.
+- Both are Phase 4.2 measurements: the system current from USB, and the
+  VSYS and D1 voltage drop.
+
+**Temperature.**
+
+- The charger has no thermistor input. It only limits its own die
+  temperature.
+- The board cannot measure the cell's temperature. That would need a cell
+  with an NTC lead plus a free ADC pin (GPIO2 or GPIO3).
+- Even then the firmware could only warn, not stop charging, without a
+  further hardware change.
+- The ESP32's internal sensor reads the chip, which is a rough indicator of
+  enclosure heat only.
+- So battery temperature monitoring is **not technically feasible on this
+  board as built**. The protection rests on the conservative charge current,
+  the cell's protection circuit, and the enclosure's thermal design.
+
+### Connecting the planned battery (3.7 V, 1000 mAh, LP803040)
+
+**Do not connect it.** Connection is not authorized, and these must be
+confirmed first:
+
+1. **The cell's datasheet** from its seller or maker:
+   - standard and maximum charge current;
+   - charge voltage (4.2 V expected);
+   - charge temperature range (typically 0–45 °C);
+   - the protection circuit's thresholds.
+2. **Protection.** The cell must carry its own protection circuit:
+   overcharge (about 4.25–4.3 V), over-discharge (about 2.5–3.0 V),
+   overcurrent and short circuit. The board has none for the battery beyond
+   the charger's 4.2 V regulation.
+3. **Polarity.**
+   - The board is marked "+" left and "−" right, seen from the rear with
+     USB-C up **[owner]**.
+   - MX1.25 battery leads are not wired to one standard.
+   - Before connecting, confirm the pad roles with a meter (below), and check
+     that the cell's plug puts red/+ on the board's "+".
+4. **Charge current.**
+   - As built it may be about 1 A, which exceeds the policy. R1 must be
+     changed to 3.3 kΩ (preferred) or at most 2.4 kΩ, or the current
+     measured and found within the policy. Changing R1 is **soldering, which
+     is not authorized** yet.
+   - The current must also stay at or below the cell's own limit.
+5. **Voltage.** A single 3.7 V nominal / 4.2 V full LiPo cell matches the
+   4054 family's 4.2 V regulation. A 4.35 V high-voltage cell would simply be
+   undercharged. Any other chemistry is excluded.
+
+### Safe measurement procedures (proposed; not authorized yet)
+
+**Equipment:**
+
+- a digital multimeter with continuity and resistance ranges, and a fused DC
+  current range of at least 1 A (10 A range preferred);
+- fine probes or test clips;
+- an MX1.25 male/female pigtail pair, so the meter can be put in series
+  without cutting the cell's leads;
+- optionally a USB-C inline power meter;
+- for the current measurement:
+  - a DC electronic load with a constant-voltage (CV) mode, which stands in
+    for a battery without any lithium cell at risk, **or** a larger protected
+    cell (at least 2000 mAh) whose datasheet allows at least 1 A of charge;
+  - a thermometer (IR or thermocouple);
+  - a non-flammable surface and a LiPo-safe bag or metal tray.
+
+**A. Polarity and pad roles** (power off: no USB, no battery):
+
+1. Continuity from the connector's "−" pad to GND: the USB-C shell, or a
+   header GND pin. It must beep.
+2. Continuity from the "+" pad to GND: it must not beep.
+3. Continuity from the "+" pad to the charger's BAT pin (pin 3 of the 5-pin
+   IC) confirms the charger's identity and pinout too.
+4. Resistance of R1 in circuit (about 1 kΩ expected).
+5. Then, with the cell alone and nothing else connected, measure the cell's
+   voltage at its plug. That shows which pin is "+", and the voltage should
+   be about 3.6–4.2 V.
+
+**B. The as-built charge current**, without exposing the LP803040 to 1 A:
+
+1. Use the electronic load in CV mode at 3.7 V (or the larger protected
+   cell, partly discharged, at about 3.6–3.8 V). Connect it to the battery
+   connector through the meter on its current range, in series with "+".
+2. Plug in USB.
+   - Read the current at once, then after 1, 5 and 10 minutes as the
+     charger warms up. Record the charger's surface temperature.
+   - Stop if anything smells, smokes or passes 60 °C on the IC.
+3. Optionally measure V_PROG (PROG to GND) with a high-impedance meter. The
+   current should be about (V_PROG / R1) × 1000.
+4. This verifies the formula for this part, and so the replacement resistor
+   value.
+5. Never leave a charging cell unattended.
+
+**C. After any resistor change** (a later, separately approved step):
+
+- Repeat B with the electronic load, then once with the LP803040 itself,
+  partly discharged, on the safe surface.
+- Accept only if the current is within the policy, 270–340 mA for 3.3 kΩ.
+- Check that the charger terminates: the current falls to about C/10, the
+  LED goes off, and the cell reads 4.15–4.20 V after it rests.
+- Check that the cell stays below about 40 °C.
+
+### Enclosure thermal design (requirements for the 3D-printed case)
+
+- Keep the cell away from the charger IC, D1, the LDO and the ESP32. Do not
+  press the cell against the PCB; use a separator, such as a foam pad or an
+  air gap.
+- Leave room for swelling: about 10 % of the cell's 8 mm thickness, so at
+  least 1 mm. Never clamp the pouch. No sharp edges or screws near it.
+- Strain-relieve the battery leads, and insulate the connector so no metal
+  part can short its pads.
+- Use a material that tolerates warm electronics: PETG or ASA rather than
+  PLA, which softens near 55–60 °C. Provide some venting near the charger.
+- Measure the temperatures inside the closed case during a full charge
+  before declaring the enclosure safe. The cell must stay within its charge
+  temperature range, typically at most 45 °C.
+
+## Audio, buttons, USB and other features
+
+- **Audio: none.** The modules that import the speaker, beeper or microphone
+  ([APP_INVENTORY.md](APP_INVENTORY.md)) must degrade quietly or be
+  reconsidered.
+- **Input:** the touchscreen, the IMU and the BOOT button (GPIO0) after boot.
+  There are no game buttons. Adding them would be an extra component, which
+  the owner has excluded for now.
+- **USB:** device only. The board cannot supply VBUS, so the inherited USB
+  host features (a pendrive, a keyboard, a webcam; [USB.md](USB.md)) cannot
+  work without an external powered hub or adapter.
+- **Clock:** with no RTC chip and no 32 kHz crystal, time survives deep sleep
+  but not power loss. Its drift without Wi-Fi must be measured.
+
+## Comparison with the inherited AmoledOS board
+
+| Function | Inherited (1.8", from its BSP) | This board (1.91-M) | Result |
+| --- | --- | --- | --- |
+| SoC, PSRAM, flash | ESP32-S3R8, 8 MB octal, 16 MB | ESP32-S3 v0.2, 8 MB embedded AP PSRAM, 16 MB XMC flash **[board]** | **matches** in capacity; the firmware's `CONFIG_SPIRAM_MODE_OCT` and 16 MB settings fit |
+| Display | CO5300 or SH8601, 368 × 448, QSPI CS 12, CLK 11, D0–D3 4/5/6/7 | RM67162, 240 × 536, QSPI CS 6, CLK 47, D0–D3 18/7/48/5, RST 17 | **different**: new driver, pins, resolution and aspect |
+| Display reset | on the I/O expander | GPIO17, shared with touch | different |
+| Touch | CST816 (0x15) or FT3168 (0x38); I2C 15/14; INT 21 | FT3168 (0x38); I2C 40/39; INT 41 | different pins; the revision probe misidentifies |
+| IMU | QMI8658, I2C 15/14, interrupt via the expander | QMI8658C, I2C 40/39, INT1 45, INT2 46 | same part, different wiring |
+| I/O expander | TCA9554 at 0x20 | none | **missing** |
+| PMU | AXP2101: rails, charge state, power key, power off | none; a 4054-family charger plus an ADC divider | **missing**; battery monitoring degrades to voltage only; charge current is fixed in hardware |
+| RTC | PCF85063A with its own cell | none | **missing** |
+| Audio | ES8311, speaker, microphone, I2S 16/9/45/8/10, PA 46 | none | **missing** |
+| microSD | SDMMC 1-bit, CLK 2, CMD 1, D0 3 | V2: SDMMC 1-bit 9/42/8; V1: SPI 47/42/8/9, sharing the panel clock | **different**; V1 also **shared** |
+| Battery measurement | AXP2101 gauge | GPIO1 ÷2 divider | different |
+| Buttons | PWR key on the PMU, BOOT | BOOT only | power key missing |
+| USB | native USB-C | native USB-C, device only | same interface |
+
+### Inherited assumptions that are wrong here
+
+What the current firmware would do on this board. This is why it **must not be
+flashed onto it, even as a test**:
+
+- **Display pins.** Its 1.8" BSP drives the display on GPIO4, 5, 6, 7, 11
+  and 12. On this board GPIO5, 6 and 7 are the panel's D3, CS and D1, so the
+  panel would be driven with the wrong roles.
+- **Audio.** `bsp_audio_init()` runs at boot and sets up I2S.
+  - It makes **GPIO45 and GPIO46** outputs (word select and amplifier
+    enable). Here those are the IMU's interrupt outputs, so two outputs could
+    drive the same line.
+  - It also uses GPIO8 and GPIO9, the card's lines (and the panel's, on V1).
+- **SD card.** SDMMC on GPIO1–3 would drive the card's command line into the
+  battery divider on GPIO1.
+- **Missing chips.** It probes for a TCA9554, AXP2101, PCF85063A and ES8311
+  that are not there. `aos_board.c` falls back, but the battery, power-off,
+  power-key and RTC paths stop working.
+- **Revision detection.** Detection by touch address would report "v1" of
+  the 1.8" board, which is meaningless here.
+
+### Adaptation requirements (Phase 4.2 and later)
+
+1. A PocketOS board layer for the 1.91-M instead of the
+   `waveshare/esp32_s3_touch_amoled_1_8` BSP. The dependency is used in
+   `aos_board.c` and `aos_hal_esp32.c` (display, touch, I2C, SD, audio,
+   brightness).
+2. RM67162 panel bring-up at 240 × 536, with TE left off and no panel reads.
+3. FT3168 touch on 40/39 with INT 41; the touch reset is shared with the
+   panel.
+4. QMI8658 on 40/39 with INT on 45/46; INT2 unused or open-drain.
+5. microSD for the identified version only:
+   - V2: SDMMC 1-bit on 9/42/8;
+   - V1: SPI sharing GPIO47 with the panel, which needs a design and a
+     stress test.
+6. Battery:
+   - ADC on GPIO1 with eFuse calibration;
+   - a voltage-to-percentage curve;
+   - a firmware low-voltage shutdown;
+   - no charging control, since there is none in hardware.
+7. No PMU, RTC or audio: hide or degrade those features, without removing
+   them from the codebase until the owner decides.
+
+---
+
+# Inherited board: Waveshare ESP32-S3-Touch-AMOLED-1.8 (historical)
+
+Kept from AmoledOS for reference. Everything in this part describes the 1.8" board the inherited code was written and measured on, not the PocketOS target. Other documents link here for those facts.
+
 AmoledOS targets one board: the **Waveshare ESP32-S3-Touch-AMOLED-1.8**.
 
 | Block | Detail |

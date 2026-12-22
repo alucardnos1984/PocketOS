@@ -18,35 +18,72 @@ first.
 All of it is static and emulator validation. **Nothing has run on the target
 board.**
 
-## Phase 4: hardware port (next; waits for the owner's review of the checkpoint)
+## Phase 4: hardware port
 
-The first steps change nothing on the board:
+### Phase 4.1 (done, approved 2026-12-22)
 
-1. **Identify the hardware** with read-only commands: chip revision, flash
-   size and ID, PSRAM, USB interface. Compare with the Waveshare
-   ESP32-S3-Touch-AMOLED-1.91-M documentation.
-2. **Back up the whole 16 MB flash**, read it back a second time, and compare
-   the hashes. Keep the backup outside the repository (it contains the
-   factory firmware and possibly calibration data).
-3. **Write the recovery and rollback procedure**: how to restore the backup,
-   what to do if the board does not enumerate, and which settings are never
-   touched (eFuses, flash encryption, secure boot).
-4. **Map the board** from Waveshare's schematic and examples, not from the
-   inherited code: display controller and interface, touch, QMI8658, microSD,
-   battery measurement and charging, buttons, and whether any audio hardware
-   exists. No GPIO is assumed.
-5. **Get the owner's approval for the first flash.**
+Done on the board, read-only, with USB only and no battery or card:
 
-Then:
+- **Identification:** ESP32-S3 revision v0.2, 8 MB embedded PSRAM, 16 MB XMC
+  flash. Secure boot and flash encryption are off, and the eFuses are
+  unprotected.
+- **Backup:** the full 16 MB flash was read twice, the reads are
+  byte-identical, and the live chip was verified against them. The backup is
+  kept outside the repository.
+- **Factory firmware:** identical to the image Waveshare publishes.
 
-6. Board support for the 1.91-M: display at 240 × 536, touch, IMU, card,
-   battery voltage and percentage.
-7. First hardware validation:
+Done from documents and the owner's inspection of the PCB:
+
+- the board mapping and the comparison with AmoledOS, with every finding
+  marked by its evidence ([HARDWARE.md](HARDWARE.md));
+- the recovery procedure with the real values ([RECOVERY.md](RECOVERY.md));
+- the battery charging investigation, and the approved charging policy as a
+  permanent requirement
+  ([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#battery-charging-policy-permanent-hardware-requirement));
+- the IRAM investigation and the C++ SDK plan
+  ([PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md),
+  [CPP_MODULE_SDK.md](CPP_MODULE_SDK.md)).
+
+Still open:
+
+- the board version (V1 or V2: no marking);
+- the meter checks (polarity, charger pinout, PROG resistor, D1);
+- the cell's datasheet;
+- a second copy of the backup.
+
+### Phase 4.2 (not started)
+
+Each step that touches the board needs the owner's approval:
+
+1. **Close the hardware questions without flashing:**
+   - identify the board version (an expendable empty card in the factory
+     demo, or continuity checks);
+   - run the meter checks with the power off;
+   - get the battery's datasheet.
+2. **Bring the charger within the policy:** an approved change of the PROG
+   resistor (3.3 kΩ preferred, 2.4 kΩ at most), then a measured charge
+   current. Firmware cannot control charging.
+3. **Board support for the 1.91-M:** a PocketOS board layer replacing the
+   1.8" BSP, with:
+   - the RM67162 display at 240 × 536, TE off and no panel reads;
+   - FT3168 touch;
+   - QMI8658 (INT1 for wake-up, INT2 unused or open-drain);
+   - the SD driver for the identified version only: SDMMC 1-bit on 9/42/8
+     (V2), or SPI sharing the panel clock (V1);
+   - battery voltage on GPIO1, a percentage curve and a low-voltage
+     shutdown;
+   - no PMU, RTC or audio.
+4. **Get the owner's approval for the first flash.** The factory backup and
+   its restore procedure are ready.
+5. **First hardware validation:**
    - booting without a card;
-   - mounting the card;
+   - mounting the card with the display running;
    - loading modules through the identifier gate;
    - DOOM, Game Boy and NES under load (the atomics change);
-   - the SPI bus-lock fix with display and card traffic.
+   - the SPI bus-lock fix, if the card shares the display's bus;
+   - free internal and DMA heap.
+6. **The battery:** only after steps 1–2, one supervised charge, outside the
+   enclosure and then inside it, with temperature logging.
 
 ## Later phases (order to be confirmed)
 
