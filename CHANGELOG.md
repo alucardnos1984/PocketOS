@@ -13,12 +13,32 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 - Updated the README, MIT license attribution and security policy.
 - Separated PocketOS changelog entries from inherited AmoledOS history.
 
-### Development status (local migration branch, not yet integrated into main)
+### Development checkpoints — 2026-12-22
 
-- ESP-IDF 6.1.1 firmware migration builds successfully.
-- 113 of 115 modules build and pass static validation; two inherited defects remain to be corrected.
-- Stabilization, module compatibility enforcement, Store and OTA independence, hardware porting and physical-device testing remain pending.
-- No PocketOS firmware release or physical-device validation is claimed.
+Development is tracked on [migration/esp-idf-6.1](https://github.com/alucardnos1984/PocketOS/tree/migration/esp-idf-6.1), not yet integrated into main.
+
+#### Phase 3.5 — Migration stabilization (published)
+- ESP-IDF 6.1.1 firmware builds successfully; all 115 modules pass static checks.
+- Added firmware/module compatibility identifiers, pinned the patched ELF loader and removed unsafe hardware atomic instructions from modules.
+- Fixed inherited chatarra and visor3d build defects and isolated the SPI bus-lock patch from the global ESP-IDF installation.
+- Passed 11 unit tests and 21 QEMU compatibility-reader cases; no physical runtime validation.
+- Separated PocketOS distribution from upstream; Store, OTA and manual firmware upload disabled by default.
+
+#### Phase 4.1 and 4.2a — Hardware verification (published)
+- Identified ESP32-S3 v0.2, 16 MB XMC flash and 8 MB octal PSRAM.
+- Verified two independent full factory flash backups and documented recovery.
+- Confirmed V2 SDMMC 1-bit operation at 20 MHz using a nominal 32 GB card with the factory display running.
+- Established a conditional 300 mA preferred charging target and 500 mA ceiling, subject to the cell rating. Battery connection remains pending electrical verification.
+
+#### Phase 4.2b — Board support (local implementation, pending final checkpoint)
+- Implemented dedicated V2 board layer, display, touch, motion sensor, SDMMC and ADC support; disabled unsupported hardware.
+- Full firmware and separate diagnostic image compile offline (4,382,848 and 423,488 bytes respectively).
+- Passed 13 unit tests and four module smoke builds; target geometry now participates in module compatibility identification.
+- Disabled inherited insecure device link and unsupported USB host operation; hotspot credential generation remains under review.
+- Full module rebuild, physical driver testing, C++ module SDK and interface adaptation remain pending.
+
+No PocketOS firmware has been flashed on the target board or released. All Phase 4.2b results are reported local build results, not hardware acceptance.
+
 
 ---
 
