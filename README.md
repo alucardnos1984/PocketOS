@@ -2,20 +2,23 @@
 
 A standalone, pocket-sized operating system for the **Waveshare ESP32-S3-Touch-AMOLED-1.91-M**, focused on entertainment, gaming, practical utilities and wireless exploration.
 
-> **Development status:** Work in progress. The ESP-IDF 6.1.1 migration has produced a successful firmware build in the local development branch. Dynamic module migration is underway. The target hardware port and physical-device validation are not complete. Do not flash the current firmware onto the target board.
+> **Development status — 22 December 2026:** ESP-IDF 6.1.1 migration and module stabilization are complete. Waveshare V2 hardware identification and factory backup are verified. The V2 board port and diagnostic image build locally and await hardware testing and the next source checkpoint. No PocketOS image has been flashed or released. **Do not flash the firmware from main.**
+>
+> Active development: [migration/esp-idf-6.1](https://github.com/alucardnos1984/PocketOS/tree/migration/esp-idf-6.1).
 
 ## Target hardware
 
 | Component | Target |
 | --- | --- |
-| Processor | ESP32-S3 |
+| Board revision | V2, verified using factory SDMMC operation |
+| Processor | ESP32-S3 v0.2 |
 | Display | 1.91-inch AMOLED touchscreen, 240 × 536 |
 | Flash | 16 MB |
 | PSRAM | 8 MB |
 | Connectivity | Wi-Fi and Bluetooth Low Energy |
 | Motion sensor | QMI8658 |
-| Expandable storage | microSD, 8 GB minimum planned |
-| Battery | 3.7 V, 1000 mAh LiPo |
+| Expandable storage | 32 GB card tested with factory firmware; 8 GB minimum |
+| Battery | Planned 3.7 V, 1000 mAh LiPo; disconnected pending charger verification |
 | Enclosure | Custom 3D-printed case |
 
 ## Product direction
@@ -38,21 +41,36 @@ These are product goals, not a list of verified PocketOS features.
 
 The core firmware, essential services, drivers, recovery and OTA functionality reside in internal flash. The planned microSD application ecosystem stores optional applications, games, assets, media and saved data. PSRAM provides suitable runtime working memory. Dynamic module loading and firmware/module compatibility checks are core architectural objectives.
 
-The project inherits an extensive application and watchface collection from AmoledOS. Compatibility with the new toolchain and target display is being evaluated.
+The project inherits an extensive application and watchface collection from AmoledOS. All 115 modules passed static checks at the Phase 3.5 checkpoint (74 apps, 40 watchfaces, one loader test). The V2 geometry changes the compatibility identifier; a full rebuild and layout adaptation remain pending. Native C/C++ is the development direction; C++ loadable-module SDK support is planned, not implemented.
 
 ## Development roadmap
 
 - [x] Establish ESP-IDF 6.1.1 development environment.
 - [x] Resolve framework compilation and linking blockers in the local migration branch.
-- [ ] Complete dynamic module and ABI migration.
-- [ ] Validate memory usage and firmware images.
-- [ ] Port display, touch, sensors, storage and power management to the target board.
-- [ ] Back up factory firmware and validate on physical hardware.
+- [x] Complete dynamic module migration and compatibility enforcement (Phase 3.5).
+- [x] Verify physical hardware and two independent 16 MiB factory backups.
+- [x] Verify V2 SDMMC operation using factory firmware.
+- [x] Implement and compile V2 board support and diagnostic firmware locally (Phase 4.2b, pending final checkpoint).
+- [ ] Complete pre-flash review and physical diagnostic tests.
+- [ ] Validate full firmware and rebuild modules for the final target geometry.
+- [ ] Implement native C++ module SDK support.
 - [ ] Adapt the interface and inherited applications.
 - [ ] Expand games, utilities, wireless tools and entertainment.
-- [ ] Optimize battery life and integrate the enclosure.
+- [ ] Verify battery charging safety and integrate the enclosure.
 
-The successful local build does not imply that the public main branch contains all migration changes or that the firmware is ready for installation.
+### Latest validation
+
+| Check | Result |
+| --- | --- |
+| Phase 3.5 modules | 115/115 static checks; 21/21 QEMU compatibility-reader cases |
+| Phase 4.2b local firmware | 4,382,848 bytes; 16.4% slot free |
+| Local diagnostic image | 423,488 bytes |
+| Phase 4.2b local tests | 13/13 unit tests; 4/4 module smoke builds |
+| Physical PocketOS runtime | Not tested |
+
+Battery policy: approximately 300 mA preferred, at most 500 mA or the lower cell rating. Charging hardware is unverified. Store, OTA and manual firmware upload remain disabled in development builds. No stable release exists.
+
+See the [development documentation](https://github.com/alucardnos1984/PocketOS/tree/migration/esp-idf-6.1/docs) for the published checkpoints. Local Phase 4.2b results are reported separately from committed work.
 
 ## Development
 
