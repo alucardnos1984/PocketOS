@@ -609,8 +609,11 @@ static void clock_cb(lv_event_t *event)
 /* The rows are their own numbers and not derived from the window constants:
  * the map trusts the fit between its anchors (60 and 350, aos_ui.c) and the
  * crosses have to be measured inside that span. */
+/* 1.91-M (Phase 4.2d): the bottom row mirrors the top one on the 536-row
+ * panel, inside the anchors of aos_ui.c (60 .. 476); 350 was the 1.8"'s and
+ * left the lower 186 rows outside the fit. */
 #define CAL_TOP_Y      96
-#define CAL_BOTTOM_Y   350
+#define CAL_BOTTOM_Y   (AOS_SCREEN_H - 96)
 
 static const lv_point_t CAL_OBJETIVO[CAL_PUNTOS] = {
     { 55, CAL_TOP_Y },    { AOS_SCREEN_W - 55, CAL_TOP_Y },

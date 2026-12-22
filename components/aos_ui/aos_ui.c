@@ -1489,9 +1489,14 @@ static void counting_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
  * 1..447 in Y and 1..367 in X (never 0), and it reaches those values with
  * the finger pressed against the bezel -not before: dragging down to the
  * edge read 441, and only a tap right at the rim read 447. */
+/* 1.91-M (Phase 4.2d, 2026-12-22): the FT3168 reports the panel's own
+ * coordinates, x 1..239 and y 1..535, measured with the bring-up image
+ * (docs/PHASE42C-FIRST-FLASH.md, section 15). The CST820's 367 and 447 made
+ * the ramp below stretch raw rows 350..447 over 350..535 and send every row
+ * past 447 to the bottom edge, even with no calibration stored. */
 #define AOS_TOUCH_RAW_MIN    1
-#define AOS_TOUCH_RAW_X_MAX  367
-#define AOS_TOUCH_RAW_Y_MAX  447
+#define AOS_TOUCH_RAW_X_MAX  (AOS_SCREEN_W - 1)
+#define AOS_TOUCH_RAW_Y_MAX  (AOS_SCREEN_H - 1)
 
 /* The stored fit applied to a raw point, and what to do near the edges.
  *
@@ -1515,10 +1520,12 @@ static void counting_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
  * exists only where the fit would otherwise fall short of the landing
  * value; with the identity fit (simulator, uncalibrated board) nothing here
  * changes a coordinate. */
+/* 1.91-M: the same insets as the 1.8" (60 rows, 55 columns), taken from the
+ * far edges of the 240 x 536 panel instead of the 1.8"'s 313 and 350. */
 #define AOS_TOUCH_ANCHOR_TOP     60.0f
-#define AOS_TOUCH_ANCHOR_BOTTOM 350.0f
+#define AOS_TOUCH_ANCHOR_BOTTOM  (AOS_SCREEN_H - 60.0f)
 #define AOS_TOUCH_ANCHOR_LEFT    55.0f
-#define AOS_TOUCH_ANCHOR_RIGHT  313.0f
+#define AOS_TOUCH_ANCHOR_RIGHT   (AOS_SCREEN_W - 55.0f)
 
 /* One axis: the fit between the anchors, ramps to the landing values past
  * them. 'raw_lo/raw_hi' are the chip's limits, 'anc_lo/anc_hi' the anchor
