@@ -12,6 +12,25 @@ other.
 | Simulator | `brew install sdl2 cmake` |
 | Fonts | `brew install node && npm install -g lv_font_conv` (only to regenerate) |
 
+### Languages
+
+PocketOS has a permanent language policy, set out in
+[PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#programming-languages-permanent-policy).
+What it means for building:
+
+| What | Language | Built by |
+| --- | --- | --- |
+| Firmware: core, drivers, system services | C, on ESP-IDF, LVGL for the interface | `idf.py build` / `tools/build_firmware.ps1` |
+| Native apps, utilities, games (`apps/`, `faces/`) | C today; C++ (preferred for complex games) once the module contract supports it ([MODULE-ABI.md](MODULE-ABI.md#c-modules)) | `idf.py so` / `tools/build_apps.*` |
+| Host tools: build automation, code generation, checks, tests | Python, run with the ESP-IDF Python environment | the scripts in `tools/` |
+| Web management interface (`components/aos_web/*.html`, `.css`, `.js`) | HTML, CSS, JavaScript | embedded in the firmware at build time |
+| Optional on-device scripting | Lua (the `lua` app); MicroPython is allowed but not present | a module like any other |
+
+Official apps must not need a Python or Lua runtime on the device unless the
+owner approves an exception. `project_so()` compiles only `*.c` today, so a
+`.cpp` file in a module is silently left out: do not add one until C++
+support lands.
+
 ## Firmware
 
 ```bash

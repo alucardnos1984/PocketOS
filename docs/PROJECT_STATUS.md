@@ -7,7 +7,7 @@ that work: what is done, what is verified and how, and what must not be done
 yet. It is kept in the repository so that nothing essential lives only in a
 person's notes or an assistant's memory.
 
-Last updated: 2026-12-22, Phase 3.5.
+Last updated: 2026-12-22, Phase 3.5 checkpoint (approved and pushed).
 
 ## Targets
 
@@ -17,7 +17,7 @@ Last updated: 2026-12-22, Phase 3.5.
 | Compiler | GCC 15.2.0 (`esp-15.2.0_20251204`) |
 | C library | Newlib (selected in `sdkconfig.defaults`; ESP-IDF 6 defaults to Picolibc) |
 | Crypto | Mbed TLS 4.1.1 / PSA Crypto |
-| Branch | `migration/esp-idf-6.1` (nothing committed yet; see "Rules") |
+| Branch | `migration/esp-idf-6.1` on GitHub (alucardnos1984/PocketOS); not merged into `main` |
 | Hardware (port target) | ESP32-S3, 16 MB flash, 8 MB octal PSRAM, microSD ≥ 8 GB, 1000 mAh LiPo |
 
 The code still describes the board AmoledOS was written for
@@ -32,8 +32,8 @@ assumption has been changed for the 1.91-M yet.
 | 2 | Mbed TLS 4 / PSA (HTTPS, OTA and Store hashing, link keys, MD5), removed Wi-Fi FTM field, IDF 6 header moves | done; firmware builds |
 | — | Move the working copy to a path without spaces | done (see below) |
 | 3 | Dynamic module ABI and module build migration | done, reviewed — [MODULE-ABI.md](MODULE-ABI.md), [PHASE3-MODULE-REPORT.md](PHASE3-MODULE-REPORT.md) |
-| 3.5 | Stabilization and independence: build compatibility identifier, PSRAM atomics, inherited defects, loader pin, Store/OTA off and repointed, SPI bus-lock patch, app inventory | in review — [PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md), [APP_INVENTORY.md](APP_INVENTORY.md), [DISTRIBUTION.md](DISTRIBUTION.md) |
-| 4 | Waveshare 1.91-M hardware port | **not started**; waits for the Phase 3.5 review |
+| 3.5 | Stabilization and independence: build compatibility identifier, PSRAM atomics, inherited defects, loader pin, Store/OTA/portal upload off and repointed, SPI bus-lock patch, app inventory | **done, approved 2026-12-22**, committed and pushed as a checkpoint — [PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md), [APP_INVENTORY.md](APP_INVENTORY.md), [DISTRIBUTION.md](DISTRIBUTION.md) |
+| 4 | Waveshare 1.91-M hardware port | **not started**; waits for the owner's review of the checkpoint ([ROADMAP.md](ROADMAP.md)) |
 
 ### Why the path must not contain spaces
 
@@ -55,7 +55,39 @@ Machine-specific locations (the ESP-IDF, tools and Python paths of the
 development workstation) are recorded in the untracked
 `docs/internal/ESP_IDF_6_MIGRATION_PROGRESS.md`, not here.
 
+## Product direction
+
+Approved at the checkpoint and recorded in
+[PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md):
+
+* PocketOS is a standalone handheld entertainment and utility device, not a
+  smartwatch.
+* Priorities:
+  * games and retro emulation, including a Zuma-inspired marble shooter;
+  * Wi-Fi and BLE discovery and authorized diagnostics;
+  * clock, calendar, timers and utilities;
+  * battery and system monitoring;
+  * an app-oriented home screen.
+* Exclusions:
+  * no iPhone notifications or notification mirroring;
+  * no Plants vs Zombies or Angry Birds.
+* Watchfaces become apps, clock styles, widgets or screensavers, with
+  removals approved one by one. None of this has started.
+* The permanent language policy:
+  * C for the firmware;
+  * C and C++ for native apps and games (C++ modules need loader and build
+    work first, see [MODULE-ABI.md](MODULE-ABI.md#c-modules));
+  * Python for host tools;
+  * HTML, CSS and JavaScript for the web interface;
+  * Lua and MicroPython only as optional scripting.
+
 ## Verified, and how
+
+Three kinds of validation are kept apart:
+
+* **Static**: built, linked, inspected or checked by a host tool.
+* **Emulator**: run in Espressif's QEMU for the ESP32-S3.
+* **Hardware**: run on the physical board. There is no hardware result yet.
 
 | What | How | Kind |
 | --- | --- | --- |
@@ -86,7 +118,8 @@ inspection result; none shows that the firmware boots or that a module runs.
 | GCC 15 code-generation changes reach modules | `project_so()` flags | `{0}` unions, `malloc` DCE; ESP-IDF restores the old behaviour for the firmware only |
 | Upstream names inside the firmware | CMake project and image `amoledos`, mDNS name, USB product string | the website, Pages workflow and tools are PocketOS-branded; renaming the firmware's own names is a separate change |
 | Remaining firmware warnings | `aos_hal_esp32.c` (deprecated `esp_sleep_get_wakeup_cause`), `aos_app_settings.c` (two unused functions) | harmless at build time |
-| Untested tooling | `tools/build_apps.sh`, `tools/update_harness.c` | no macOS/Linux host and no host C compiler here |
+| Untested tooling | `tools/build_apps.sh`, the desktop simulator, `tools/update_harness.c`, `tools/gen_store.py` end to end | written or updated, never run in this migration (no macOS/Linux host, no SDL2 or host C compiler, no catalogue published) |
+| C++ modules | `project_so()`, the loader, the symbol table | policy allows them; not supported yet ([MODULE-ABI.md](MODULE-ABI.md#c-modules)) |
 
 Resolved in Phase 3.5: atomics on PSRAM, the Store and updater pointing at
 upstream, the ESP-IDF SPI patch, the two inherited module build defects, and
@@ -123,8 +156,10 @@ Not implemented in Phase 3; recorded so later work preserves it.
 * Before the first flash: identify the exact hardware, back up the full 16 MB
   flash, verify the backup reads back, document recovery, and get explicit
   approval.
-* No commit, push, history rewrite or branch deletion without approval. No
-  external bug report without approval.
+* Commits and pushes go to `migration/esp-idf-6.1` only, with the owner's
+  approval; never to `main` directly. No force-push, reset, rebase, history
+  rewrite, branch deletion, release tag or firmware release. No external bug
+  report without approval (the Espressif report stays a draft).
 * Do not modify the global ESP-IDF or Python installation to fix application
   code.
 * Never disable certificate verification or authentication, or add an insecure
@@ -137,7 +172,13 @@ Not implemented in Phase 3; recorded so later work preserves it.
 
 ## Next
 
-Review Phase 3.5. Then, each step with approval: commit the migration branch
-and reconcile it with `main`'s documentation commits by an ordinary merge;
-start the hardware port by identifying the board and backing up its flash,
-not by flashing.
+The owner reviews the pushed checkpoint. Then Phase 4, the hardware port,
+starts without flashing:
+
+1. Identify the board.
+2. Back up its full 16 MB flash and verify that the backup reads back.
+3. Write the recovery procedure.
+4. Map the pins from Waveshare's documentation.
+
+Only then is a first flash proposed for approval. The order of the later work
+is in [ROADMAP.md](ROADMAP.md).

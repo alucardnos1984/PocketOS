@@ -13,12 +13,27 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 - Updated the README, MIT license attribution and security policy.
 - Separated PocketOS changelog entries from inherited AmoledOS history.
 
-### Development status (local migration branch, not yet integrated into main)
+### Phase 3.5 checkpoint — 2026-12-22 (branch `migration/esp-idf-6.1`, not merged into main)
 
-- ESP-IDF 6.1.1 firmware migration builds successfully.
-- 113 of 115 modules build and pass static validation; two inherited defects remain to be corrected.
-- Stabilization, module compatibility enforcement, Store and OTA independence, hardware porting and physical-device testing remain pending.
-- No PocketOS firmware release or physical-device validation is claimed.
+- **ESP-IDF 6.1.1.** The firmware builds with ESP-IDF 6.1.1, GCC 15.2, Newlib and Mbed TLS 4 / PSA Crypto. Certificate verification and hash checks are unchanged.
+- **Module compatibility.** Each firmware build has a compatibility identifier, `PCOMPAT1-8abb21c3bac8a5c7805fae7f9f76947c` for this one. Every module carries the identifier, and the firmware refuses any module without an exact match before loading, copying or installing it. The symbol table has 2,987 symbols.
+- **Modules.** All 115 modules (74 apps, 40 watchfaces, 1 loader test) build and pass every static check against this firmware.
+  - The two inherited build defects (chatarra, visor3d) are fixed.
+  - Modules no longer use hardware atomics on PSRAM.
+  - Modules are pinned to the firmware's patched loader.
+- **Tests.** 21/21 checks of the identifier in Espressif's QEMU emulator; 11/11 host unit tests.
+- **ESP-IDF patch.** The ESP-IDF SPI bus-lock race is fixed with a build-local patch; the ESP-IDF installation is unchanged.
+- **Distribution.** The firmware never fetches upstream AmoledOS firmware or Store content.
+  - OTA download, Store installation, the web portal's firmware upload and rollback to the other slot are disabled by default until firmware authenticity is designed.
+  - Integrity checks are not authenticity: no image or catalogue is signed yet.
+- **Website.** The project page and Pages workflow are PocketOS-branded. They install nothing and cannot publish upstream firmware. The workflow runs only on demand and only when the repository enables it.
+- **Documentation.** Product requirements, a PocketOS roadmap, the permanent programming-language policy and an application inventory.
+  - The repository documentation from `main` (README, LICENSE, SECURITY, CHANGELOG) is merged unchanged into the migration branch.
+- **Validation status.**
+  - Static validation: complete.
+  - Emulator validation: the identifier reader only.
+  - Physical hardware validation: **none**. The hardware port has not started.
+- No PocketOS firmware release is published.
 
 ---
 

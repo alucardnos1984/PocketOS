@@ -2,7 +2,7 @@
 
 A standalone, pocket-sized operating system for the **Waveshare ESP32-S3-Touch-AMOLED-1.91-M**, focused on entertainment, gaming, practical utilities and wireless exploration.
 
-> **Development status:** Work in progress. The ESP-IDF 6.1.1 migration has produced a successful firmware build in the local development branch. Dynamic module migration is underway. The target hardware port and physical-device validation are not complete. Do not flash the current firmware onto the target board.
+> **Development status:** Work in progress. The ESP-IDF 6.1.1 migration and module stabilization (Phase 3.5) are complete and reviewed on the [`migration/esp-idf-6.1`](https://github.com/alucardnos1984/PocketOS/tree/migration/esp-idf-6.1) branch. The firmware and all 115 modules build and pass static checks, and the firmware's module compatibility check passes in an emulator. The target hardware port has not started, and nothing has been validated on the physical board. Firmware installation over the network is disabled. Do not flash the current firmware onto the target board.
 
 ## Target hardware
 
@@ -30,13 +30,15 @@ PocketOS is designed as a standalone handheld, not a smartwatch or phone accesso
 - Battery percentage, voltage, power management and system diagnostics.
 - Application-oriented home screen, themes, wallpapers and optional screensavers.
 
-The inherited watchface collection will be evaluated for conversion into applications, clock styles, widgets or screensavers. Redundant designs and smartphone notification mirroring, including iPhone-specific integration, are intended for removal.
+No additional electronic modules are planned. Plants vs Zombies and Angry Birds are not part of the planned game selection.
 
-These are product goals, not a list of verified PocketOS features.
+The inherited watchface collection will be evaluated for conversion into applications, clock styles, widgets or screensavers. Redundant designs and smartphone notification mirroring, including iPhone-specific integration, are intended for removal after owner review. No redesign or removal has started.
+
+These are product goals, not a list of verified PocketOS features. The full requirements are in [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md).
 
 ## Architecture
 
-The core firmware, essential services, drivers, recovery and OTA functionality reside in internal flash. The planned microSD application ecosystem stores optional applications, games, assets, media and saved data. PSRAM provides suitable runtime working memory. Dynamic module loading and firmware/module compatibility checks are core architectural objectives.
+The core firmware, essential services, drivers, recovery and OTA functionality reside in internal flash. The planned microSD application ecosystem stores optional applications, games, assets, media and saved data. The device must boot and offer its essential functions without a card. PSRAM provides suitable runtime working memory. Applications are dynamic modules: the firmware refuses any module that does not carry its exact build compatibility identifier ([docs/MODULE-ABI.md](docs/MODULE-ABI.md)).
 
 The project inherits an extensive application and watchface collection from AmoledOS. Compatibility with the new toolchain and target display is being evaluated.
 
@@ -44,19 +46,43 @@ The project inherits an extensive application and watchface collection from Amol
 
 - [x] Establish ESP-IDF 6.1.1 development environment.
 - [x] Resolve framework compilation and linking blockers in the local migration branch.
-- [ ] Complete dynamic module and ABI migration.
-- [ ] Validate memory usage and firmware images.
+- [x] Complete dynamic module and ABI migration (115/115 modules; build compatibility identifier).
+- [x] Validate memory usage and firmware images (static and emulator validation).
+- [x] Separate the Store and OTA from upstream AmoledOS, and disable every firmware installation path until firmware authenticity is designed.
 - [ ] Port display, touch, sensors, storage and power management to the target board.
 - [ ] Back up factory firmware and validate on physical hardware.
 - [ ] Adapt the interface and inherited applications.
 - [ ] Expand games, utilities, wireless tools and entertainment.
 - [ ] Optimize battery life and integrate the enclosure.
 
-The successful local build does not imply that the public main branch contains all migration changes or that the firmware is ready for installation.
+The migration work is on the `migration/esp-idf-6.1` branch, not on `main`. A successful build does not mean the firmware is ready for installation. See [docs/ROADMAP.md](docs/ROADMAP.md) for the next steps.
 
 ## Development
 
-The target framework is ESP-IDF 6.1.1, with C/C++ and LVGL. Migration work is being performed separately from the public main branch. Build and installation instructions for the new hardware will be published after validation.
+The framework is ESP-IDF 6.1.1. The languages are a permanent project policy:
+
+| Area | Language |
+| --- | --- |
+| Core firmware, drivers and system services | C |
+| Native apps, utilities and games | C and C++; C++ preferred for complex games and application logic |
+| User interfaces | LVGL |
+| Host-side tools, build automation, testing and analysis | Python |
+| Web management interface | HTML, CSS and JavaScript |
+| Optional on-device scripting | Lua or MicroPython |
+
+Official apps do not depend on Python or Lua runtimes unless explicitly approved. Native C++ modules must respect the module loader's ABI, relocations, exported runtime and memory regions. The loader does not support C++ modules yet ([docs/MODULE-ABI.md](docs/MODULE-ABI.md#c-modules)).
+
+Build instructions for the migration branch are in [docs/BUILDING.md](docs/BUILDING.md). Installation instructions for the new hardware will be published after validation.
+
+Project documents:
+
+- [Project status](docs/PROJECT_STATUS.md)
+- [Product requirements](docs/PRODUCT_REQUIREMENTS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Application inventory](docs/APP_INVENTORY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Module ABI](docs/MODULE-ABI.md)
+- [Distribution and security of updates](docs/DISTRIBUTION.md)
 
 ## Security
 

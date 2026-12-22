@@ -220,6 +220,28 @@ them would not even stop old catalogues, since the firmware accepts
 `AOS_ABI_MIN` (2) to `AOS_ABI_VERSION`. What changed is the toolchain, and the
 build compatibility identifier answers that.
 
+## C++ modules
+
+The project's language policy ([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#programming-languages-permanent-policy))
+makes C and C++ the languages of native apps and games, with C++ preferred for
+complex games and application logic. **Today's module contract supports C
+only.** Every module in the tree is C, and nothing in the build, the loader or
+the symbol table is prepared for C++:
+
+| Piece | Today | Needed for C++ |
+| --- | --- | --- |
+| Sources | `project_so()` collects `*.c` only (`file(GLOB_RECURSE … "*.c")` in `components/elf_loader/elf_loader.cmake`) | compile `*.cpp` with the same code-generation flags (`AOS_MODULE_CODEGEN_FLAGS`, including `-mdisable-hardware-atomics`) plus `-fno-exceptions -fno-rtti`, unless exceptions and RTTI are deliberately supported |
+| Static constructors and destructors | the loader (`components/elf_loader/src/esp_elf.c`) relocates and calls the entry point; it does not run `.init_array` or `.fini_array` | either run `.init_array` after relocation and `.fini_array` before unloading, or forbid global objects with constructors and have `check_module.py` refuse a module that has those sections |
+| C++ runtime | no C++ symbol is exported (no `operator new`/`delete`, no `__cxa_*`) | export a minimal runtime: `operator new`/`delete` (allocating where C modules do), `__cxa_pure_virtual`, `__cxa_guard_acquire`/`release`/`abort` for function-local statics, and `__cxa_atexit` or a ban on static destructors |
+| Exceptions and RTTI | not applicable | out of scope unless approved: they add unwind tables, `libsupc++` and memory to every module |
+| Relocations | `RELATIVE`, `RTLD`, `GLOB_DAT`, `JMP_SLOT` | the same; `check_module.py` `relocs` refuses anything else, so a C++ module that needs another type is caught at build time |
+| Memory regions | code and data in PSRAM; no hardware atomics there | the same rules; `std::atomic` must lower to the exported `__atomic_*_4` libcalls, which `check_module.py` `atomics` verifies |
+
+Each change in the table changes an input of the build compatibility
+identifier (the symbol table, the loader revision or the flags), so it lands
+with a full rebuild of every module, like any other contract change. Until it
+lands, write modules in C.
+
 ## Build compatibility identifier
 
 `tools/compat_id.py` computes `PCOMPAT1-<32 hex>`, the first 128 bits of a

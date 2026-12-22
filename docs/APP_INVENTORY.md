@@ -3,15 +3,21 @@
 Every application, watchface and test module in this tree, as of Phase 3.5,
 with what it needs and a recommendation for the Waveshare ESP32-S3-Touch-AMOLED-1.91-M
 (240 × 536). **Recommendations only: nothing has been removed, moved or
-redesigned.** The product direction they follow:
+redesigned.** The product direction they follow, approved at the Phase 3.5
+checkpoint and set out in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md):
 
-- A standalone handheld. No smartphone notification mirroring and no phone
+- A standalone handheld entertainment and utility device, not a smartwatch.
+  No iPhone notifications, no smartphone notification mirroring, no phone
   integration.
-- An app-oriented home screen. Watchfaces become clock styles, widgets,
-  screensavers or apps, or are removed.
-- Priorities: entertainment, gaming, practical utilities, wireless
-  exploration.
+- Priorities: gaming and entertainment; retro emulation; a Zuma-inspired
+  marble shooter; Wi-Fi and BLE discovery and authorized diagnostics; clock,
+  calendar, timers and utilities; battery percentage, voltage and system
+  monitoring; an app-oriented home screen.
+- Plants vs Zombies and Angry Birds are excluded from the planned games.
+- Watchfaces become apps, clock styles, widgets or screensavers; redundant
+  ones are removed only after the owner approves each removal.
 - Core firmware in flash; optional content on a microSD card of 8 GB or more.
+  The device boots and its essential functions work without a card.
 
 Totals: 20 built-in apps and 7 built-in watchfaces in the firmware;
 74 loadable apps, 40 loadable watchfaces and 1 loader test module,
@@ -247,6 +253,12 @@ Recommendation vocabulary:
 - **Wireless exploration**, the area with the most direct product fit:
   BLE scanner, network scanner, Radar (RSSI/FTM), Vuelos, the radar face and
   the ESP-NOW link.
+- **Gaps against the product requirements** (new work, not in this tree):
+  - the Zuma-inspired marble shooter (Burbujas, a bubble shooter, is the
+    closest existing game; the marble shooter is a new, original game);
+  - a battery and system monitor app (percentage, voltage, charge state,
+    memory and storage); today this is spread over Settings and several
+    watchfaces.
 - **Hardware to confirm before deciding:** speaker and microphone on the
   1.91-M.
   - 17 loadable apps and 4 faces import the speaker.

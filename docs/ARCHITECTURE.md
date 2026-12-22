@@ -56,6 +56,36 @@ goes back. The gesture handler is attached to the **input device**, not to the
 screen, because LVGL sends the gesture to the object under the finger and only
 bubbles it to parents that carry `LV_OBJ_FLAG_GESTURE_BUBBLE`.
 
+## Languages
+
+The language of each layer is a permanent policy of the project
+([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#programming-languages-permanent-policy)):
+
+| Layer | Language |
+| --- | --- |
+| Core firmware, drivers, system services (`main/`, `components/`) | C, on ESP-IDF |
+| User interface | LVGL, from C |
+| Native apps, utilities and games (`apps/`, `faces/`) | C and C++; C++ preferred for complex games and application logic |
+| Host tools: build automation, code generation, testing, analysis (`tools/`) | Python |
+| Web management interface (`components/aos_web`) | HTML, CSS, JavaScript |
+| Optional on-device scripting | Lua (the `lua` app); MicroPython allowed, not present |
+
+The policy follows from what a 1000 mAh handheld needs: performance, memory
+efficiency, battery endurance, maintainability and memory safety. Official
+apps do not depend on a Python or Lua runtime unless the owner approves an
+exception.
+
+A native module is not a free-standing program. It runs inside the firmware's
+loader, so whatever its language it must use only:
+
+- the relocation types the loader applies;
+- the symbols the firmware exports;
+- the memory regions its code and data are placed in (PSRAM, so no hardware
+  atomics).
+
+The loader and module build support **C only** today. What C++ modules need
+first is listed in [MODULE-ABI.md](MODULE-ABI.md#c-modules).
+
 ## Two platforms, one HAL
 
 `aos_hal.h` is the whole contract: display, touch, battery, IMU, time,

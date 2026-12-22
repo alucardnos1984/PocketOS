@@ -1,4 +1,104 @@
-# Roadmap
+# PocketOS roadmap
+
+The order of the work ahead, as of the Phase 3.5 checkpoint (2026-12-22).
+What PocketOS should become is in
+[PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md). What is done and verified
+is in [PROJECT_STATUS.md](PROJECT_STATUS.md). Nothing below has a date. Each
+step that touches the physical board needs the owner's explicit approval
+first.
+
+## Done
+
+| Phase | Result |
+| --- | --- |
+| 1–2 | Firmware builds with ESP-IDF 6.1.1, GCC 15.2 and Mbed TLS 4 / PSA |
+| 3 | Module ABI investigated; module build migrated; 113/115 modules pass static validation |
+| 3.5 | Build compatibility identifier enforced before loading; no hardware atomics on PSRAM; inherited defects fixed; modules pinned to the patched loader; Store, OTA and portal firmware upload off and repointed away from upstream; SPI bus-lock fix; app inventory. 115/115 modules, 21/21 QEMU, 11/11 unit tests. Approved and committed to `migration/esp-idf-6.1` |
+
+All of it is static and emulator validation. **Nothing has run on the target
+board.**
+
+## Phase 4: hardware port (next; waits for the owner's review of the checkpoint)
+
+The first steps change nothing on the board:
+
+1. **Identify the hardware** with read-only commands: chip revision, flash
+   size and ID, PSRAM, USB interface. Compare with the Waveshare
+   ESP32-S3-Touch-AMOLED-1.91-M documentation.
+2. **Back up the whole 16 MB flash**, read it back a second time, and compare
+   the hashes. Keep the backup outside the repository (it contains the
+   factory firmware and possibly calibration data).
+3. **Write the recovery and rollback procedure**: how to restore the backup,
+   what to do if the board does not enumerate, and which settings are never
+   touched (eFuses, flash encryption, secure boot).
+4. **Map the board** from Waveshare's schematic and examples, not from the
+   inherited code: display controller and interface, touch, QMI8658, microSD,
+   battery measurement and charging, buttons, and whether any audio hardware
+   exists. No GPIO is assumed.
+5. **Get the owner's approval for the first flash.**
+
+Then:
+
+6. Board support for the 1.91-M: display at 240 × 536, touch, IMU, card,
+   battery voltage and percentage.
+7. First hardware validation:
+   - booting without a card;
+   - mounting the card;
+   - loading modules through the identifier gate;
+   - DOOM, Game Boy and NES under load (the atomics change);
+   - the SPI bus-lock fix with display and card traffic.
+
+## Later phases (order to be confirmed)
+
+- **Interface adaptation.**
+  - The app-oriented home screen.
+  - Layouts for 240 × 536 (every module is laid out for 368 × 448 today).
+  - The built-in apps first, then the loadable apps the inventory marks
+    *Rework* or *Scale*.
+- **Watchface conversion.** Each watchface becomes an app, clock style, widget
+  or screensaver, following [APP_INVENTORY.md](APP_INVENTORY.md). Redundant
+  ones are removed only after the owner approves each removal. The phone
+  integrations (ANCS notifications, AMS music control) are removed in the
+  same way.
+- **Battery and system monitoring.** A monitor app showing percentage,
+  voltage, charge state, memory and storage; then power management and
+  battery-life work with the enclosure.
+- **New games.** The Zuma-inspired marble shooter is the first new game. It
+  will be original, written in C++ once modules support it. Retro emulation
+  will be tuned on the target. Plants vs Zombies and Angry Birds are not
+  planned.
+- **Native C++ modules.** Compile `.cpp` sources in `project_so()`, run
+  static constructors in the loader or forbid them, and export the minimal
+  C++ runtime. See [MODULE-ABI.md](MODULE-ABI.md#c-modules). This changes the
+  build compatibility identifier, so every module is rebuilt.
+- **PocketOS names inside the firmware.** The image (`amoledos.bin`), the
+  mDNS name and the USB product string still carry the upstream name.
+- **Firmware authenticity, before any install path is turned on.**
+  - Design signed images and catalogues.
+  - Decide about secure boot. That means eFuses, which are irreversible: it is
+    the owner's decision and a separate approval.
+  - Remove `aos_hal_ota_*` from the module symbol table.
+  - See [DISTRIBUTION.md](DISTRIBUTION.md).
+- **Outstanding verification.** Each of these is written but has not been
+  run:
+  - `tools/build_apps.sh` on macOS or Linux;
+  - the desktop simulator;
+  - `tools/update_harness.c`;
+  - `tools/gen_store.py` end to end.
+- **Distribution.** No PocketOS release or catalogue is published until the
+  firmware is validated on the board and the authenticity design is in
+  place.
+
+---
+
+# Historical upstream roadmap — AmoledOS
+
+The roadmap below is inherited from AmoledOS and kept for reference. It
+describes the upstream smartwatch project, not PocketOS plans. Much of it
+(Android phone support, notification and call features) is outside the
+PocketOS product direction.
+
+## About this roadmap
 
 Work that is planned and has no date. Each item says where things stand,
 what is missing and what "done" means, cut into steps that each end in

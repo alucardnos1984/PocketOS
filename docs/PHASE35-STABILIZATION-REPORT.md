@@ -484,6 +484,12 @@ Phase 3.5 was approved and committed as a checkpoint on
   * `gen_site.py` refuses a catalogue or a firmware without a PocketOS
     identifier.
   * The upstream owner's Search Console verification file was removed.
+* **Product direction and languages.**
+  [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) and a PocketOS
+  [ROADMAP.md](ROADMAP.md) record the approved product direction and the
+  permanent programming-language policy.
+  * C++ modules are policy but not yet supported by the loader or the
+    module build ([MODULE-ABI.md](MODULE-ABI.md#c-modules)).
 
 ## Remaining risks
 
@@ -496,10 +502,12 @@ Phase 3.5 was approved and committed as a checkpoint on
 | Audio hardware unknown on the target | modules that use the speaker or microphone may lose function |
 | ESP-IDF upgrade | the SPI patch blocks any version but 6.1.1 by design; drop it when the fix is released |
 | Upstream names inside the firmware | the image and CMake project are still `amoledos`, as are the mDNS name and the USB product string; renaming them is a separate change |
+| C++ modules not supported | `project_so()` compiles `*.c` only, the loader runs no `.init_array`, no C++ runtime is exported; the work changes the identifier |
+| Untested tooling | `tools/build_apps.sh`, the desktop simulator, `tools/update_harness.c` and `tools/gen_store.py` end to end have not been run in this migration |
 
 ## Next steps (each needs approval)
 
-1. Review this report.
+1. Done: the report was reviewed and Phase 3.5 approved on 2026-12-22.
 2. Done at the checkpoint: the branch is committed in reviewable pieces,
    merged with `main`'s documentation commits and pushed to
    `origin/migration/esp-idf-6.1`. It is not merged into `main`.
@@ -512,6 +520,7 @@ Phase 3.5 was approved and committed as a checkpoint on
    * that the firmware boots without a card;
    * that a Phase 3.5 module loads and a legacy one is refused;
    * DOOM, Game Boy and NES under load.
-5. Run `tools/build_apps.sh` once on macOS or Linux.
+5. Run `tools/build_apps.sh` once on macOS or Linux; build and run the
+   simulator, `tools/update_harness.c` and `tools/gen_store.py` end to end.
 6. Decide on the inventory's recommendations before moving or removing
    anything.

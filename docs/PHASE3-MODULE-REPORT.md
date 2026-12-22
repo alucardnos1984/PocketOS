@@ -11,6 +11,19 @@ symbols the firmware exports, uses only relocations the loader handles, carries
 the firmware's ABI number and C library, and embeds no local path. None of this
 shows that it loads or runs on a board; nothing was flashed.
 
+> **Superseded by Phase 3.5.** This report is the Phase 3 record and is kept
+> as it was. The open items it lists were resolved in Phase 3.5, which was
+> approved on 2026-12-22:
+>
+> - the two failing modules (chatarra, visor3d);
+> - hardware atomics on PSRAM;
+> - the loader version mismatch;
+> - the Store and updater pointing at upstream.
+>
+> All 115 modules now pass against the final firmware, with the build
+> compatibility identifier `PCOMPAT1-8abb21c3bac8a5c7805fae7f9f76947c`. See
+> [PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md).
+
 ## Environment
 
 | | |
