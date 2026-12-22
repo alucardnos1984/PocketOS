@@ -5441,6 +5441,10 @@ static esp_lcd_touch_handle_t s_touch_tp;
 static esp_err_t (*s_touch_orig_read)(esp_lcd_touch_handle_t tp);
 static portMUX_TYPE      s_frame_lock = portMUX_INITIALIZER_UNLOCKED;
 static aos_touch_frame_t s_frame;
+/* Failed reads in a row on the driver's path (FT3168), and how many of them
+ * keep the last frame before it counts as a lift: 3 LVGL reads, ~100 ms. */
+#define AOS_TOUCH_ERR_HOLD 3
+static uint8_t           s_touch_err_run;
 static uint8_t           s_touch_regs[AOS_TOUCH_REGS];
 static uint8_t           s_touch_prev[AOS_TOUCH_REGS];
 
@@ -5709,11 +5713,27 @@ static esp_err_t touch_read_frame(esp_lcd_touch_handle_t tp)
     }
     esp_err_t ret = s_touch_orig_read(tp);
     if (ret != ESP_OK) {
+        /* Never an error to LVGL's port (see above), and not a lift either:
+         * the 1.91-M's FT3168 fails a read about every 3.4 s while idle
+         * (docs/PHASE42C-FIRST-FLASH.md section 14), and taking that as
+         * "no finger" would hand LVGL a false release in the middle of a
+         * press. The driver has logged the failure. The last frame is kept
+         * for up to AOS_TOUCH_ERR_HOLD failed reads in a row; then, no finger. */
+        aos_touch_frame_t last;
+        portENTER_CRITICAL(&s_frame_lock);
+        last = s_frame;
+        portEXIT_CRITICAL(&s_frame_lock);
+        bool hold = ++s_touch_err_run <= AOS_TOUCH_ERR_HOLD && last.count;
         portENTER_CRITICAL(&tp->data.lock);
-        tp->data.points = 0;            /* see above: never an error to LVGL */
+        tp->data.points = hold ? last.count : 0;
+        for (int i = 0; hold && i < last.count; i++) {
+            tp->data.coords[i].x = (uint16_t)last.x[i];
+            tp->data.coords[i].y = (uint16_t)last.y[i];
+        }
         portEXIT_CRITICAL(&tp->data.lock);
         return ESP_OK;
     }
+    s_touch_err_run = 0;
     int16_t fx[2] = { 0 }, fy[2] = { 0 };
     uint8_t count;
     portENTER_CRITICAL(&tp->data.lock);
