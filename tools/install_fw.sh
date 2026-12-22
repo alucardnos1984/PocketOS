@@ -9,6 +9,10 @@
 # POST /api/ota, which writes it into the idle slot and points the bootloader
 # at it. Then it asks for the restart and waits for the board to come back.
 #
+# PocketOS: the firmware refuses this (HTTP 403) unless it was built with
+# CONFIG_POCKETOS_WEB_FW_UPLOAD_ENABLE, which is off by default: the image is
+# checked for integrity, not authenticity (docs/DISTRIBUTION.md).
+#
 # What it does NOT do, on purpose:
 #
 #   - It does not touch NVS. Your wifi, your language, your watchface and the

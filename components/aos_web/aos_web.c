@@ -534,7 +534,7 @@ static esp_err_t status_handler(httpd_req_t *req)
     if (n > 1 && json[n - 1] == '}') {
         json[--n] = '\0';
     }
-    char extra[840];
+    char extra[864];
     char ssid[68] = "", peer[68] = "";
     if (aos_hal_net_state() == AOS_NET_CONNECTED) {
         json_escape(ssid, sizeof(ssid), aos_hal_net_ssid());
@@ -578,7 +578,7 @@ static esp_err_t status_handler(httpd_req_t *req)
              "\"app\":\"%s\",\"time_ok\":%s,\"tz\":\"%s\",\"now\":%lld,"
              "\"touch_cal\":%s,\"cal_ax\":%.4f,\"cal_bx\":%.2f,"
              "\"cal_ay\":%.4f,\"cal_by\":%.2f,"
-             "\"face\":\"%s\",\"face_fps\":%d,\"face_busy\":%d}",
+             "\"face\":\"%s\",\"face_fps\":%d,\"face_busy\":%d,\"fw_upload\":%s}",
              ssid, ssid[0] ? aos_hal_net_rssi() : 0,
              ssid[0] ? aos_hal_net_ip() : "",
              aos_hal_net_enabled() ? "true" : "false",
@@ -595,7 +595,8 @@ static esp_err_t status_handler(httpd_req_t *req)
              aos_hal_time_is_valid() ? "true" : "false", tz,
              (long long)time(NULL),
              calibrated ? "true" : "false", cal_ax, cal_bx, cal_ay, cal_by,
-             face ? face : "", face_fps, face_busy);
+             face ? face : "", face_fps, face_busy,
+             AOS_WEB_FW_UPLOAD_ENABLED ? "true" : "false");
 
     char power[520];
     aos_hal_power_json(power, sizeof(power));
@@ -784,10 +785,21 @@ static esp_err_t upload_handler(httpd_req_t *req)
  *
  * And the image arrives on trial: see aos_hal_ota_pending_verify() and the
  * confirmation in main.c.
+ *
+ * PocketOS: off unless the build sets CONFIG_POCKETOS_WEB_FW_UPLOAD_ENABLE.
+ * The image is checked for integrity only (esp_ota_write/esp_ota_end); nothing
+ * proves who built it. The refusal comes before a byte is written; the server
+ * drops the unread body. docs/DISTRIBUTION.md.
  * -------------------------------------------------------------------------- */
 
 static esp_err_t ota_handler(httpd_req_t *req)
 {
+#if !AOS_WEB_FW_UPLOAD_ENABLED
+    ESP_LOGW(TAG, "ota: upload of %d B refused: disabled in this build", req->content_len);
+    httpd_resp_send_err(req, HTTPD_403_FORBIDDEN,
+                        "la instalacion de firmware por el portal esta apagada en esta version de PocketOS");
+    return ESP_FAIL;
+#endif
     if (req->content_len <= 0) {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "cuerpo vacio");
         return ESP_FAIL;
@@ -869,9 +881,10 @@ static esp_err_t ota_restart_handler(httpd_req_t *req)
  * The firmware's next version, from GitHub (aos_update.h)
  *
  * The same service as Settings -> Update at the watch: GET says where it
- * stands, POST asks it for something. Nothing here is a new door: whoever can
- * reach this can already POST an image to /api/ota, so pointing the watch at
- * another manifest ("fuente") gives nobody more than they had.
+ * stands, POST asks it for something. Upstream reasoned that this is no new
+ * door because /api/ota takes any image; in PocketOS both are off by default
+ * (aos_distribution.h): buscar/instalar need CONFIG_POCKETOS_OTA_ENABLE, and
+ * volver needs an install path in the build ("rollback" in the GET).
  *
  *   POST accion=buscar | instalar | cancelar | reiniciar | volver
  *   POST fuente=<url-encoded address>   another manifest; empty, the official
@@ -897,14 +910,17 @@ static esp_err_t update_get_handler(httpd_req_t *req)
              "{\"running\":\"%s\",\"slot\":\"%s\",\"trial\":%s,\"state\":\"%s\",\"error\":%d,"
              "\"why\":\"%s\",\"checked\":%s,\"checked_ago_s\":%u,\"newer\":%s,\"ver\":\"%s\","
              "\"date\":\"%s\",\"size\":%u,\"abi\":%d,\"abi_here\":%d,\"got\":%u,\"total\":%u,"
-             "\"previous\":\"%s\",\"custom_source\":%s,\"source\":\"%s\",\"enabled\":%s}",
+             "\"previous\":\"%s\",\"custom_source\":%s,\"source\":\"%s\",\"enabled\":%s,"
+             "\"rollback\":%s,\"fw_upload\":%s}",
              aos_hal_firmware_version(), aos_hal_ota_running_slot(),
              aos_hal_ota_pending_verify() ? "true" : "false",
              UPD_STATE[u.state], (int)u.err, why, u.checked ? "true" : "false",
              (unsigned)u.checked_ago_s, u.newer ? "true" : "false", u.ver, u.date,
              (unsigned)u.size, u.abi, AOS_ABI_VERSION, (unsigned)u.got, (unsigned)u.total,
              u.previous, u.custom_source ? "true" : "false", src,
-             aos_update_enabled() ? "true" : "false");
+             aos_update_enabled() ? "true" : "false",
+             AOS_FW_INSTALL_ENABLED ? "true" : "false",
+             AOS_WEB_FW_UPLOAD_ENABLED ? "true" : "false");
     httpd_resp_set_type(req, "application/json");
     esp_err_t r = httpd_resp_sendstr(req, out);
     free(out);
@@ -952,7 +968,8 @@ static esp_err_t update_post_handler(httpd_req_t *req)
             aos_update_cancel();
         } else if (strcmp(accion, "volver") == 0) {
             ok = aos_update_rollback();
-            err = "la version anterior no esta entera";
+            err = AOS_FW_INSTALL_ENABLED ? "la version anterior no esta entera"
+                                         : "volver a la otra ranura esta apagado en esta version de PocketOS";
         } else if (strcmp(accion, "reiniciar") == 0) {
             aos_update_status_t u;
             aos_update_status(&u);

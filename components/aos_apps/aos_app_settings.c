@@ -3428,8 +3428,10 @@ static void update_refresh(lv_timer_t *timer)
         lv_obj_add_flag(s_set.upd_abi, LV_OBJ_FLAG_HIDDEN);
     }
 
-    /* the version in the other slot, to go back to */
-    bool prev = u.previous[0] && u.state != AOS_UPD_READY && u.state != AOS_UPD_DOWNLOADING;
+    /* the version in the other slot, to go back to; not offered while the
+     * build has no firmware install path (aos_distribution.h): PocketOS never
+     * wrote that slot, so what is there predates it */
+    bool prev = AOS_FW_INSTALL_ENABLED && u.previous[0] && u.state != AOS_UPD_READY && u.state != AOS_UPD_DOWNLOADING;
     if (prev) {
         text_to(s_set.upd_prev_ver, u.previous);
         lv_obj_remove_flag(s_set.upd_prev_cap, LV_OBJ_FLAG_HIDDEN);

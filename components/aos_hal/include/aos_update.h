@@ -13,6 +13,9 @@
  * The new image boots on trial like one from POST /api/ota (main.c confirms
  * it at 30 s up, a crash before that brings the previous one back), and the
  * previous one stays in the other slot: aos_update_rollback() goes back to it.
+ * PocketOS: rollback is refused while the build has no firmware install path
+ * (AOS_FW_INSTALL_ENABLED in aos_distribution.h), since PocketOS has then
+ * never written the other slot.
  *
  * Settings -> Update shows it at the watch; GET/POST /api/update in the
  * portal. One job at a time, in a task of its own: every call here returns

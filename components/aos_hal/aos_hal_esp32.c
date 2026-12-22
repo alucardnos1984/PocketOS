@@ -11,6 +11,7 @@
 #include "aos_audio.h"
 #include "aos_radio.h"
 #include "aos_http_stream.h"
+#include "aos_distribution.h"   /* AOS_FW_INSTALL_ENABLED: the OTA gate */
 #include "axp2101.h"
 #include "aos_soc.h"
 
@@ -5032,6 +5033,11 @@ const char *aos_hal_firmware_version(void)
 /* another chip, or a file that is not an image at all, fails on the first      */
 /* write and never touches the running slot. The idle slot is the only thing    */
 /* that gets erased, so a failure halfway leaves the watch exactly as it was.   */
+/*                                                                             */
+/* PocketOS: begin() is also the one gate for every caller -the portal, the    */
+/* updater, and loadable modules, which can import these functions. Unless a   */
+/* build enables the OTA download or the portal upload (aos_distribution.h),   */
+/* it refuses, so no image is written into the idle slot at all.               */
 /* -------------------------------------------------------------------------- */
 
 static esp_ota_handle_t     s_ota;
@@ -5050,6 +5056,13 @@ bool aos_hal_ota_begin(size_t total_bytes)
         aos_hal_ota_abort();     /* an interrupted one left the slot open */
     }
     s_ota_err[0] = '\0';
+
+#if !AOS_FW_INSTALL_ENABLED
+    (void)total_bytes;
+    snprintf(s_ota_err, sizeof(s_ota_err), "%s", AOS_FW_INSTALL_OFF_REASON);
+    ESP_LOGW(TAG, "ota: refused: %s", s_ota_err);
+    return false;
+#endif
 
     /* The music or the radio stops for the upload: the watch restarts when it
      * ends anyway, and the decoder is what starved a core while the flash

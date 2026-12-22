@@ -18,9 +18,7 @@ menu "PocketOS distribution"
             Lets Settings -> Update and the portal's /api/update fetch the
             update manifest and download an image into the idle OTA slot.
             Off until official PocketOS releases exist: with it off nothing is
-            fetched, whatever source was saved. Installing an image by hand
-            through the portal (POST /api/ota) and going back to the previous
-            slot do not depend on it.
+            fetched, whatever source was saved.
 
     config POCKETOS_STORE_ENABLE
         bool "Download and install modules from the Store"
@@ -33,5 +31,22 @@ menu "PocketOS distribution"
             already there, and removing an installed piece, do not depend on
             it. An executable module is installed only when its build
             compatibility identifier is this firmware's either way.
+
+    config POCKETOS_WEB_FW_UPLOAD_ENABLE
+        bool "Accept a firmware image uploaded through the web portal"
+        default n
+        help
+            Lets the portal's POST /api/ota (and tools/install_fw.sh) write an
+            uploaded image into the idle OTA slot. The image is checked only
+            for integrity (header, checksum, SHA-256 appended by the build):
+            nothing proves who built it, so any valid ESP32-S3 image would be
+            accepted. Off until a firmware authenticity and recovery design
+            exists (docs/DISTRIBUTION.md).
+
+            While both this and POCKETOS_OTA_ENABLE are off, the firmware
+            writes no application image at all: aos_hal_ota_begin() refuses
+            every caller (loadable modules included) and Settings / the portal
+            cannot switch to the other OTA slot, which PocketOS has then never
+            written. Serial flashing is not affected.
 
 endmenu

@@ -161,6 +161,7 @@ const TR = {
     fw_ayuda: "The .bin goes into the slot that is not in use and boots on trial: if it does not come up, the next boot goes back to the previous one by itself. It does not touch the wifi, the language or the apps' data.",
     fw_subiendo: "sending %s...", fw_ok: "installed, restarting...",
     fw_error: "it failed: ", fw_grande: "that is not a firmware image",
+    fw_apagado: "Installing firmware through the portal is turned off in this PocketOS build until firmware images can be authenticated.",
     sin_conexion: "no connection to the watch",
     cargando: "charging", cargada: "charged", descargando: "on battery", usb_sin: "USB, not charging",
     chg_trickle: "trickle", chg_precharge: "precharge", chg_cc: "constant current",
@@ -192,6 +193,7 @@ const TR = {
     fw_ayuda: "Die .bin geht in den ungenutzten Slot und startet auf Probe: kommt sie nicht hoch, kehrt der naechste Start von selbst zur vorherigen zurueck. WLAN, Sprache und App-Daten bleiben unberuehrt.",
     fw_subiendo: "sende %s...", fw_ok: "installiert, Neustart...",
     fw_error: "fehlgeschlagen: ", fw_grande: "das ist kein Firmware-Abbild",
+    fw_apagado: "Firmware \u00fcber das Portal zu installieren ist in diesem PocketOS-Build abgeschaltet, bis Firmware-Abbilder authentifiziert werden k\u00f6nnen.",
     sin_conexion: "keine Verbindung zur Uhr",
     cargando: "laedt", cargada: "geladen", descargando: "auf Akku", usb_sin: "USB, laedt nicht",
     chg_trickle: "Erhaltung", chg_precharge: "Vorladung", chg_cc: "Konstantstrom",
@@ -210,6 +212,7 @@ const TR = {
 const ES = {
   fw_subiendo: "enviando %s...", fw_ok: "instalado, reiniciando...",
   fw_error: "falló: ", fw_grande: "eso no es una imagen de firmware",
+  fw_apagado: "Instalar firmware desde el portal está apagado en esta versión de PocketOS hasta que las imágenes puedan autenticarse.",
   sin_conexion: "sin conexión con el reloj",
   cargando: "cargando", cargada: "cargada", descargando: "a batería", usb_sin: "USB, sin cargar",
   chg_trickle: "goteo", chg_precharge: "precarga", chg_cc: "corriente constante",
@@ -232,6 +235,15 @@ function clase(id, c) { $(id).className = c || ""; }
 
 function pintar(s) {
   if (!s) { return; }
+
+  /* PocketOS: the firmware upload is off unless the build enables it
+   * (CONFIG_POCKETOS_WEB_FW_UPLOAD_ENABLE, docs/DISTRIBUTION.md). */
+  if (s.fw_upload === false) {
+    $("fw-elegir").disabled = true;
+    $("fw-estado").textContent = t("fw_apagado");
+  } else if (s.fw_upload === true) {
+    $("fw-elegir").disabled = false;
+  }
 
   /* Bateria */
   const pct = s.battery;

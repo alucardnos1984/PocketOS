@@ -338,6 +338,12 @@ bool aos_update_rollback(void)
 {
 #ifdef AOS_SIM
     return false;
+#elif !AOS_FW_INSTALL_ENABLED
+    /* With no install path in this build PocketOS never wrote the other
+     * slot: whatever is there predates it (upstream AmoledOS, a factory
+     * image), and pointing the bootloader at it would install it. */
+    LOGW("rollback refused: %s", AOS_FW_INSTALL_OFF_REASON);
+    return false;
 #else
     LOCK();
     bool busy = s_job != J_NONE;
