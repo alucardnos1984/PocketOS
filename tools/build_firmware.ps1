@@ -8,6 +8,13 @@ selected build output directory.
 .PARAMETER BuildDirectory
 Optional generated-output directory. Use a path without spaces with USB 1.7.0:
 its generated linker fragment encounters an ESP-IDF path-splitting issue.
+.PARAMETER ProjectRoot
+Optional ESP-IDF project to build instead of the firmware, for example
+tools\bringup (the bring-up image). Its build directory defaults to its own
+"build" folder.
+.PARAMETER ComponentCache
+Optional component-manager cache directory. The bring-up build passes the
+firmware's (build\component-cache) so the components both pin are reused.
 #>
 [CmdletBinding()]
 param(
@@ -16,10 +23,13 @@ param(
     [string]$PythonEnvPath = $env:IDF_PYTHON_ENV_PATH,
     [string]$BuildDirectory,
     [ValidateRange(1, 64)][int]$Jobs = 8,
-    [switch]$ConfigureOnly
+    [switch]$ConfigureOnly,
+    [string]$ProjectRoot,
+    [string]$ComponentCache
 )
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path -Parent $PSScriptRoot
+$projectRoot = if ($ProjectRoot) { (Resolve-Path -LiteralPath $ProjectRoot).Path }
+               else { Split-Path -Parent $PSScriptRoot }
 $buildDir = if ($BuildDirectory) { [System.IO.Path]::GetFullPath($BuildDirectory) }
             else { Join-Path $projectRoot 'build' }
 $initialEnvironment = [System.Environment]::GetEnvironmentVariables('Process')
@@ -54,7 +64,8 @@ try {
     $env:IDF_PYTHON_ENV_PATH = $PythonEnvPath
     $env:IDF_TARGET = 'esp32s3'
     $env:PYTHONDONTWRITEBYTECODE = '1'
-    $env:IDF_COMPONENT_CACHE_PATH = Join-Path $buildDir 'component-cache'
+    $env:IDF_COMPONENT_CACHE_PATH = if ($ComponentCache) { [System.IO.Path]::GetFullPath($ComponentCache) }
+                                    else { Join-Path $buildDir 'component-cache' }
     $env:CCACHE_DIR = Join-Path $buildDir 'ccache'
     $env:CMAKE_BUILD_PARALLEL_LEVEL = [string]$Jobs
     $env:TEMP = Join-Path $buildDir 'tmp'

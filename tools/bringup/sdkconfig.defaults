@@ -1,0 +1,46 @@
+# PocketOS bring-up image: the firmware's hardware and safety settings, and
+# nothing else.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_LIBC_NEWLIB=y
+
+# Flash: 16 MB, QIO 80 MHz, as the firmware. DIO is the fallback if a QIO
+# boot ever fails: CONFIG_ESPTOOLPY_FLASHMODE_DIO=y.
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Octal PSRAM, 80 MHz, as identified in Phase 4.1.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# CPU at 240 MHz; the console on USB-Serial-JTAG (never TinyUSB).
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# --- Security: NOTHING that can burn an eFuse or lock the chip ---------------
+# Secure boot, flash encryption and ROM download-mode restrictions stay off.
+# These lines restate the defaults so that a review sees them.
+# CONFIG_SECURE_BOOT is not set
+# CONFIG_SECURE_FLASH_ENC_ENABLED is not set
+# CONFIG_SECURE_DISABLE_ROM_DL_MODE is not set
+CONFIG_SECURE_ROM_DL_MODE_ENABLED=y
+
+# The board (components/aos_board/Kconfig). No battery is fitted.
+CONFIG_AOS_BOARD_WAVESHARE_AMOLED_1_91M=y
+# CONFIG_AOS_BOARD_BATTERY_FITTED is not set
+CONFIG_AOS_BOARD_SD_FREQ_KHZ=20000
+CONFIG_AOS_BOARD_LCD_PCLK_MHZ=40
+
+# FATFS: long file names, as the firmware.
+CONFIG_FATFS_LFN_HEAP=y
+
+# No radios at all.
+# CONFIG_BT_ENABLED is not set
+
+# On a panic: print the backtrace and halt. A reboot loop would scroll the
+# backtrace away and re-run the boot checks over and over. (The card write
+# tests never run at boot: only on the console commands sdtest and stress.)
+CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y

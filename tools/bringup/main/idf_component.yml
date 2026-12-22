@@ -1,0 +1,13 @@
+# Exactly what the board layer needs, at the versions the firmware pins
+# (main/idf_component.yml at the root). No LVGL: the bring-up draws straight
+# through esp_lcd.
+dependencies:
+  idf: ">=6.1.1,<6.2"
+  waveshare/qmi8658:
+    version: "^2.0.0"
+  espressif/esp_lcd_co5300:
+    version: "==2.2.0"
+  espressif/esp_lcd_touch:
+    version: "==1.2.1"
+  espressif/esp_lcd_touch_ft5x06:
+    version: "==1.1.1"

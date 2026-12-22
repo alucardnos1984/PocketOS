@@ -1,0 +1,11 @@
+# The firmware's own partition table (partitions.csv at the root), so that
+# the bring-up image and PocketOS lay the flash out the same way. The bring-up
+# app lives in ota_0; nothing writes to nvs, storage or coredump.
+# Name,     Type, SubType, Offset,   Size,  Flags
+nvs,        data, nvs,     0x9000,   0x6000,
+otadata,    data, ota,     0xF000,   0x2000,
+phy_init,   data, phy,     0x11000,  0x1000,
+ota_0,      app,  ota_0,   0x20000,  5M,
+ota_1,      app,  ota_1,   ,         5M,
+storage,    data, spiffs,  ,         5M,
+coredump,   data, coredump, ,         512K,
