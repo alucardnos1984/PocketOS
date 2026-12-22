@@ -3,6 +3,9 @@
 # Cache this file's directory so macros invoked from other CMakeLists
 # can still reference companion scripts in this folder.
 set(ELF_LOADER_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+# PocketOS: the flags and the compatibility identifier shared with the
+# firmware (docs/MODULE-ABI.md).
+include("${CMAKE_CURRENT_LIST_DIR}/aos_module_contract.cmake")
 
 # Trick to temporarily redefine project(). When functions are overridden in CMake, the originals can still be accessed
 # using an underscore prefixed function of the same name. The following lines make sure that project  calls
@@ -122,12 +125,19 @@ macro(project_so project_name)
         # desde PSRAM a traves de la MMU y el tamano ya no limita, pero un
         # .text chico pasa mejor por la cache de instrucciones de 16 KB y
         # carga mas rapido, asi que la bandera se queda.
+        #
+        # PocketOS (Phase 3.5): the code generation flags now come from
+        # aos_module_contract.cmake, which feeds them into the build
+        # compatibility identifier the firmware checks before loading.
         set(so_compile_flags -c
-                             -fPIC
-                             -Os
-                             -ffunction-sections
-                             -fdata-sections
+                             ${AOS_MODULE_CODEGEN_FLAGS}
                              -DCONFIG_ELF_DYNAMIC_LOAD_SHARED_OBJECT)
+
+        # The identifier this module is built for: build/aos_compat.json has
+        # its inputs, build/aos_compat.note the bytes that go into the .so.
+        set(so_compat_json "${CMAKE_BINARY_DIR}/aos_compat.json")
+        set(so_compat_note "${CMAKE_BINARY_DIR}/aos_compat.note")
+        aos_compat_generate("${so_compat_json}" NOTE "${so_compat_note}")
 
         # Sin rutas locales dentro del .so: el paso de abajo le pasa al
         # compilador cada .c con su ruta ABSOLUTA, y __FILE__ -el de los
@@ -171,6 +181,7 @@ macro(project_so project_name)
         # Strip flags for final .so file: remove unneeded symbols and selected sections
         # to reduce size. The .dynamic section is also removed to match current loader flow.
         string(REPLACE "-elf-gcc" "-elf-strip" CMAKE_STRIP_SO ${CMAKE_C_COMPILER})
+        string(REPLACE "-elf-gcc" "-elf-objcopy" CMAKE_OBJCOPY_SO ${CMAKE_C_COMPILER})
         set(so_strip_flags --strip-unneeded
                            --remove-section=.comment
                            --remove-section=.got.loc
@@ -280,7 +291,10 @@ macro(project_so project_name)
             add_custom_command(OUTPUT ${obj_file}
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${so_obj_dir}
                     COMMAND ${CMAKE_C_COMPILER} ${so_compile_flags} ${def_flags} ${include_flags} ${c_file} -o ${obj_file}
-                    DEPENDS ${c_file}
+                    # PocketOS: also on the contract, so that a change of flags,
+                    # toolchain or configuration recompiles every object
+                    # instead of linking ones built for another identifier.
+                    DEPENDS ${c_file} ${so_compat_json}
                     COMMENT "Compile ${c_file} to ${obj_file_name}"
                     )
         endforeach()
@@ -293,7 +307,13 @@ macro(project_so project_name)
                 COMMAND ${CMAKE_COMMAND} -DOUT=${so_output} -P ${ELF_LOADER_CMAKE_DIR}/check_shared_object.cmake
                 COMMAND ${CMAKE_COMMAND} -E echo "Linking ${so_output} completed"
                 COMMAND ${CMAKE_STRIP_SO} ${so_strip_flags} ${so_output}
-                DEPENDS ${so_dependencies} ${so_obj_files}
+                # PocketOS: the identifier goes in after the strip, as a
+                # section that is not loaded; the firmware reads it from the
+                # file before dlopen() (aos_dynapp_compat.c).
+                COMMAND ${CMAKE_OBJCOPY_SO} --add-section .pocketos.compat=${so_compat_note}
+                                            --set-section-flags .pocketos.compat=contents,readonly
+                                            ${so_output}
+                DEPENDS ${so_dependencies} ${so_obj_files} ${so_compat_note}
                 COMMENT "Build Shared Object: ${so_output}"
                 WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
                 )

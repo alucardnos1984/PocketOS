@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""
+The cases tools/compat_test runs the firmware's reader on: real modules and
+copies of them altered byte by byte, each with the answer the firmware must
+give. Writes a C file with the bytes and the expected results.
+
+    make_blobs.py --firmware-build build --ok X.so [--ok Y.so] --legacy Z.so [--other W.so] --out blobs.c
+"""
+import argparse
+import json
+import os
+import struct
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import compat_id  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests"))
+from test_compat_id import elf  # noqa: E402  (the synthetic ELF builder)
+
+
+def section_header(data, name=compat_id.SECTION):
+    """(index of the header, its file offset, the section's offset, size)."""
+    shoff, = struct.unpack_from("<I", data, 32)
+    shnum, shstrndx = struct.unpack_from("<HH", data, 48)
+    str_off = struct.unpack_from("<I", data, shoff + 40 * shstrndx + 16)[0]
+    for i in range(shnum):
+        hdr = shoff + 40 * i
+        n = struct.unpack_from("<I", data, hdr)[0]
+        end = data.index(b"\0", str_off + n)
+        if data[str_off + n:end] == name.encode():
+            off, size = struct.unpack_from("<II", data, hdr + 16)
+            return i, hdr, off, size
+    raise SystemExit(f"no {name} section")
+
+
+def patched(data, at, new):
+    b = bytearray(data)
+    b[at:at + len(new)] = new
+    return bytes(b)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--firmware-build", required=True)
+    ap.add_argument("--ok", action="append", required=True, help="a module built for this firmware")
+    ap.add_argument("--legacy", required=True, help="a module built before the identifier existed")
+    ap.add_argument("--other", action="append", default=[],
+                    help="a module built with the identifier of another firmware build")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+
+    firmware = json.load(open(os.path.join(a.firmware_build, "aos_compat.json"), encoding="utf-8"))["id"]
+    cases = []
+    for path in a.ok:
+        data = open(path, "rb").read()
+        status, ident = compat_id.module_identifier(path)
+        if status != "ok" or ident != firmware:
+            raise SystemExit(f"{path} is not built for this firmware ({status} {ident}, firmware {firmware})")
+        cases.append(("ok " + os.path.basename(path), data, "AOS_COMPAT_OK"))
+    # The altered copies start from the smallest accepted module, so that the
+    # cases fit in the test's flash partition.
+    base = open(min(a.ok, key=os.path.getsize), "rb").read()
+    _i, hdr, off, size = section_header(base)
+
+    legacy = open(a.legacy, "rb").read()
+    if compat_id.module_identifier(a.legacy)[0] != "missing":
+        raise SystemExit(f"{a.legacy} carries an identifier: not a legacy build")
+    cases.append(("legacy " + os.path.basename(a.legacy), legacy, "AOS_COMPAT_MISSING"))
+    for path in a.other:
+        status, ident = compat_id.module_identifier(path)
+        if status != "ok" or ident == firmware:
+            raise SystemExit(f"{path} does not carry another firmware's identifier ({status} {ident})")
+        cases.append(("other build " + os.path.basename(path), open(path, "rb").read(), "AOS_COMPAT_MISMATCH"))
+
+    other = bytes([base[off + size - 2] ^ 0x01])            # last hex digit changed
+    cases += [
+        ("another firmware's id", patched(base, off + size - 2, other), "AOS_COMPAT_MISMATCH"),
+        ("id without its NUL", patched(base, off + size - 1, b"x"), "AOS_COMPAT_MALFORMED"),
+        ("NUL inside the id", patched(base, off + 4, b"\0"), "AOS_COMPAT_MALFORMED"),
+        ("control char in id", patched(base, off + 4, b"\x01"), "AOS_COMPAT_MALFORMED"),
+        ("id section too big", patched(base, hdr + 20, struct.pack("<I", 200)), "AOS_COMPAT_MALFORMED"),
+        ("id past end of file", patched(base, hdr + 16, struct.pack("<I", len(base) - 8)), "AOS_COMPAT_MALFORMED"),
+        ("wrong machine", patched(base, 18, struct.pack("<H", 243)), "AOS_COMPAT_MALFORMED"),
+        ("64-bit class", patched(base, 4, b"\x02"), "AOS_COMPAT_MALFORMED"),
+        ("truncated", base[:len(base) // 2], "AOS_COMPAT_MALFORMED"),
+        ("not an ELF", b"PK\x03\x04" + b"\0" * 200, "AOS_COMPAT_MALFORMED"),
+        ("ten bytes", b"\x7fELF\x01\x01\x01\0\0\0", "AOS_COMPAT_MALFORMED"),
+        ("two id sections", elf([(compat_id.SECTION, firmware.encode() + b"\0"),
+                                 (compat_id.SECTION, firmware.encode() + b"\0")]), "AOS_COMPAT_MALFORMED"),
+        ("minimal ELF, right id", elf([(".text", b"\0" * 8),
+                                       (compat_id.SECTION, firmware.encode() + b"\0")]), "AOS_COMPAT_OK"),
+        ("minimal ELF, no id", elf([(".text", b"\0" * 8)]), "AOS_COMPAT_MISSING"),
+    ]
+
+    with open(a.out, "w", encoding="ascii", newline="\n") as out:
+        out.write("/* GENERATED by tools/compat_test/make_blobs.py - do not edit. */\n")
+        out.write('#include "compat_cases.h"\n\n')
+        for n, (_name, data, _want) in enumerate(cases):
+            out.write(f"static const unsigned char case_{n}[{len(data)}] = {{\n")
+            for i in range(0, len(data), 24):
+                out.write("    " + ",".join(str(b) for b in data[i:i + 24]) + ",\n")
+            out.write("};\n")
+        out.write("\nconst compat_case_t compat_cases[] = {\n")
+        for n, (name, data, want) in enumerate(cases):
+            out.write(f'    {{ "{name}", case_{n}, {len(data)}, {want} }},\n')
+        out.write("};\n")
+        out.write(f"const unsigned compat_case_count = {len(cases)};\n")
+    print(f"{len(cases)} cases -> {a.out}")
+
+
+if __name__ == "__main__":
+    main()

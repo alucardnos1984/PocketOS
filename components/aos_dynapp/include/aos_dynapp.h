@@ -13,6 +13,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #include <stdbool.h>
 
@@ -92,6 +93,36 @@ void aos_dynapp_pool_info(uint32_t *libre, uint32_t *mayor, int *usados);
  * what the settings screen can report is who is loaded, not how much room is
  * left. Kept here so that aos_apps does not read the firmware's Kconfig. */
 bool aos_dynapp_code_in_psram(void);
+
+/* The build compatibility identifier (docs/MODULE-ABI.md). The firmware is
+ * built with one; every module carries the one its build computed, in a
+ * .pocketos.compat section. A module is loaded or installed only when they
+ * are equal. A module without one is a legacy build: unverified, refused. */
+typedef enum {
+    AOS_COMPAT_OK = 0,      /* built for this firmware */
+    AOS_COMPAT_MISSING,     /* no identifier: an unverified legacy build */
+    AOS_COMPAT_MALFORMED,   /* not an ELF of this target, or a bad identifier */
+    AOS_COMPAT_MISMATCH,    /* built for another firmware */
+    AOS_COMPAT_UNREADABLE,  /* the file could not be opened or read */
+} aos_compat_t;
+
+/* This firmware's identifier, "PCOMPAT1-" and 32 hex digits. */
+const char *aos_dynapp_compat_id(void);
+
+/* Checks the module at `path` (a full VFS path). The identifier it carries,
+ * when there is a readable one, goes to `found` (may be NULL). */
+aos_compat_t aos_dynapp_compat_check_file(const char *path, char *found, size_t found_len);
+
+/* The same, on a file already open for reading (or an fmemopen() buffer:
+ * tools/compat_test runs the reader on known-good and known-bad modules). */
+aos_compat_t aos_dynapp_compat_check_stream(FILE *f, char *found, size_t found_len);
+
+/* One line for the log or the user. */
+const char *aos_dynapp_compat_reason(aos_compat_t result);
+
+/* aos_dynapp_compat_check_file(), logging why when the answer is no. `what`
+ * names the caller's step ("app", "face", "store install"). */
+bool aos_dynapp_compat_allow(const char *path, const char *what);
 
 #ifdef __cplusplus
 }

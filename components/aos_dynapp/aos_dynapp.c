@@ -496,12 +496,13 @@ static bool module_open(const char *filename, uint32_t index,
     char relative[160];
     snprintf(relative, sizeof(relative), "/%s/%s", AOS_DYNAPP_RELATIVE, filename);
 
+    char full[192];
+    snprintf(full, sizeof(full), "%s%s", CONFIG_BSP_SD_MOUNT_POINT, relative);
+
     /* Size and date of the file: without this there is no way to know whether
      * the SD has the freshly compiled .so or an old one, and every subsequent
      * diagnosis is left hanging. It happens more often than it seems. */
     {
-        char full[192];
-        snprintf(full, sizeof(full), "%s%s", CONFIG_BSP_SD_MOUNT_POINT, relative);
         struct stat st;
         if (stat(full, &st) == 0) {
             struct tm tm_buf;
@@ -522,6 +523,14 @@ static bool module_open(const char *filename, uint32_t index,
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_EXEC),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+
+    /* Built for this firmware, before a byte of it runs: dlopen() already
+     * applies relocations, and the ABI check below needs the module's own
+     * code. A legacy module without an identifier is refused here too
+     * (docs/MODULE-ABI.md, "Build compatibility identifier"). */
+    if (!aos_dynapp_compat_allow(full, "app")) {
+        return false;
+    }
 
     void *handle = dlopen(relative, RTLD_NOW);
     if (!handle) {
@@ -1338,6 +1347,9 @@ static bool face_file_name_ok(const char *name)
 static void *face_open(const char *path, aos_watchface_t *out)
 {
     int64_t t0 = esp_timer_get_time();
+    if (!aos_dynapp_compat_allow(path, "face")) {
+        return NULL;
+    }
     void *handle = dlopen(path, RTLD_NOW);
     if (!handle) {
         ESP_LOGE(TAG, "dlopen(%s) failed: %s", path, dlerror());
@@ -1606,6 +1618,11 @@ static int faces_sync_from_card(void)
         if (!flash_has_room((size_t)sc.st_size)) {
             ESP_LOGW(TAG, "faces: no room in the flash for %s (%u B)", item->d_name,
                      (unsigned)sc.st_size);
+            continue;
+        }
+        /* not installed into the flash unless it was built for this
+         * firmware; the card's copy is left where it is */
+        if (ends_with(item->d_name, ".so") && !aos_dynapp_compat_allow(card, "face install")) {
             continue;
         }
         int64_t t0 = esp_timer_get_time();
