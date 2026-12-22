@@ -63,13 +63,22 @@ it to `build/aos_compat.json`. Every module must be built against it
 ([MODULE-ABI.md](MODULE-ABI.md)). After `gen_symbols.py` changes the table, the
 second pass reconfigures and the identifier changes with it.
 
-Flash and monitor:
+Flash and monitor. **Check the build first:** `tools/check_flash.py` confirms
+that the image is PocketOS for this tree's board (the Waveshare 1.91-M V2), not
+an AmoledOS image, and that every file goes to the offset the partition table
+gives it. It writes nothing.
 
 ```bash
-idf.py -p /dev/cu.usbmodem* flash monitor
+python tools/check_flash.py build build --project pocketos
+idf.py -p <port> flash monitor
 ```
 
-The firmware is ~4.45 MB in a 5 MB partition (ESP-IDF 6.1.1, about 15 % left).
+On the 1.91-M nothing is flashed without the owner's approval for that step.
+The first flash is the bring-up image, not this firmware:
+[PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md).
+
+The firmware (`build/pocketos.bin`) is about 4.38 MB in a 5 MB partition
+(ESP-IDF 6.1.1, about 16 % left).
 
 **The build carries the RAM audit's levers, on by default.** `sdkconfig.defaults`
 holds the configuration measured in [RAM-AUDIT.md](RAM-AUDIT.md) — the apps'
@@ -352,10 +361,11 @@ needed the first time:
 
 ```bash
 idf.py build
-./tools/install_fw.sh amoledos.local       # or <name>.local, the name set in the portal's Settings
+./tools/install_fw.sh pocketos.local       # or <name>.local, the name set in the portal's Settings
 ```
 
-It POSTs `build/amoledos.bin` — the app alone, **not** the merged image — to
+It checks the image with `tools/check_flash.py` and POSTs `build/pocketos.bin`
+— the app alone, **not** the merged image — to
 `/api/ota`, which writes it into whichever of the two 5 MB slots is idle and
 points the bootloader at it. The same file can be dropped on the portal's front
 page, under *Firmware*.
@@ -366,7 +376,7 @@ installs it from the watch itself, with the same trial boot. See
 [UPDATE.md](UPDATE.md).
 
 **It does not touch NVS.** The wifi, the language, the watchface and the apps'
-data survive, which is the whole difference against flashing `amoledos-full.bin`
+data survive, which is the whole difference against writing the full flash set
 over USB.
 
 > **The image boots on trial.** With `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` an
@@ -412,7 +422,7 @@ ELF**: read against another build, an old dump looks like a new bug pointing
 at the wrong lines. The ELFs are kept in `build/elf/<sha>.elf`, the last 10:
 `install_fw.sh` keeps the one of every firmware it installs
 (`tools/elf_keep.sh`). A firmware installed from a release has its ELF in that
-release (`amoledos.elf.xz`, from v0.14.0 on), which the script fetches with
+release (`pocketos.elf.xz`; upstream AmoledOS releases used `amoledos.elf.xz`), which the script fetches with
 `gh`. With no ELF of that sha anywhere it stops and says so. `POST
 /api/coredump/test` panics on purpose, to try the whole path.
 

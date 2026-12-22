@@ -2,10 +2,28 @@
 
 A proposed implementation plan, written in Phase 4.2a (2026-12-22) for the
 owner's review, and updated after the factory-firmware card test confirmed
-the board's V2 SDMMC wiring. **Nothing in it is implemented.**
+the board's V2 SDMMC wiring. The owner approved it on 2026-12-22.
 
-- No test firmware has been built or flashed.
-- No change to the board's flash, eFuses or components is part of writing it.
+> **Status (2026-12-22): the source side is implemented, reviewed by the
+> owner and committed.** That is sections 2–7: the board layer, the stubs,
+> the names and the bring-up image. It is compiled and statically verified;
+> nothing has been flashed or tested on the board. The first flash (step
+> 4.2e below, the owner's "Phase 4.2c") is proposed in
+> [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md) and not yet authorised. The work, and where it departs from this
+> plan, is in
+> [PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md).
+> The departures in brief:
+>
+> - the RM67162 runs on `espressif/esp_lcd_co5300` 2.2.0, not
+>   `esp_lcd_sh8601` (section 4.1);
+> - the module compatibility identifier **changes**: the display geometry is
+>   now part of it (sections 2 and 9);
+> - the device link is disabled, because its key is fixed (section 6);
+> - a Kconfig option declares whether a battery is fitted, because the board
+>   cannot detect one (section 4.5).
+
+- No test firmware has been flashed.
+- No change to the board's flash, eFuses or components is part of this work.
 
 Inputs:
 
@@ -338,11 +356,11 @@ They run on the bring-up image first, then on the full firmware.
 
 | Step | Content | Needs |
 | --- | --- | --- |
-| 4.2a | card test with the factory firmware (**passed: V2**); equipment checklist; this plan | done; awaiting review |
+| 4.2a | card test with the factory firmware (**passed: V2**); equipment checklist; this plan | done; approved, committed `9f9d532e` |
 | 4.2b | meter checks with the power off (polarity, charger, R1, D1) | owner approval of measurements |
-| 4.2c | board layer, stubs, dependency change, names; builds statically; module matrix 115/115 with an **unchanged identifier** | review, then a commit |
-| 4.2d | bring-up image built; `sdkconfig` safety check (no secure boot, no flash encryption, no eFuse writes) | review |
-| 4.2e | **first flash** of the bring-up image; checklist of section 7 | explicit owner approval to flash |
+| 4.2c | board layer, stubs, dependency change, names; builds statically. **Built, 2026-12-22.** The identifier **changes** (the geometry is now an input), so the module matrix is a full 115-module rebuild, after review; a 4-module smoke build passed. | done; approved and committed 2026-12-22 |
+| 4.2d | bring-up image built; `sdkconfig` safety check (no secure boot, no flash encryption, no eFuse writes). **Built and checked, 2026-12-22.** The card write tests run only on a console command. | done; approved and committed 2026-12-22 |
+| 4.2e | **first flash** of the bring-up image; checklist of section 7. Procedure: [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md) | explicit owner approval to flash |
 | 4.2f | stress tests (section 8) | — |
 | 4.2g | full PocketOS firmware on the board; modules from the card | approval to flash |
 | 4.2h | R1 change and charge measurement; then the battery | separate approvals for soldering, measurement and connection |
@@ -351,7 +369,9 @@ They run on the bring-up image first, then on the full firmware.
 
 - **`esp_lcd_sh8601` and the RM67162.** The pairing works in Waveshare's
   factory program, but on ESP-IDF 5.1. The component's version for IDF 6.1.1
-  must be checked before it is pinned.
+  must be checked before it is pinned. *Resolved in 4.2c:*
+  `esp_lcd_co5300` 2.2.0, already in the build, uses the same QSPI framing
+  and is driven with PocketOS's own init table.
 - **The dependency change re-solves the component graph.** LVGL must stay at
   `==9.5.0`, or the modules and simulator break (see `main/idf_component.yml`).
   The lock-file diff is reviewed line by line.

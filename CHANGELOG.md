@@ -35,6 +35,28 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
   - Physical hardware validation: **none**. The hardware port has not started.
 - No PocketOS firmware release is published.
 
+### Phase 4.2b board support — 2026-12-22 (branch `migration/esp-idf-6.1`, not merged into main)
+
+- **Target board.** The firmware now targets the Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2 instead of the 1.8" board. A new board layer (`components/aos_board`) drives the RM67162 240 × 536 AMOLED panel, the FT3168 touch, the QMI8658 IMU, the microSD card over SDMMC 1-bit and the battery-voltage ADC. The 1.8" BSP, PMU and RTC drivers are gone.
+  - GPIO45 and GPIO46 are never driven as outputs; the panel's tearing-effect output is never enabled and the panel is never read; the microSD card is never formatted.
+  - The board cannot detect a battery: `CONFIG_AOS_BOARD_BATTERY_FITTED` declares one (default no), and with none declared no battery warning, percentage or shutdown can happen on USB power.
+  - USB host mode is refused and no longer offered: the board cannot power a USB device.
+- **Names.** The image is `pocketos.bin`; the mDNS name, softAP, BLE and USB names are PocketOS.
+- **Security.**
+  - The inherited fixed hotspot password is removed. Each device makes its own from a true-random seed taken at boot as ESP-IDF documents it; without a secure password the hotspot does not start. The password is no longer logged.
+  - Portal tokens, sessions and access codes use the same generator.
+  - The device link, which used a key fixed in the source, is disabled.
+  - Store, OTA download and firmware upload stay disabled. No secure boot, flash encryption or eFuse change.
+- **Module compatibility.** The display geometry is now part of the compatibility identifier: `PCOMPAT1-93f75a5a152a490b655eaddd94ddf5f4`. Modules built for the 1.8" board are refused; all 115 are to be rebuilt after the display and touch are validated on the board. The exported symbol table is unchanged (2,987 symbols).
+- **Flashing safeguards.** `tools/check_flash.py` checks an image or a build folder before any flash: PocketOS project, board, offsets against the partition table, image headers, no encryption. The install and release tools run it first. Stale AmoledOS build outputs were removed.
+- **Bring-up image.** `tools/bringup` is a minimal test firmware for the first flash: no radio, TinyUSB, LVGL or modules; it writes to the card only on a console command, into its own temporary file.
+- **Tests.** 28/28 host unit tests.
+- **Validation status.**
+  - Compiled: the full firmware and the bring-up image, with ESP-IDF 6.1.1.
+  - Statically verified: unit tests, symbol table, flash arguments, security options, display-driver comparison.
+  - Physical hardware validation: **none**. Nothing has been flashed; the first flash of the bring-up image awaits approval.
+- No PocketOS firmware release is published.
+
 ---
 
 # Historical upstream changelog — AmoledOS

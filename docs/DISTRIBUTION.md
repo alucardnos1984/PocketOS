@@ -114,15 +114,17 @@ The project page and its tools:
 - `tools/site_og.py` and `tools/map_pack.py` (its HTTP User-Agent) name
   PocketOS.
 
-Still named `amoledos` inside the firmware: the CMake project and image
-(`amoledos.bin`), the default mDNS name and the USB product string. Renaming
-them is a separate change (it touches users' tools and saved settings).
+Since Phase 4.2b the firmware's own names are PocketOS too: the CMake project
+and image (`pocketos.bin`, `pocketos.elf`), the default mDNS name
+(`pocketos.local`), the softAP, BLE and USB names and the NVS namespace. The
+release and install tools (`install_fw.sh`, `gen_update.py`) refuse any image
+whose project is not `pocketos` or that is not built for this tree's board
+(`tools/check_flash.py`).
 
 ## Turning it on later (the future architecture)
 
 1. Publish a PocketOS release built from a tagged commit. Its assets are:
-   - `amoledos.bin`, which is still the image's name (the CMake project is
-     `amoledos`);
+   - `pocketos.bin`, the application image;
    - `pocketos-update.json`, from `tools/gen_update.py`;
    - the modules, built with `tools/build_apps.ps1` against that firmware's
      build, and `pocketos-store.json`, from `tools/gen_store.py --compat
@@ -149,9 +151,10 @@ them is a separate change (it touches users' tools and saved settings).
 ## Known limits
 
 - With `CONFIG_POCKETOS_WEB_FW_UPLOAD_ENABLE` set, `POST /api/ota` would
-  accept any valid ESP32-S3 application image, AmoledOS's included. Nothing
-  can tell them apart: both projects are named `amoledos` in the image
-  descriptor, and neither signs its images. That is why it is off.
+  accept any valid ESP32-S3 application image, AmoledOS's included. Since
+  Phase 4.2b the project names differ (`pocketos` against `amoledos`), and the
+  host-side tools check them, but a name is not authenticity: nothing signs
+  the images. That is why it is off.
 - Serial flashing is not restricted, and cannot be without secure boot.
 - The official manifest's image URL only has to be `https://`. It does not
   have to be under the releases' address. Constraining it to `<base>download/`

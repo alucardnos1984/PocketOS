@@ -58,8 +58,9 @@ the apps of ABI 2, so they keep working until the Store updates them.
 
 ## What a release carries
 
-`pocketos-update.json`, beside `amoledos.bin`, written by
-`tools/gen_update.py` from the very `amoledos.bin` that is uploaded:
+`pocketos-update.json`, beside `pocketos.bin`, written by
+`tools/gen_update.py` from the very `pocketos.bin` that is uploaded (it refuses
+any image that is not PocketOS for this board, `tools/check_flash.py`):
 
 ```json
 {
@@ -67,7 +68,7 @@ the apps of ABI 2, so they keep working until the Store updates them.
  "ver": "v0.18.0",
  "date": "2026-11-26",
  "abi": 2,
- "url": "https://github.com/alucardnos1984/PocketOS/releases/download/v0.18.0/amoledos.bin",
+ "url": "https://github.com/alucardnos1984/PocketOS/releases/download/v0.18.0/pocketos.bin",
  "size": 4102432,
  "sha256": "…",
  "notes_es": "…", "notes_en": "…", "notes_de": "…"
@@ -88,7 +89,7 @@ has no update for it. "Newer" follows the version the firmware was built with
 
 `tools/update_test_server.py` serves a manifest and an image the way GitHub
 does, redirects included; or any folder with a manifest from
-`gen_update.py --url http://<this machine>:<port>/amoledos.bin` served with
+`gen_update.py --url http://<this machine>:<port>/pocketos.bin` served with
 `python3 -m http.server`. The watch is pointed at it from the portal:
 
 ```bash

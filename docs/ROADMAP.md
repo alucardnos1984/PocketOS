@@ -51,7 +51,7 @@ Still open:
 - the cell's datasheet;
 - a second copy of the backup.
 
-### Phase 4.2 (4.2a done, awaiting review)
+### Phase 4.2 (4.2a and 4.2b done; 4.2c first flash proposed)
 
 The detailed plan is [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md).
 Each step that touches the board needs the owner's approval:
@@ -64,17 +64,28 @@ Each step that touches the board needs the owner's approval:
 2. **Bring the charger within the policy:** an approved change of the PROG
    resistor (3.3 kΩ preferred, 2.4 kΩ at most), then a measured charge
    current. Firmware cannot control charging.
-3. **Board support for the 1.91-M:** a PocketOS board layer replacing the
-   1.8" BSP, with:
+3. **Board support for the 1.91-M** (Phase 4.2b, **done: approved and
+   committed 2026-12-22; compiled and statically verified, not yet run on
+   the board**; [PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)):
+   a PocketOS board layer replacing the 1.8" BSP, with:
    - the RM67162 display at 240 × 536, TE off and no panel reads;
    - FT3168 touch;
    - QMI8658 (INT1 for wake-up, INT2 unused or open-drain);
    - the SD driver: SDMMC 1-bit on 9/42/8 (V2, verified);
    - battery voltage on GPIO1, a percentage curve and a low-voltage
      shutdown;
-   - no PMU, RTC or audio.
-4. **Get the owner's approval for the first flash.** The factory backup and
-   its restore procedure are ready.
+   - no PMU, RTC or audio;
+   - a bring-up image (`tools/bringup`) for the first flash;
+   - a new module identifier, so all 115 modules are rebuilt, once the
+     orientation, the touch and the geometry are validated on the board;
+   - the softAP only with a password from a true-random seed; the device
+     link off; USB host mode hidden; every flashing path checked by
+     `tools/check_flash.py`.
+4. **Get the owner's approval for the first flash** (Phase 4.2c). The
+   procedure, with the exact files, hashes and offsets, is
+   [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md). The factory backup and
+   its restore procedure are ready; a second physical copy of the backup is
+   a precondition.
 5. **First hardware validation:**
    - booting without a card;
    - mounting the card with the display running;
@@ -108,8 +119,10 @@ Each step that touches the board needs the owner's approval:
   static constructors in the loader or forbid them, and export the minimal
   C++ runtime. See [MODULE-ABI.md](MODULE-ABI.md#c-modules). This changes the
   build compatibility identifier, so every module is rebuilt.
-- **PocketOS names inside the firmware.** The image (`amoledos.bin`), the
-  mDNS name and the USB product string still carry the upstream name.
+- ~~**PocketOS names inside the firmware.**~~ Done in Phase 4.2b: the image
+  is `pocketos.bin`, the mDNS name `pocketos.local`, and the USB, BLE and
+  softAP names are PocketOS. The desktop simulator's binary is still
+  `amoledos_sim`.
 - **Firmware authenticity, before any install path is turned on.**
   - Design signed images and catalogues.
   - Decide about secure boot. That means eFuses, which are irreversible: it is

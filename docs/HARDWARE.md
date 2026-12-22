@@ -24,6 +24,10 @@ commands:
   controller's address, and all of the power and charging circuit. The
   electrical wiring of the panel's TE and SDO pins on V2 is also still
   unknown.
+- **Phase 4.2b (2026-12-22):** the board layer below is implemented in
+  `components/aos_board` and builds offline. It has **not** run on the
+  board. Its final GPIO ownership table, and what is still unconfirmed, are
+  in [PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md#3-gpio-ownership).
 
 ## How findings are marked
 
@@ -658,6 +662,12 @@ flashed onto it, even as a test**:
   the 1.8" board, which is meaningless here.
 
 ### Adaptation requirements (Phase 4.2 and later)
+
+Items 1–7 are implemented in Phase 4.2b (source and offline builds only;
+see [PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)).
+One limit found on the way: no line tells the ESP32 whether a battery is
+connected, so the firmware is told by `CONFIG_AOS_BOARD_BATTERY_FITTED`
+(default no).
 
 1. A PocketOS board layer for the 1.91-M instead of the
    `waveshare/esp32_s3_touch_amoled_1_8` BSP. The dependency is used in

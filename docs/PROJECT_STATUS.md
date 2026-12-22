@@ -7,7 +7,7 @@ that work: what is done, what is verified and how, and what must not be done
 yet. It is kept in the repository so that nothing essential lives only in a
 person's notes or an assistant's memory.
 
-Last updated: 2026-12-22, Phase 4.2a (board verified as V2 by the factory-firmware microSD test; board-support plan written; awaiting review).
+Last updated: 2026-12-22, Phase 4.2b (board layer for the 1.91-M and the bring-up image implemented, reviewed, built offline and committed; nothing flashed; first-flash procedure proposed, awaiting approval).
 
 ## Targets
 
@@ -39,8 +39,10 @@ yet, and the current firmware must not be flashed on the 1.91-M
 | 3 | Dynamic module ABI and module build migration | done, reviewed — [MODULE-ABI.md](MODULE-ABI.md), [PHASE3-MODULE-REPORT.md](PHASE3-MODULE-REPORT.md) |
 | 3.5 | Stabilization and independence: build compatibility identifier, PSRAM atomics, inherited defects, loader pin, Store/OTA/portal upload off and repointed, SPI bus-lock patch, app inventory | **done, approved 2026-12-22**, committed and pushed as a checkpoint — [PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md), [APP_INVENTORY.md](APP_INVENTORY.md), [DISTRIBUTION.md](DISTRIBUTION.md) |
 | 4.1 | Hardware identification, factory backup, recovery procedure, board mapping, battery charging investigation, IRAM investigation, C++ SDK plan | **done, approved 2026-12-22**. Chip, flash, PSRAM and security identified on the board; 16 MB backup made twice, identical and verified; board version (V1/V2) not yet identified ([PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md), [HARDWARE.md](HARDWARE.md), [RECOVERY.md](RECOVERY.md), [CPP_MODULE_SDK.md](CPP_MODULE_SDK.md)) |
-| 4.2a | Board-version test with the factory firmware, TE/SDO investigation, measurement equipment checklist, board-support plan | **done, awaiting review**; uncommitted. microSD test passed, and the USB console agrees with the V2 SDMMC code: **V2 is the working configuration**; TE/SDO wiring electrically unresolved ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md), [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md), [HARDWARE.md](HARDWARE.md#equipment-checklist-phase-42a)) |
-| 4.2b– | Meter checks, board layer for the 1.91-M, bring-up image, first flash, stress tests | not started; needs owner approval for each step that touches the board |
+| 4.2a | Board-version test with the factory firmware, TE/SDO investigation, measurement equipment checklist, board-support plan | **done, approved 2026-12-22**, committed as `9f9d532e`. microSD test passed, and the USB console agrees with the V2 SDMMC code: **V2 is the working configuration**; TE/SDO wiring electrically unresolved ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md), [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md), [HARDWARE.md](HARDWARE.md#equipment-checklist-phase-42a)) |
+| 4.2b | Board layer for the 1.91-M (plan steps 4.2c and 4.2d): pins and safe GPIO init, RM67162, FT3168, QMI8658, SDMMC, battery ADC, stubs for the missing hardware, PocketOS names, security changes, bring-up image, flashing safeguards | **done, approved 2026-12-22**, committed (`e02132f3`…, see the report's section 16); compiled and statically verified only, nothing flashed or run on the board. New module identifier `PCOMPAT1-93f75a5a…ddf5f4` (the display geometry is now an input), accepted. ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)) |
+| 4.2c | First flash of the bring-up image (plan step 4.2e) and its acceptance checklist | **procedure proposed, not authorised** ([PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md)) |
+| 4.2d– | Meter checks, stress tests, full firmware on the board, all 115 modules rebuilt (after orientation, touch and geometry are validated), the battery | not started; needs owner approval for each step that touches the board |
 
 ### Why the path must not contain spaces
 
@@ -101,11 +103,13 @@ Three kinds of validation are kept apart:
 | What | How | Kind |
 | --- | --- | --- |
 | Firmware builds | official build, exit 0, the same three warnings as before | static |
-| Firmware fits | `amoledos.bin` 0x43DF40 (4.45 MB) in a 5 MB OTA slot, about 15 % free; bootloader 35 % free | static |
-| Internal RAM | DIRAM 42.05 % used at link time (+208 B against Phase 3); IRAM 100 % as before | static |
+| Firmware fits | Phase 4.2b (`e3c17add`): `pocketos.bin` 4,384,752 B in a 5 MB OTA slot, 16.4 % free (Phase 3.5: `amoledos.bin` 0x43DF40) | static |
+| Internal RAM | Phase 4.2b: DIRAM 41.90 % used at link time, 198,577 B free (Phase 3.5: 42.05 %); IRAM 100 % as before | static |
+| Bring-up image (Phase 4.2b) | `tools/bringup` (`e3c17add`): 437,536 B; no Wi-Fi, BT, TinyUSB, LVGL or audio; builds with no warnings; writes to the card only on a console command | static |
+| Flash arguments | `tools/check_flash.py build` passes for both images: files at their partitions' offsets, no overlap, headers match the arguments, no encryption, secure boot or virtual eFuses | static |
 | Symbol table | 2,987 symbols (Phase 3: 2,978, plus the eight atomic libcalls and `aos_update_enabled`); regenerating from the build gives a byte-identical table; all defined in the ELF | static |
-| Build compatibility identifier | firmware `PCOMPAT1-8abb21c3bac8a5c7805fae7f9f76947c`; `tools/tests` 11/11; the firmware's reader in Espressif's QEMU (ESP32-S3) 21/21 (4 real modules accepted; a Phase 3 module refused as legacy; a module of another build refused as a mismatch; 15 altered or synthetic files) | static, emulator |
-| Modules | all 115 (74 apps, 40 watchfaces, 1 loader test) rebuilt and checked against this firmware: **115/115 pass** every check, including the identifier and the atomics check; each grew by the 96–100 B identifier section only ([PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md)) | static |
+| Build compatibility identifier | Phase 4.2b: `PCOMPAT1-93f75a5a152a490b655eaddd94ddf5f4` (schema 2, with the display geometry); recomputed without it, it is exactly the Phase 3.5 identifier, so symbols, toolchain and ABI are unchanged; `tools/tests` 28/28; a 4-module smoke build passes. Phase 3.5: `PCOMPAT1-8abb21c3bac8a5c7805fae7f9f76947c`; the firmware's reader in Espressif's QEMU (ESP32-S3) 21/21 (4 real modules accepted; a Phase 3 module refused as legacy; a module of another build refused as a mismatch; 15 altered or synthetic files) | static, emulator |
+| Modules | Phase 3.5 firmware: all 115 (74 apps, 40 watchfaces, 1 loader test) rebuilt and checked: **115/115 pass** every check, including the identifier and the atomics check; each grew by the 96–100 B identifier section only ([PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md)) | static |
 | PSRAM atomics | no `S32C1I` left in DOOM, Game Boy, NES; the libcalls run from IRAM with an internal-RAM lock | static |
 | Upstream independence | no upstream repository, release or manifest name in the firmware image; OTA download, Store install and portal firmware upload compiled off; `esp_ota_begin()` not linked | static |
 | SPI bus-lock fix | ESP-IDF commit a16c0037 applied to a build-local copy, version- and hash-checked; ESP-IDF installation unchanged | static |
@@ -130,8 +134,9 @@ shows that the firmware boots or that a module runs.
 | Panel TE/SDO wiring on V2 | GPIO9 (SD CLK), GPIO8 (SD D0) | the card works alongside the running panel, so neither line is held or driven; whether the panel pins are wired there is electrically unresolved; TE stays off and the panel is never read ([HARDWARE.md](HARDWARE.md#display-and-microsd-coexistence)) |
 | Battery charging exceeds the policy as built | 4054-family charger, PROG 1 kΩ (schematic) | about 1 A against the approved 300 mA preferred / 500 mA ceiling ([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#battery-charging-policy-permanent-hardware-requirement)); not firmware-controllable; needs an approved resistor change and a measurement; charger identity unconfirmed; polarity printed but not measured; **do not connect the battery** |
 | No PMU, RTC or power switch on the target | 1.91-M | battery by voltage only (GPIO1); no charge state; no cell temperature sensing; the firmware must cut off at low voltage |
-| Inherited firmware unsafe on the target | `bsp_audio_init()`, 1.8" BSP pins | drives GPIO45/46 (IMU interrupts) and GPIO8/9 (card and panel); must not be flashed on the 1.91-M |
-| Upstream names inside the firmware | CMake project and image `amoledos`, mDNS name, USB product string | the website, Pages workflow and tools are PocketOS-branded; renaming the firmware's own names is a separate change |
+| Inherited firmware unsafe on the target | `bsp_audio_init()`, 1.8" BSP pins | drives GPIO45/46 (IMU interrupts) and GPIO8/9 (card and panel); must not be flashed on the 1.91-M. Removed from the build in Phase 4.2b; the stale `build/amoledos.*` images were deleted, and `tools/check_flash.py` refuses an AmoledOS image |
+| Battery presence undetectable | 1.91-M | no presence, VBUS or charger-state line reaches the ESP32; `CONFIG_AOS_BOARD_BATTERY_FITTED` (default no) declares it, and with no battery declared no voltage can trigger a warning or shutdown ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md#5-battery-what-the-firmware-does-and-does-not-know)) |
+| Upstream names left | the simulator binary `amoledos_sim`; the scanner module's `amoledos.local/red` text | not flashing paths; the module text changes with the module rebuild |
 | Remaining firmware warnings | `aos_hal_esp32.c` (deprecated `esp_sleep_get_wakeup_cause`), `aos_app_settings.c` (two unused functions) | harmless at build time |
 | Untested tooling | `tools/build_apps.sh`, the desktop simulator, `tools/update_harness.c`, `tools/gen_store.py` end to end | written or updated, never run in this migration (no macOS/Linux host, no SDL2 or host C compiler, no catalogue published) |
 | C++ modules | `project_so()`, the loader, the symbol table | policy allows them; not supported yet ([MODULE-ABI.md](MODULE-ABI.md#c-modules)) |
@@ -187,9 +192,15 @@ Not implemented in Phase 3; recorded so later work preserves it.
 
 ## Next
 
-Phase 4.1 is approved and committed (`90c123b8`). Phase 4.2a is done and
-awaits review: the board is V2, and the board-support plan ([PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md))
-awaits review. The open items are listed in
+Phase 4.1 is approved and committed (`90c123b8`). Phase 4.2a is approved
+and committed (`9f9d532e`). Phase 4.2b, the board layer and the bring-up
+image, is approved and committed; it is compiled and statically verified,
+not hardware tested ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)).
+The first flash of the bring-up image is proposed in
+[PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md), with the exact files,
+hashes and offsets, the acceptance checklist, the stop conditions and the
+restoration. It is not authorised yet.
+The hardware items still open are listed in
 [PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md#9-recommended-phase-42-work):
 
 1. The board version is identified: **V2** (Phase 4.2a,
@@ -201,6 +212,6 @@ awaits review. The open items are listed in
 5. Approve a change to the charge-current resistor before any battery is
    connected.
 
-Only then comes the Phase 4.2 board layer and bring-up image. No flash,
-erase, eFuse operation, soldering or battery connection happens without
-explicit approval.
+The first flash of the bring-up image needs the owner's explicit approval;
+the battery needs items 2–5. No flash, erase, eFuse operation, soldering or
+battery connection happens without explicit approval.
