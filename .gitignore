@@ -32,6 +32,8 @@ sim_fs/photos/*
 !sim_fs/**/.gitkeep
 
 # ---- Local scratch --------------------------------------------------------
+# VS Code workspace settings can contain machine-specific ESP-IDF paths.
+/.vscode/settings.json
 *.zip
 *.tar.gz
 *.bak

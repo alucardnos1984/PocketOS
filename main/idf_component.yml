@@ -1,5 +1,6 @@
 dependencies:
-  idf: ">=5.5,<6.1"
+  # Firmware migration baseline; apps/faces are independent build projects.
+  idf: ">=6.1.1,<6.2"
   # Pinned on purpose (branch video, 2026-09-16). LVGL comes in through the
   # BSP and esp_lvgl_port as "^9", and any change to this manifest makes the
   # component manager re-solve it: it jumped from 9.5.0 to 9.6.0 on its own,
@@ -47,6 +48,10 @@ dependencies:
     version: "^2.4.0"
   # USB (branch usb, see docs/USB.md). Device side: TinyUSB through Espressif's
   # wrapper. Host side: the class drivers from esp-usb.
+  # IDF 6 moved the host core out of the SDK. Match the BSP's core range,
+  # and declare it directly because aos_usb consumes its public API.
+  espressif/usb:
+    version: "^1.0.0"
   espressif/esp_tinyusb:
     version: "^2.2.1"
   espressif/usb_host_msc:

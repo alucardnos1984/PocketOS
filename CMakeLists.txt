@@ -14,8 +14,17 @@ include(${CMAKE_CURRENT_LIST_DIR}/components/aos_fonts/aos_fonts.cmake)
 # where the sources were. CONFIG_APP_REPRODUCIBLE_BUILD would do it too, and
 # would also take the build date out of the firmware's description.
 idf_build_set_property(COMPILE_OPTIONS "-fdebug-prefix-map=${CMAKE_CURRENT_LIST_DIR}=." APPEND)
-idf_build_set_property(COMPILE_OPTIONS "-fdebug-prefix-map=$ENV{IDF_PATH}=/IDF" APPEND)
-idf_build_set_property(COMPILE_OPTIONS "-fdebug-prefix-map=$ENV{HOME}=~" APPEND)
+file(TO_CMAKE_PATH "$ENV{IDF_PATH}" _aos_idf_path)
+idf_build_set_property(COMPILE_OPTIONS "-fdebug-prefix-map=${_aos_idf_path}=/IDF" APPEND)
+# Windows need not define HOME. Never emit an empty prefix mapping.
+set(_aos_home "$ENV{HOME}")
+if(NOT _aos_home AND WIN32)
+    set(_aos_home "$ENV{USERPROFILE}")
+endif()
+if(_aos_home)
+    file(TO_CMAKE_PATH "${_aos_home}" _aos_home)
+    idf_build_set_property(COMPILE_OPTIONS "-fdebug-prefix-map=${_aos_home}=~" APPEND)
+endif()
 
 # La version del firmware sale de 'git describe --tags', pero NO se fija aca:
 # lo hace el propio IDF, que la calcula en cada build y la mete en el descriptor
