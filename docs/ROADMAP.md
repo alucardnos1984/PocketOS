@@ -87,8 +87,13 @@ Each step that touches the board needs the owner's approval:
    - The owner accepted the display, QIO, memory stability and heat.
    - Touch investigation:
      [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22).
-   - Next: the revised diagnostic image (`32b81ec1`), after its own
-     approval, then the touch test sheet of section 14.7.
+   - Phase 4.2d, touchscreen validation, **done 2026-12-22**: the
+     revised diagnostic application ran, and the existing driver is
+     recommended as it is
+     ([section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22)).
+     The touch-map fix for 240 × 536 (`6d404f21`) awaits review. The
+     interior-tap question and the remaining touch tests are left for
+     the full firmware's raw view.
    - Pass: boot in QIO, I2C, the IMU chip, the display, and the touch
      mapping and range.
    - Open: the touch read errors and accuracy, the IMU axes, the corner

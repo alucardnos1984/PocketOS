@@ -15,6 +15,11 @@ starting from the approved checkpoint `7baee202`. Date: 2026-12-22.
 > [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)
 > and its touch investigation
 > ([section 14](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22)).
+>
+> **Update (Phase 4.2d, 2026-12-22):** touchscreen validation on the revised
+> diagnostic image: the idle read failure is a NACK unaffected by the I2C
+> clock or the init registers; the existing driver is kept. See
+> [section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22).
 
 **Approved by the owner on 2026-12-22.** The physical identification and the
 verified factory backup are accepted. The owner keeps a second copy of the

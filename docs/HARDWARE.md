@@ -161,8 +161,24 @@ nothing may be connected to GPIO4 or GPIO13.
     `esp_lcd_touch_ft5x06` driver also writes nine FT5x06 tuning registers
     (0x80–0x89). Whether the FT3168 gives those registers the same
     meanings is undocumented.
+  - **Phase 4.2d:**
+    - The failure is `ESP_ERR_INVALID_RESPONSE` (0x108), observed.
+    - It is the same at 300 and 400 kHz and with either init.
+    - Its timing follows the host's polling.
+    - A single retry succeeds.
+  - **Registers** (read-only):
+    - 0x80–0x89 = 3C 3C 10 3C 0A 14 01 02 0C 28;
+    - 0xA4 = 01 (trigger mode);
+    - 0x86 = 01 (on the FT5x06 family: monitor mode when idle).
+  - **INT (GPIO41):** it pulses about twice per 30 ms report during
+    contact and stays high when idle.
+  - **Reset:** whether GPIO17 resets the touch controller is not
+    established.
+  - **Corners:** the crosses 1 mm from the edge of the glass are
+    detected unreliably (0 to 5 of 5 per run).
   - Details:
-    [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22).
+    [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22)
+    and [section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22).
 
 ## IMU
 

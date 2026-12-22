@@ -558,7 +558,9 @@ the identifier.
   security change.
 - No battery connected, no card test, no deep sleep, no DIO fallback, no
   recovery, and no module rebuild.
-- The board now runs the bring-up image. It writes nothing to its flash.
+- The board now runs the bring-up image. The application writes nothing
+  to its flash. (ESP-IDF's bootloader did write the OTA selector's first
+  sector once on the first boot; see 15.1.)
 
 ## 14. Touch investigation (2026-12-22)
 
@@ -803,3 +805,280 @@ The tests:
   0x02 rule; `TOUCH raw` shows the last).
 - Neither: the controller did not report the touch.
 - A `down` without an `up` across several taps: a late release.
+
+## 15. Touchscreen validation, Phase 4.2d (2026-12-22)
+
+The owner corrected the counts of section 14.4 (no press was missed),
+approved pushing the touch work, and approved flashing the revised
+diagnostic application. The battery stayed disconnected and the microSD card
+stayed out throughout (confirmed by the owner before the flash). The owner
+stopped the guided tests part-way; what was not run is listed in 15.6.
+
+Each subsection below is one kind of result: **confirmed** (15.2),
+**unresolved** (15.3), **invalid or withdrawn** (15.4), **hypotheses**
+(15.5) and **not run** (15.6).
+
+### 15.1 Flash of the revised diagnostic application
+
+| Check | Result |
+| --- | --- |
+| Factory backup | `factory_flash_original.bin` and its verification copy match their recorded SHA-256 (`ac6ad979…`) |
+| Board identity | ESP32-S3 (QFN56) v0.2, 40 MHz crystal, USB-Serial/JTAG, embedded PSRAM 8 MB; flash 0x20 / 0x4018, 16 MB: as before |
+| Security | secure boot and flash encryption disabled, `SPI_BOOT_CRYPT_CNT` 0, all six key blocks USER/EMPTY: as before |
+| Image | `pocketos_bringup.bin` `9adfe65e…92d20` (440,368 B); `SHA256SUMS.txt` and `check_flash.py` OK (`32b81ec1`, not dirty, QIO, halt on panic) |
+| Installed bootloader | read back: `fdb7139c…`, the bootloader written in section 13 |
+| Installed partition table | read back: `3f9ba846…`, identical to the new build's |
+| Build configuration | the new and the installed builds have an identical `sdkconfig.json`; rollback, secure boot and flash encryption off |
+| OTA selector | read back: **not** the all-0xFF image written in section 13. Sector 0 holds sequence 1, state VALID, CRC `0x4743989A`: ESP-IDF's bootloader writes this once on the first boot when there is no factory partition (`set_actual_ota_seq()` in `bootloader_utility.c`). It selects `ota_0`, where the new application goes, so it is compatible and was left as it is |
+
+- **Written:** the application only. esptool erased 0x20000–0x8BFFF and
+  wrote 440,368 B, with `--flash-mode keep --flash-freq keep --flash-size
+  keep`, so no header was changed. Its own hash check passed.
+- **Verified, read-only:** `verify-flash` matched the application at
+  0x20000, the bootloader at 0x0, the partition table at 0x8000 and the
+  selector at 0xF000 as read before the flash.
+- **Boot:** `pocketos_bringup` `32b81ec1`, `flash io: qio`, the same
+  results as section 13 for steps 1 to 11.
+- **Correction to 13.6:** the bring-up *application* writes nothing to its
+  flash, but the *bootloader* wrote the selector's first sector once, on the
+  first boot.
+
+### 15.2 Confirmed findings
+
+**The read failure.**
+
+- **Error code, observed:** every failure is `0x108`
+  `ESP_ERR_INVALID_RESPONSE`, a NACK. That is 749 failures in about 46
+  minutes over two boots.
+- **Which transaction:** always the touch-count read at 0x02, never the
+  coordinate read at 0x03. None happened during contact.
+- **Duration:** at 400 kHz a failed transaction took 144–215 µs and a
+  successful retry 169–181 µs. A failure does not stall the bus.
+- **The immediate retry** succeeded 748 times out of 749. The one time it
+  failed, the next poll 30 ms later succeeded.
+- **The INT line** stays high, with no edge, while idle and at every
+  failure.
+
+**The four configurations.** Each step reset the panel and the touch
+controller (`tinit`), then idled for 183 s. One variable changed at a time;
+the last step repeats the first.
+
+| Configuration | Failures | Code | Interval |
+| --- | --- | --- | --- |
+| driver's nine writes, 400 kHz | 53 | all 0x108 | 3,450 ms, SD 0 |
+| driver's nine writes, 300 kHz | 53 | all 0x108 | 3,450 ms, SD 0 |
+| Waveshare's single write, 300 kHz | 54 | all 0x108 | 3,449 ms, SD 6 |
+| Waveshare's single write, 400 kHz | 53 | all 0x108 | 3,449 ms, SD 6 |
+| driver's nine writes, 400 kHz, again | 53 | all 0x108 | 3,450 ms, SD 0 |
+
+Neither the I2C clock nor the register set changes the failure. **The
+factory configuration is not more reliable.**
+
+**The registers** (read-only `tregs`, one byte at a time) were the same at a
+fresh boot and after every `tinit`, with either init:
+
+`00=00 01=00 02=00 80=3C 81=3C 82=10 83=3C 84=0A 85=14 86=01 87=02 88=0C
+89=28 A0=03 A1=00 A2=0D A3=64 A4=01 A5=00 A6=03 A7=00 A8=11 A9=06 AF=03`
+
+- Registers 0x81–0x89 already hold the values the driver writes, whether
+  or not it writes them.
+- 0x80 (the driver writes 70 = 0x46) read 0x46 once, right after the first
+  `tinit drv`. Three minutes later it read 0x3C with no write in between.
+  After every later write of 70 it read 0x3C at once. So the controller
+  does not keep the driver's 0x80.
+- **The nine writes have no lasting effect that can be measured:** eight
+  rewrite the values already there, and the ninth does not hold. Whether
+  that is because they match the chip's defaults depends on whether GPIO17
+  resets the controller, which is not established (15.3).
+
+**The timing follows our polling, not a free-running timer in the
+controller.**
+
+| Poll period | Interval between failures |
+| --- | --- |
+| 20 ms | 3,440 ms (SD 3) |
+| 30 ms | 3,450 ms (SD 0) |
+| 50 ms | 3,450 ms (SD 0) |
+| 100 ms | 3,500 ms; 3 of 37 cycles not seen |
+
+- It is not a count of reads: at 20 ms that would give 2.3 s.
+- It is not a free-running timer either, because the average interval
+  changes with the poll period.
+- The phase did not move across three resets of the touch controller:
+  669 ms modulo 3,450 each time. The first failure after a reset came
+  anywhere from 1.2 to 2.5 s later.
+
+**Touch detection and release.**
+
+- **Releases:** every one of the 65 presses detected in this session had
+  exactly one release.
+- **No anomalies:** no forced release, no press held over a failure
+  (none happened during contact), and no 0x02 value outside 1..5.
+- **INT:** during contact it falls about twice per 30 ms poll; register
+  0xA4 = 01 (trigger mode). It can be used as a touch interrupt.
+- **Centre cross:** 5 taps, 5 detected, mean (129.8, 264.2) against the
+  cross at (120, 268).
+- **Drags:** 4 slow drags, from the centre to each edge, about 2–3 s each.
+  Each was one press and one release, with no break. They moved smoothly
+  and evenly over the whole range: y 277 → 2 upwards, 279 → 531
+  downwards, x 111 → 2 to the left and 106 → 235 to the right. **When a
+  touch starts at the centre, the controller reports positions across the
+  panel correctly.**
+- **Corner crosses**, 1 mm from the edge of the glass (owner's counts):
+
+  | Corner | Made | Detected |
+  | --- | --- | --- |
+  | top-left (test 1) | 5 | 0 |
+  | top-right (test 1) | 5 | 0 |
+  | bottom-left (test 1) | 5 | 3 |
+  | bottom-right (test 1) | 5 | 6 |
+  | top-left (test 1b) | 5 | 5 |
+
+  In the bottom-right run, six separate presses of 130–310 ms came
+  610–940 ms apart, against the owner's five taps.
+
+### 15.3 Unresolved
+
+- **Taps aimed inside the quarters.** In four runs of 20 taps, the owner
+  aimed at points inside the four quarters, well away from the edges. Only
+  8 to 16 taps were detected per run, and every detected tap read at a
+  corner or on an edge.
+
+  | Run | Board | Made | Detected | Read at | Squares (owner) |
+  | --- | --- | --- | --- | --- | --- |
+  | 1c, "halfway between the centre and a corner cross" | on its stand | 20 | 16 | the top corners (6) and the middles of the side edges (10) | under the finger |
+  | 1d, "5 mm from the side, 11 mm from the top or bottom" | on its stand | 20 | 8 | the top-right corner (2) and the bottom edge (6) | at the corners and the bottom edge |
+  | 1e, as 1d after a clean restart | on its stand | 20 | 8 | the top corners (5) and the bottom edge (3) | not where tapped |
+  | 1f, as 1d | flat on a table | 20 | 10 | the bottom edge only | under the finger |
+
+  Two explanations remain, and these runs do not separate them:
+  - the finger was not where intended: the screen is black except for the
+    five crosses, so the edges of the active area are not visible;
+  - or the controller reports a touch that starts inside a quarter at an
+    edge, or not at all.
+
+  The drags in 15.2 show that it reports interior positions correctly when
+  the touch starts at the centre. The owner's descriptions of the squares
+  disagree from run to run. A single tap on a cleared screen (test 1g) was
+  prepared but not performed.
+- **Whether GPIO17 resets the touch controller.** Nothing observed changed
+  across a reset: not the registers, not the phase of the failure. Either
+  the reset reaches the controller and its defaults equal the driver's
+  values, or it does not reach it. This image cannot tell the two apart.
+  So it is also open whether the full firmware's panel recovery leaves
+  the controller initialised: if the reset does reach it, the chip comes
+  back in the same state as after `tinit ws`, which is the same as after
+  `tinit drv`.
+- **The three-read hold** was never exercised: no failure happened during
+  contact. There were no stuck touches and no phantom clicks. The full
+  firmware's version (`32b81ec1`, the HAL) is not on the board.
+
+### 15.4 Invalid or withdrawn measurements
+
+- The tap counts of section 14.4 (corrected there, commit `e7d3e4e3`).
+- The quarters of test 1: the owner tapped the corner crosses, not the
+  middles of the quarters. They are recorded as corner-cross data in 15.2.
+- The positions of tests 1c–1f are not position measurements. Where the
+  finger was is not established (15.3). Only their detection counts, as
+  reported by the owner, are kept.
+
+### 15.5 Hypotheses (not established)
+
+- **What the controller does.** The intervals fit one model: about
+  3.42–3.44 s after our previous failed access, the controller enters a
+  short state; it NACKs the first access in that state, and that access
+  ends it. Left alone, the state lasts about 60–80 ms, which is why a
+  100 ms poll sometimes misses it.
+- **Register 0x86 = 01.** On the FT5x06 family this means "switch to
+  monitor mode when there is no touch", and neither init changes it. That
+  makes it a candidate. This image cannot write 0x86, so the candidate is
+  untested. Testing it needs a command that writes one register, in a new
+  image with its own approval. It is not assumed to be the cause.
+
+### 15.6 Not run
+
+The owner stopped the tests before these were run:
+
+- 50 deliberate taps;
+- 30 rapid taps;
+- 10 long presses;
+- 20 drags (4 were done);
+- the first touch after a long idle;
+- the 180° rotation test;
+- test 1g;
+- touch tests at 300 kHz or with Waveshare's init. The register state is
+  the same with either init, so the idle comparison suggests these would
+  not differ.
+
+### 15.7 Recommended permanent touch configuration
+
+- **Keep the existing implementation:** `esp_lcd_touch_ft5x06` 1.1.1 at
+  400 kHz, polled every 30 ms, with the driver's rule that 0x02 must be
+  1..5.
+  - 300 kHz and Waveshare's single write measured no better.
+  - The driver's nine writes are harmless and, as far as measured,
+    unnecessary. Removing them would mean patching a managed component,
+    for no measured gain.
+- **Keep the HAL fix `32b81ec1`:** a failed read keeps the last state for
+  up to three reads. A failure costs one poll (twice, in one case of 749),
+  so the hold covers every failure seen.
+- **Keep logging every failure.** The rate is now known and stable: about
+  1,040 an hour when idle. A rate above that, or a failure during contact,
+  is the sign of a new problem.
+- **Correct the touch map before the full firmware is used (`6d404f21`,
+  15.8).**
+- **Not recommended:**
+  - Waveshare's "any non-zero 0x02 is a touch": no value outside 1..5 was
+    seen;
+  - an arbitrary coordinate offset;
+  - a change to 0x86 without a measurement;
+  - interrupt-driven reading. INT works, but polling at 30 ms already
+    detects every confirmed press.
+
+### 15.8 Source change: the touch map (`6d404f21`, local, not pushed)
+
+**The defect: found by code review, not yet run on the board.**
+
+- `aos_ui_touch_map()` in `components/aos_ui/aos_ui.c` still holds the
+  1.8" CST820's raw limits (367 × 447) and anchors (columns 313, rows 350).
+- On the 1.91-M, whose FT3168 reports 1..239 × 1..535 (15.2), the bezel
+  ramp then stretches raw rows 350..447 over 350..535. Every row past 447
+  goes to the bottom edge, **even with no calibration stored**: raw 400
+  lands on 445, raw 440 on 522.
+- Settings' calibration puts its lower crosses at the 1.8"'s row 350, so the
+  lower 186 rows would fall outside the fit.
+
+**The change.**
+
+- The raw limits become the panel's (`AOS_SCREEN_W - 1`, `AOS_SCREEN_H - 1`).
+- The anchors keep the 1.8"'s insets from the far edges (column 185,
+  row 476).
+- The calibration's bottom crosses move to `AOS_SCREEN_H - 96` (row 440).
+
+With no calibration the map is now exactly 1:1, checked numerically with the
+function ported line for line. With a fit it stays continuous and monotonic
+up to the edges. It does not touch the driver, an exported symbol, an ABI
+header or `aos_hal.h`.
+
+**Offline verification.**
+
+- The full firmware builds with ESP-IDF 6.1.1 (version `6d404f21`): 4,384,880 B,
+  16 B less than with `32b81ec1` alone.
+- The build shows two warnings, both for functions in
+  `aos_app_settings.c` that were already unused before this change
+  (`style_cb`, `switch_row`). They appear because the change recompiled
+  that file.
+- The exported symbol table regenerated from this build is byte-identical
+  to the committed one: 2,987 symbols.
+- **The module compatibility identifier is unchanged:**
+  `PCOMPAT1-93f75a5a152a490b655eaddd94ddf5f4` (`build/aos_compat.json`).
+- `tools/tests`: 28 of 28 pass.
+- The bring-up image does not use this code, so it is not rebuilt.
+- **Not flashed.** Running it needs the full firmware, which is not
+  approved.
+
+**Calibration in Settings.** The full firmware already has it: Settings →
+Touch → Calibrate (five crosses, a least-squares fit of offset and scale per
+axis, refused outside 0.5–2.0) and Raw view, which shows the controller's
+uncorrected readings. With `6d404f21` both fit this panel. Raw view is also
+the way to settle 15.3 on the full firmware.

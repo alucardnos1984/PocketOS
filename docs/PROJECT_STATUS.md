@@ -7,7 +7,7 @@ that work: what is done, what is verified and how, and what must not be done
 yet. It is kept in the repository so that nothing essential lives only in a
 person's notes or an assistant's memory.
 
-Last updated: 2026-12-22, Phase 4.2c. **Milestone: the first PocketOS code booted on the 1.91-M V2.** The owner accepted the first results (`67f154ad`): the display, QIO flash, the initial memory stability and the initial thermal observations. Touch and the IMU are partial. The touch investigation is done with the current image; a revised diagnostic image is built and awaits approval to flash. The full firmware has not been flashed.
+Last updated: 2026-12-22, Phase 4.2c. **Milestone: the first PocketOS code booted on the 1.91-M V2.** The owner accepted the first results (`67f154ad`): the display, QIO flash, the initial memory stability and the initial thermal observations. Touch and the IMU are partial. Phase 4.2d (touchscreen validation): the revised diagnostic application (`32b81ec1`) was flashed with approval and the touch was measured; the owner stopped the guided tests part-way. A touch-map defect for the 240 × 536 panel is fixed in a local commit (`6d404f21`) that awaits review. The full firmware has not been flashed.
 
 ## Targets
 
@@ -41,7 +41,7 @@ yet, and the current firmware must not be flashed on the 1.91-M
 | 4.1 | Hardware identification, factory backup, recovery procedure, board mapping, battery charging investigation, IRAM investigation, C++ SDK plan | **done, approved 2026-12-22**. Chip, flash, PSRAM and security identified on the board; 16 MB backup made twice, identical and verified; board version (V1/V2) not yet identified ([PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md), [HARDWARE.md](HARDWARE.md), [RECOVERY.md](RECOVERY.md), [CPP_MODULE_SDK.md](CPP_MODULE_SDK.md)) |
 | 4.2a | Board-version test with the factory firmware, TE/SDO investigation, measurement equipment checklist, board-support plan | **done, approved 2026-12-22**, committed as `9f9d532e`. microSD test passed, and the USB console agrees with the V2 SDMMC code: **V2 is the working configuration**; TE/SDO wiring electrically unresolved ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md), [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md), [HARDWARE.md](HARDWARE.md#equipment-checklist-phase-42a)) |
 | 4.2b | Board layer for the 1.91-M (plan steps 4.2c and 4.2d): pins and safe GPIO init, RM67162, FT3168, QMI8658, SDMMC, battery ADC, stubs for the missing hardware, PocketOS names, security changes, bring-up image, flashing safeguards | **done, approved 2026-12-22**, committed (`e02132f3`…, see the report's section 16); compiled and statically verified; the bring-up image has since run on the board (Phase 4.2c). New module identifier `PCOMPAT1-93f75a5a…ddf5f4` (the display geometry is now an input), accepted. ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)) |
-| 4.2c | First flash of the bring-up image (plan step 4.2e) and its acceptance checklist | **flashed and tested 2026-12-22; first results accepted** (`67f154ad`). Touch investigation: [section 14](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22); a revised diagnostic image (`32b81ec1`) awaits approval to flash. The image was written and verified, boots in QIO and ran for about an hour with no reset. I2C, the IMU chip, the display (colours, orientation, grid, brightness) and the touch mapping and range pass. **Still open:** a touch read error every ~3.4 s, touch accuracy, the IMU axes, the corner radius, the card and deep sleep. ([PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)) |
+| 4.2c | First flash of the bring-up image (plan step 4.2e) and its acceptance checklist | **flashed and tested 2026-12-22; first results accepted** (`67f154ad`). Touch investigation: [section 14](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22); Phase 4.2d: the revised diagnostic application (`32b81ec1`) is on the board; results in [section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22). The image was written and verified, boots in QIO and ran for about an hour with no reset. I2C, the IMU chip, the display (colours, orientation, grid, brightness) and the touch mapping and range pass. **Still open:** a touch read error every ~3.4 s, touch accuracy, the IMU axes, the corner radius, the card and deep sleep. ([PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)) |
 | 4.2d– | Meter checks, stress tests, full firmware on the board, all 115 modules rebuilt (after orientation, touch and geometry are validated), the battery | not started; needs owner approval for each step that touches the board |
 
 ### Why the path must not contain spaces
@@ -217,8 +217,25 @@ The touch investigation is in [section 14](PHASE42C-FIRST-FLASH.md#14-touch-inve
 - A failed read is taken as a release, in both the bring-up image and the
   full firmware. This is fixed in the source (`97bd7672`, `32b81ec1`; the
   module identifier is unchanged).
-- The revised bring-up image adds the instrumentation. Flashing it needs
-  approval.
+
+**Phase 4.2d, touchscreen validation** ([section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22)):
+- **Confirmed:** the failure is `ESP_ERR_INVALID_RESPONSE` on the 0x02
+  read, idle only. It is the same at 300 and 400 kHz and with
+  Waveshare's or the driver's init, and it is tied to our polling. The
+  immediate retry works (748 of 749). Every detected press had one
+  release. Drags map across the whole panel.
+- **Unresolved:** taps aimed inside the quarters read at the edges or
+  were not detected. Where the finger was is not established. Also
+  open: whether GPIO17 resets the touch controller.
+- **Recommended:** keep the existing driver at 400 kHz, with the HAL
+  fix.
+- **Touch-map defect** (code review): the full firmware's map still has
+  the 1.8" limits and would distort the lower third of the screen.
+  Fixed in the local commit `6d404f21`, which awaits review; the module
+  identifier is unchanged.
+- **Not run:** the long tap, drag, idle and rotation tests (the owner
+  stopped them).
+
 The hardware items still open are listed in
 [PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md#9-recommended-phase-42-work):
 

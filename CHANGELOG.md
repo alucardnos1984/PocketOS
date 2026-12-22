@@ -90,6 +90,23 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
   - Flashing it needs the owner's approval.
 - Details: [docs/PHASE42C-FIRST-FLASH.md](docs/PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22).
 
+### Phase 4.2d touchscreen validation — 2026-12-22 (branch `migration/esp-idf-6.1`, not merged into main)
+
+- **Revised diagnostic image on the board.** The bring-up application `32b81ec1` was flashed with the owner's approval, at 0x20000 only, and verified read-only. Bootloader, partition table and OTA selector were left as they were.
+- **The read failure, measured.**
+  - It is `ESP_ERR_INVALID_RESPONSE` (a NACK) on the touch-count read, about every 3.44 s while idle and never during contact.
+  - It is the same at 300 and 400 kHz and with Waveshare's or the driver's init.
+  - Its timing follows the poll period, so it is not a free-running timer in the controller.
+  - An immediate retry succeeded 748 times out of 749.
+- **Registers.** The touch registers read the same with either init. The driver's nine writes change nothing that lasts.
+- **Touch.**
+  - Every detected press had exactly one release, with no forced or phantom release.
+  - Slow drags map smoothly across the whole panel.
+  - Unresolved: taps aimed inside the quarters read at the edges or were not detected.
+- **Recommendation:** keep the existing touch driver at 400 kHz with the failed-read hold. No coordinate offset is applied.
+- **Fixed (local, awaiting review): the touch map of the full firmware**, which still had the 1.8" panel's limits and would distort the lower third of the screen. Settings' calibration crosses now cover the whole height. The module compatibility identifier is unchanged.
+- Details: [docs/PHASE42C-FIRST-FLASH.md](docs/PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22).
+
 ---
 
 # Historical upstream changelog — AmoledOS
