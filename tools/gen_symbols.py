@@ -15,8 +15,10 @@ Usage:
 With --libs you can widen or narrow which libraries are exported.
 """
 import argparse
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -177,15 +179,28 @@ EXCLUDE_EXACT = {"elf_find_sym", "elf_find_sym_default", "elf_set_symbol_resolve
 
 def find_nm():
     for candidate in ("xtensa-esp32s3-elf-nm", "xtensa-esp-elf-nm"):
-        path = subprocess.run(["which", candidate], capture_output=True, text=True)
-        if path.returncode == 0:
-            return path.stdout.strip()
-    # last resort: look inside the toolchain's installation
-    tools = os.path.expanduser("~/.espressif/tools")
-    for base, _dirs, files in os.walk(tools):
-        for name in files:
-            if name.endswith("xtensa-esp-elf-nm") or name.endswith("xtensa-esp32s3-elf-nm"):
-                return os.path.join(base, name)
+        path = shutil.which(candidate)
+        if path:
+            return path
+    # Fall back only to the selected IDF's recommended toolchain, never to
+    # an arbitrary older installation that happens to be found first.
+    idf_path = os.environ.get("IDF_PATH")
+    if not idf_path:
+        return None
+    try:
+        with open(os.path.join(idf_path, "tools", "tools.json"), encoding="utf-8") as source:
+            tools_info = json.load(source)
+        tool = next(t for t in tools_info["tools"] if t["name"] == "xtensa-esp-elf")
+        version = next(v["name"] for v in tool["versions"] if v["status"] == "recommended")
+    except (OSError, ValueError, KeyError, StopIteration):
+        return None
+    tools_path = os.environ.get("IDF_TOOLS_PATH") or os.path.expanduser("~/.espressif")
+    bin_dir = os.path.join(tools_path, "tools", "xtensa-esp-elf", version,
+                           "xtensa-esp-elf", "bin")
+    for candidate in ("xtensa-esp32s3-elf-nm", "xtensa-esp-elf-nm"):
+        path = shutil.which(candidate, path=bin_dir)
+        if path:
+            return path
     return None
 
 
@@ -254,7 +269,7 @@ def main():
 
     nm = find_nm()
     if not nm:
-        sys.exit("xtensa-esp32s3-elf-nm not found; you need 'source ~/esp/esp-idf/export.sh'")
+        sys.exit("Xtensa nm not found; activate the selected ESP-IDF environment or set IDF_TOOLS_PATH")
 
     archives = []
     for lib in args.libs:

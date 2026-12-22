@@ -23,10 +23,10 @@ ROOT=${0:a:h:h}
 source ~/esp/esp-idf/export.sh > /dev/null 2>&1
 
 TABLE=$ROOT/components/aos_dynapp/aos_symbols.c
-ABI=$(grep -oE '#define AOS_ABI_VERSION +[0-9]+' $ROOT/components/aos_ui/include/aos_app.h | grep -oE '[0-9]+$')
-FACE_ABI=$(grep -oE '#define AOS_FACE_ABI_VERSION +[0-9]+' $ROOT/components/aos_ui/include/aos_watchface.h | grep -oE '[0-9]+$')
-NM=$(ls ~/.espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-nm | head -1)
-OD=$(ls ~/.espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp-elf-objdump | head -1)
+# The sync and the checks are shared with tools/build_apps.ps1 (Windows), so
+# both platforms build and judge a module the same way.
+SYNC_TOOL=$ROOT/tools/module_sync.py
+CHECK_TOOL=$ROOT/tools/check_module.py
 
 if [ ! -f $TABLE ] || ! grep -q ESP_ELFSYM_EXPORT $TABLE; then
     echo "The symbol table is empty. Run this first:"
@@ -42,16 +42,16 @@ fi
 # poisoning nor the stack watchpoint detects. Measured: it hung claudito and
 # 2043 after a second of drawing correctly.
 # That is why the apps' LVGL configuration is DERIVED from the firmware's.
-LVCFG=$ROOT/build/aos_lvgl_sync.defaults
+# Since ESP-IDF 6 the C library is derived the same way: IDF 6 defaults a new
+# project to Picolibc while the firmware keeps Newlib, and a module built with
+# the other one does not even compile (tools/module_sync.py, docs/MODULE-ABI.md).
+SYNC=$ROOT/build/aos_module_sync.defaults
 if [ ! -f $ROOT/sdkconfig ]; then
     echo "$ROOT/sdkconfig is missing: run 'idf.py build' on the firmware first."
     exit 1
 fi
 mkdir -p $ROOT/build
-grep -E '^CONFIG_LV_' $ROOT/sdkconfig > $LVCFG
-grep -E '^# CONFIG_LV_[A-Z0-9_]+ is not set$' $ROOT/sdkconfig |
-    sed -E 's/^# (CONFIG_LV_[A-Z0-9_]+) is not set$/\1=n/' >> $LVCFG
-echo "LVGL configuration synced from the firmware ($(wc -l < $LVCFG | tr -d ' ') options)"
+python $SYNC_TOOL write --sdkconfig $ROOT/sdkconfig --output $SYNC || exit 1
 
 apps=${@:-$(ls $ROOT/apps | grep -v '\.cmake$'; ls $ROOT/faces 2>/dev/null)}
 # The compiler this ESP-IDF brings, to tell a build/ configured with another.
@@ -61,10 +61,10 @@ problemas=0
 for app in ${(z)apps}; do
     # a watchface lives in faces/ and exports aos_face_* instead (aos_watchface.h)
     dir=$ROOT/apps/$app
-    entry_abi=aos_app_abi entry_init=aos_app_init want_abi=$ABI
+    kind=app
     if [ ! -d $dir/main ] && [ -d $ROOT/faces/$app/main ]; then
         dir=$ROOT/faces/$app
-        entry_abi=aos_face_abi entry_init=aos_face_init want_abi=$FACE_ABI
+        kind=face
     fi
     [ -d $dir/main ] || continue
     echo "=== $app ==="
@@ -81,12 +81,11 @@ for app in ${(z)apps}; do
         echo "  (another compiler than the one this build/ knew: configuring again)"
         rm -rf build/CMakeCache.txt build/CMakeFiles build/bootloader build/bootloader-prefix
     fi
-    # The sdkconfig is only deleted when the LVGL config has gone stale:
-    # regenerating it forces a full rebuild of LVGL, which is several minutes
-    # per app.
-    if ! diff -q <(grep -E '^CONFIG_LV_' sdkconfig 2>/dev/null | sort) \
-                 <(sort $LVCFG | grep -E '^CONFIG_LV_.*=[^n]|^CONFIG_LV_.*=n') \
-                 > /dev/null 2>&1; then
+    # The sdkconfig is only deleted when an option it shares with the
+    # firmware (LVGL, C library) has gone stale: values already in an
+    # sdkconfig win over SDKCONFIG_DEFAULTS, and regenerating it forces a full
+    # rebuild of LVGL, which is several minutes per app.
+    if ! python $SYNC_TOOL stale --sync $SYNC --app-sdkconfig sdkconfig; then
         rm -f sdkconfig
     fi
     # The first time an app is built there is no build/, and the idf log is
@@ -94,7 +93,7 @@ for app in ${(z)apps}; do
     # directory" and the message says nothing about what is really going on.
     mkdir -p $dir/build
     log=$dir/build/idf_so.log
-    if ! idf.py -DSDKCONFIG_DEFAULTS="$dir/sdkconfig.defaults;$LVCFG" so > $log 2>&1 ||
+    if ! idf.py -DSDKCONFIG_DEFAULTS="$dir/sdkconfig.defaults;$SYNC" so > $log 2>&1 ||
        ! grep -qE "Linking .*\.so completed" $log; then
         echo "  BUILD FAILED. Last lines of $log:"
         tail -12 $log | sed 's/^/    /'
@@ -104,58 +103,14 @@ for app in ${(z)apps}; do
 
     so=$(ls build/*.so | head -1)
 
-    # The entry point is two functions, not a structure: elf_loader's dlsym()
-    # only finds symbols of function type. The ABI number is therefore not in
-    # the rodata but inside aos_app_abi()'s code, which compiles to a single
-    # 'movi' with the constant.
-    if ! $NM -D --defined-only $so | grep -qE " $entry_abi\$" ||
-       ! $NM -D --defined-only $so | grep -qE " $entry_init\$"; then
-        echo "  FAIL: it does not export $entry_abi/$entry_init"
+    # Entry points, ABI constant, every undefined symbol in the firmware
+    # table, relocation types the loader handles, the firmware's C library,
+    # no local paths. tools/check_module.py explains each check and its
+    # history.
+    if ! python $CHECK_TOOL --so $so --kind $kind --log $log --json build/module_check.json; then
         problemas=$((problemas + 1))
         continue
     fi
-    abi=$($OD -d --disassemble=$entry_abi $so |
-          grep -oE 'movi(\.n)?[[:space:]]+a[0-9]+,[[:space:]]*-?[0-9]+' |
-          head -1 | grep -oE '\-?[0-9]+$')
-    if [ "$abi" != "$want_abi" ]; then
-        echo "  FAIL: the .so says ABI $abi and the firmware expects $want_abi"
-        problemas=$((problemas + 1))
-        continue
-    fi
-
-    # printf/fprintf/vfprintf come from the table elf_loader brings on its own
-    # (see the EXTRA_SYMBOLS comment in gen_symbols.py), not from
-    # aos_symbols.c: without this list, the check marked them as missing even
-    # though the resolver finds them on the board all the same.
-    LOADER_BUILTIN=" printf fprintf vfprintf "
-    faltan=""
-    for s in $($NM -D -u $so | awk '{print $2}'); do
-        case "$LOADER_BUILTIN" in
-            *" $s "*) continue ;;
-        esac
-        grep -q "ESP_ELFSYM_EXPORT($s)" $TABLE || faltan="$faltan $s"
-    done
-    if [ -n "$faltan" ]; then
-        echo "  FAIL: symbols outside the firmware table:$faltan"
-        echo "        add them to EXTRA_SYMBOLS in tools/gen_symbols.py and regenerate"
-        problemas=$((problemas + 1))
-        continue
-    fi
-
-    # The .so goes out in the release's apps.zip: no path of this machine may
-    # ride inside it. elf_loader.cmake maps them away with -ffile-prefix-map;
-    # this catches whatever gets past the map (doom.so shipped /Users/... in
-    # its __FILE__ strings from v0.5.6 to v0.7.0).
-    rutas=$(strings -n 6 $so | grep -F -e "$ROOT" -e "$HOME" -e "$IDF_PATH" | head -3)
-    if [ -n "$rutas" ]; then
-        echo "  FAIL: the .so carries local paths:"
-        echo "$rutas" | sed 's/^/        /'
-        problemas=$((problemas + 1))
-        continue
-    fi
-
-    printf "  ok  %s  %s  ABI %s  %s symbols\n" \
-        $(basename $so) $(du -h $so | cut -f1) $abi $($NM -D -u $so | wc -l | tr -d ' ')
 done
 
 echo
