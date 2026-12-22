@@ -46,18 +46,19 @@ Done from documents and the owner's inspection of the PCB:
 
 Still open:
 
-- the board version (V1 or V2: no marking);
+- the board version: **resolved in Phase 4.2a, V2**;
 - the meter checks (polarity, charger pinout, PROG resistor, D1);
 - the cell's datasheet;
 - a second copy of the backup.
 
-### Phase 4.2 (not started)
+### Phase 4.2 (4.2a done, awaiting review)
 
+The detailed plan is [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md).
 Each step that touches the board needs the owner's approval:
 
 1. **Close the hardware questions without flashing:**
-   - identify the board version (an expendable empty card in the factory
-     demo, or continuity checks);
+   - identify the board version. **Done: V2**, by the factory-firmware card
+     test ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md));
    - run the meter checks with the power off;
    - get the battery's datasheet.
 2. **Bring the charger within the policy:** an approved change of the PROG
@@ -68,8 +69,7 @@ Each step that touches the board needs the owner's approval:
    - the RM67162 display at 240 × 536, TE off and no panel reads;
    - FT3168 touch;
    - QMI8658 (INT1 for wake-up, INT2 unused or open-drain);
-   - the SD driver for the identified version only: SDMMC 1-bit on 9/42/8
-     (V2), or SPI sharing the panel clock (V1);
+   - the SD driver: SDMMC 1-bit on 9/42/8 (V2, verified);
    - battery voltage on GPIO1, a percentage curve and a low-voltage
      shutdown;
    - no PMU, RTC or audio.

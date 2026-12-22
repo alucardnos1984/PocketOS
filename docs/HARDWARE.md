@@ -14,11 +14,16 @@ commands:
 - The full 16 MB flash is backed up and verified ([RECOVERY.md](RECOVERY.md)).
 - The owner inspected the PCB markings from photographs.
 - Nothing has been flashed, erased or burned.
-- The **board version (V1 or V2) is not yet identified**: no marking on the
-  board says which it is, and the evidence so far is indirect (see
-  [microSD](#microsd)).
-- Everything about the display, touch, IMU and power circuits still comes
-  from the documents. It is checked on the board in Phase 4.2.
+- **Phase 4.2a (2026-12-22):** the factory firmware's microSD test passed.
+  - Its USB console shows SDMMC 1-bit on GPIO9/42/8, which agrees with
+    Waveshare's V2 code. **V2 is the working hardware configuration**
+    (see [microSD](#microsd)).
+  - The same run verified on the board: the octal PSRAM, QIO flash access,
+    the IMU at 0x6B, and the display and card working together.
+- Still from documents only: the panel controller's identity, the touch
+  controller's address, and all of the power and charging circuit. The
+  electrical wiring of the panel's TE and SDO pins on V2 is also still
+  unknown.
 
 ## How findings are marked
 
@@ -46,14 +51,14 @@ commands:
 | --- | --- | --- | --- |
 | PCB | "ESP32-S3-AMOLED-1.91", Waveshare; sticker "ESP32-S3 Touch-1.91"; both headers soldered | — | **[owner]**; no version marking |
 | SoC | ESP32-S3 (QFN56), **revision v0.2**, dual core 240 MHz, 40 MHz crystal | — | **[board]**; the schematic names the ESP32-S3R8; no 32.768 kHz crystal **[schematic]** |
-| PSRAM | **8 MB**, embedded, vendor AP, 3.3 V | octal (from the R8 part) | 8 MB / AP_3v3 **[board]** (eFuse); octal mode **[schematic]** + ESP32-S3 datasheet |
+| PSRAM | **8 MB**, embedded, AP Memory generation 3, 3 V | **octal**, 80 MHz | **[board]**: eFuse 8 MB / AP_3v3, and the factory firmware's boot log (`octal_psram: vendor id 0x0d (AP)`, `64 Mbit`, `Speed: 80MHz`, memory test OK) |
 | Flash | **XMC XM25QH128-family, 16 MB** (JEDEC 0x20 / 0x4018) | quad SPI; eFuse FLASH_TYPE quad; 3.3 V | **[board]** + marking "XMC 25QH128" **[owner]**. The schematic shows a W25Q128: a second-source part |
 | Security | secure boot **off**, flash encryption **off**, no keys, no protected eFuses, download mode and USB-JTAG **on** | — | **[board]** (`get-security-info`, `espefuse summary`) |
 | VDD_SPI | **3.3 V forced by eFuse** | — | **[board]**: GPIO45's strapping does not select the flash voltage on this board |
 | Display | 1.91" AMOLED, **240 × 536** native (portrait), controller **RM67162** | QSPI | **[schematic]** **[examples]**; panel supply from a TPS65137 (U4), enabled by the panel itself (`OL_EN`); brightness is a panel command, no backlight |
 | Touch | **FT3168** on the panel's FPC | I2C, address 0x38 | **[schematic]** **[examples]**; 5 points per the documentation |
-| IMU | **QMI8658C** (U5) | I2C, address 0x6B | **[schematic]** **[examples]**; two interrupt lines to the ESP32 |
-| microSD | TF socket (TF1) | **SDMMC 1-bit** on V2, **SPI** on V1 | wiring depends on the board version, see [microSD](#microsd) |
+| IMU | **QMI8658C** (U5) | I2C, address **0x6B** | **[board]**: `WhoAmI` 0x05 read at 0x6B by the factory firmware (revision 0x7C); two interrupt lines to the ESP32 **[schematic]** |
+| microSD | TF socket (TF1) | **SDMMC 1-bit**: CLK 9, CMD 42, D0 8 (V2) | **[board]**: a 32 GB card mounted by the factory firmware with the display running; see [microSD](#microsd) |
 | USB | USB-C straight to the ESP32-S3's **native USB** (GPIO19/20) | USB-Serial-JTAG | **[board]**: enumerates as VID 0x303A / PID 0x1001 ("USB JTAG/serial debug unit" + a CDC COM port); no bridge chip; device only (5.1 kΩ CC pull-downs) **[schematic]** |
 | Power | 5 V → diode D1 → VSYS → LDO U1 → 3.3 V; battery → P-MOSFET Q1 (APM2307) → VSYS | — | **[schematic]**; no PMU, no power switch, no power key |
 | Charger | **PL4054** in the schematic (a 4054-family linear charger); PROG resistor R1 **1 kΩ** in the schematic | none to the MCU | **[schematic]**; the 5-pin IC by the connector is marked "2KAX" **[owner]**, identity **unconfirmed**; see [Battery charging](#battery-charging) |
@@ -68,7 +73,7 @@ commands:
 ## Pin map
 
 From the schematic and examples unless marked. "V1" and "V2" are Waveshare's
-board versions; the schematic shows V1 (see [microSD](#microsd)).
+board versions; the schematic shows V1, and this board is V2 (see [microSD](#microsd)).
 
 | GPIO | Function on this board | Shared with | Source |
 | --- | --- | --- | --- |
@@ -79,8 +84,8 @@ board versions; the schematic shows V1 (see [microSD](#microsd)).
 | 5 | AMOLED QSPI D3 (`DB1`) | — | schematic, docs, LVGL example |
 | 6 | AMOLED QSPI CS | — | schematic, docs, LVGL example |
 | 7 | AMOLED QSPI D1 (`DCX_RS`) | — | schematic, docs, LVGL example |
-| 8 | SD `D0` (V2, SDMMC) / SD `MISO` (V1, SPI) | AMOLED `SDO` on V1; **unknown on V2** | schematic (V1), SD example, factory program |
-| 9 | SD `CLK` (V2, SDMMC) / SD `CS` (V1, SPI) | AMOLED `TE` on V1 (`TFT_TE 9` in `pins_config.h`); **unknown on V2** | schematic (V1), SD example, factory program |
+| 8 | **SD `D0` (SDMMC, V2)**; was SD `MISO` on V1 | AMOLED `SDO` on V1; on V2 not driving in normal use (functional evidence), wiring unknown | **[board]** SD test; schematic (V1), factory program |
+| 9 | **SD `CLK` (SDMMC, V2)**; was SD `CS` on V1 | AMOLED `TE` on V1; on V2 not holding the line (functional evidence), wiring unknown | **[board]** SD test; schematic (V1), factory program |
 | 10–12, 14–16 | free (header) | — | schematic |
 | 17 | AMOLED reset **and** touch reset (through R13, 0 Ω) | header | schematic; LVGL example `LCD_RST 17` |
 | 18 | AMOLED QSPI D0 (`RD_SDI`) | — | schematic, docs, LVGL example |
@@ -92,11 +97,11 @@ board versions; the schematic shows V1 (see [microSD](#microsd)).
 | 39 | I2C SCL: touch and IMU | header | schematic; examples (`SCL 39`) |
 | 40 | I2C SDA: touch and IMU | header | schematic; examples (`SDA 40`) |
 | 41 | touch interrupt (`TP_INT`) | — | schematic; `pins_config.h` (`TP_INT 41`) |
-| 42 | SD `CMD` (V2, SDMMC) / SD `MOSI` (V1, SPI); 10 kΩ pull-up (R14) | — | schematic, SD example, factory program |
-| 43, 44 | UART0 TX / RX (ROM boot log; most likely the factory firmware's console) | header | schematic; **[board]** the factory firmware prints nothing on USB |
+| 42 | **SD `CMD` (SDMMC, V2)**; was SD `MOSI` on V1; 10 kΩ pull-up (R14) | — | **[board]** SD test; schematic, factory program |
+| 43, 44 | UART0 TX / RX (the primary console of the factory firmware) | header | schematic; the factory firmware **also** mirrors its console to USB-Serial-JTAG **[board]** |
 | 45 | IMU `INT1`. Strapping pin for VDD_SPI, but **ignored here**: VDD_SPI is forced to 3.3 V by eFuse | — | schematic; **[board]** eFuse |
 | 46 | IMU `INT2` (**strapping pin**: must not be high while BOOT is held for download mode; also ROM log control) | — | schematic; download mode worked on the board **[board]** |
-| 47 | AMOLED QSPI clock (`WRX_SCL`); **also** SD `CLK` on V1 only | SD on V1 | schematic, docs, LVGL example, SD example |
+| 47 | AMOLED QSPI clock (`WRX_SCL`). It was also the SD `CLK` on V1, which does not apply to this board | — | schematic, docs, LVGL example, SD example |
 | 48 | AMOLED QSPI D2 (`DB0`) | — | schematic, docs, LVGL example |
 
 The flash uses the dedicated SPI pins (GPIO27–32), which are not available.
@@ -142,8 +147,15 @@ nothing may be connected to GPIO4 or GPIO13.
 
 ## IMU
 
-- QMI8658C on the same I2C bus, address **0x6B** in Waveshare's driver.
+- QMI8658C on the same I2C bus, at address **0x6B**, verified on the board.
   `INT1` goes to GPIO45 and `INT2` to GPIO46.
+  - The factory firmware read `WhoAmI` = 0x05 and revision 0x7C there.
+  - Its log line `slave=0x6a` is misleading: Waveshare's driver labels the
+    first candidate address, but every transfer goes to 0x6b.
+- The factory firmware **enables both IMU interrupt outputs**
+  (`Ctrl1` = 0x78). ROM download mode was still entered reliably every time
+  with it running **[board]**. That is evidence that the IMU does not hold
+  GPIO46 high at reset, although it does not prove it.
 - **GPIO45:** its strapping function (flash voltage) is overridden on this
   board. The eFuses force VDD_SPI to 3.3 V **[board]**, so the IMU cannot
   change the flash voltage at reset.
@@ -169,28 +181,62 @@ wiring with `#define VersionControl_V2`:
 An earlier draft of this page had V1 and V2 swapped. The table above follows
 the code, and the published schematic matches V1.
 
-### This board's version: not identified
+### This board's version: V2 (working configuration)
 
-- **No marking.** The PCB has no V1/V2/V1.0/V2.0 marking **[owner]**.
-- **The factory firmware leans to V2, but this is not proof.** It is
-  Waveshare's published factory image for this board, matching byte for byte
-  **[board]**, and it is built with `VersionControl_V2`. It runs SDMMC on
-  GPIO9/42/8 at every boot, whether or not a card is inserted.
-  - It is unlikely that Waveshare ships firmware driving GPIO9 as a clock on
-    boards where GPIO9 is the panel's TE output.
-  - However, the same image could also be shipped on both versions.
-- **Proposed identification test** (needs the owner's approval; writes no
-  flash):
-  1. Insert an **expendable, empty** microSD card while the factory firmware
-     runs. Its code formats a card that fails to mount
-     (`format_if_mount_failed = true`).
-  2. If its screen shows the card's capacity, the socket is on SDMMC
-     9/42/8, which means **V2**.
-  3. If it shows nothing, the board may be V1, or the card may be
-     incompatible: inconclusive.
-- **Continuity check** (power off, no battery, needs approval): measure
-  between the TF socket's CLK contact and the panel or the ESP32 net. It is
-  harder, because GPIO9 and GPIO47 are not on the header.
+**Evidence:**
+
+1. **No marking.** The PCB has no V1/V2/V1.0/V2.0 marking **[owner]**.
+2. **Factory firmware.** It is Waveshare's published factory image for this
+   board, byte-identical **[board]**, and it is built with
+   `VersionControl_V2`: SDMMC 1-bit on CLK 9, CMD 42, D0 8 **[examples]**.
+3. **The card test (Phase 4.2a, 2026-12-22).**
+   - **Set-up:** the owner inserted a nominally 32 GB card, expendable and
+     empty, with USB unplugged, then booted the unmodified factory firmware.
+   - **On the screen [owner]:**
+     - the "Argument" tab showed Flash 16M, PSRAM 8M, **SD_Card 29.72 G**,
+       temperature 30.15 °C, ADC_Voltage 3.91 V, QMI8658C readings, display
+       33 FPS, CPU 7 %;
+     - the display kept working with the card mounted.
+   - **Touch:** it was **not specifically re-checked** in the report. The
+     factory UI's touch tab is the place to confirm it.
+4. **USB console of the same firmware [board].** I captured it with a
+   read-only listener after an esptool hard reset, with no flash write:
+
+   ```
+   gpio: GPIO[9]|  ... Pullup: 1 ...
+   gpio: GPIO[42]| ... Pullup: 1 ...
+   gpio: GPIO[8]|  ... Pullup: 1 ...
+   Name: SE32G
+   Type: SDHC/SDXC
+   Speed: 20.00 MHz (limit: 20.00 MHz)
+   Size: 30436MB
+   CSD: ver=2, sector_size=512, capacity=62333952 read_bl_len=9
+   SSR: bus_width=1
+   ```
+
+   - This is the SDMMC host, 1-bit, on exactly the V2 pins of the factory
+     code, running at 20 MHz.
+   - 62,333,952 sectors of 512 B is 31.9 GB, or 29.72 GiB, which matches
+     the screen.
+   - The flash was verified unchanged against the factory backup after the
+     test (`verify-flash`: digest matched).
+
+**Conclusion.**
+
+- The console and the factory code agree, so **V2 SDMMC 1-bit on
+  GPIO9/42/8 is PocketOS's working hardware configuration.**
+- The V1 SPI path (sharing GPIO47) is not pursued.
+- What is **not** proven is the electrical wiring of the panel's `TE` and
+  `SDO` pins on V2 (below).
+
+**The card on hand:** nominally 32 GB (SDHC/SDXC, 29.72 GiB usable as
+reported). That exceeds the PocketOS minimum of 8 GB.
+
+**Not to be misread:** the 3.91 V "ADC_Voltage" was measured with **no
+battery connected**. It is the divider on GPIO1 reading the charger's output
+node, which is open, with nothing but its capacitor. A 4054-family charger
+with no cell typically cycles or floats near its regulation voltage, but that
+explanation is unverified. **It is not a battery voltage.**
 
 ### Display and microSD coexistence
 
@@ -203,18 +249,44 @@ version:
   There is no bus sharing and no lock between them, and both can run at
   once. The factory program does exactly that.
 - **Open question:** whether the panel's `TE` and `SDO` pins are still wired
-  to GPIO9 and GPIO8 on V2. The published schematic is V1 only.
-  - If they are, the panel must never drive them: TE off, no panel reads.
-  - Otherwise the SD clock (GPIO9) or D0 (GPIO8) would fight a panel output.
-  - A continuity check, a V2 schematic from Waveshare, or a scope trace
-    answers it.
+  to GPIO9 and GPIO8 on V2. The published schematic is V1 only, and
+  Waveshare's Arduino examples, dated 2024-11-01, still define
+  `TFT_TE 9` and `TFT_SDO 8` (`pins_config.h`). Those may simply be copied
+  from V1.
+  - **TE.** The RM67162 datasheets say the TE pin is **held low** while
+    tearing-effect output is off, the panel's default
+    ([Rev 0.5](https://orientdisplay.com/wp-content/uploads/2022/08/RM67162.pdf),
+    [Rev 0.0](https://ifan-display.com/wp-content/uploads/2023/08/RM67162-DataSheet_V0.0_20160516.pdf)).
+    - If TE were still wired to GPIO9 on V2, the panel would pin the SD
+      clock low and the card could not mount. A working mount is therefore
+      functional evidence that GPIO9 is free of TE.
+    - The same fact makes V1's design awkward: there the card's chip select
+      is TE, held low.
+  - **SDO.** The panel's SDO drives only during a panel read, so it is
+    probably high-impedance otherwise (unverified). PocketOS must never read
+    from the panel while a card is in use.
+  - **Functional evidence (2026-12-22) [board]:** the card ran at 20 MHz,
+    with CLK on GPIO9 and D0 on GPIO8, while the panel was running
+    (33 FPS).
+    - A panel TE output holding GPIO9 low would have prevented the mount.
+    - A panel SDO driving GPIO8 would have corrupted the card's data.
+    - So TE is most likely **not** connected to GPIO9 on V2, and the
+      panel's SDO is not driving GPIO8 in normal operation, whether or not
+      it is wired there.
+  - **Still unresolved electrically:** whether those panel pins are wired to
+    GPIO9 and GPIO8 at all, perhaps through a series resistor. The
+    definitive answer is a continuity check (power off) between the panel
+    FPC's TE and SDO contacts and the TF socket's CLK and DAT0 contacts, or
+    a V2 schematic from Waveshare.
+  - Until then PocketOS keeps the rule: **TE never enabled, the panel never
+    read.**
 - SDMMC 1-bit needs pull-ups on CMD and D0. R14 (10 kΩ) on GPIO42 is in the
   schematic. A pull-up on GPIO8 is not visible there, so the internal pull-up
   may be needed. Check on the board.
 - Speed: 1-bit at up to 40 MHz (about 4–5 MB/s in practice), which is enough
   for the module store and media.
 
-**V1 (SPI, CLK shared on GPIO47):**
+**V1 (SPI, CLK shared on GPIO47). Kept for reference; not this board:**
 
 - The card's clock is the panel's QSPI clock (GPIO47), but its MOSI (42) and
   MISO (8) are not the panel's data lines. One GPIO can be driven by only one
@@ -426,6 +498,44 @@ confirmed first:
    4054 family's 4.2 V regulation. A 4.35 V high-voltage cell would simply be
    undercharged. Any other chemistry is excluded.
 
+### Equipment checklist (Phase 4.2a)
+
+Approved policy reminder: about 300 mA preferred, 500 mA maximum (or the
+cell maker's lower limit). **Thermal current limiting is never counted on as
+a regulator.** Every measurement and any soldering waits for separate owner
+approval. The battery stays disconnected throughout.
+
+**Common to every check:**
+
+- [ ] Digital multimeter (DMM) with continuity, resistance, DC voltage, and
+      a **fused** DC current range of at least 1 A (a 10 A range is better).
+      A true-RMS meter is not needed.
+- [ ] Fine-tip probes (about 0.5 mm), or SMD test tweezers for 0402/0603
+      parts.
+- [ ] A magnifier or USB microscope, about 10–20×, to read SOT-23 and
+      resistor markings.
+- [ ] An ESD mat or wrist strap. A non-flammable work surface.
+- [ ] A good photo of the board's rear side, with the parts labelled, for
+      the record.
+
+**What each check needs:**
+
+| Check | Extra equipment | Board state | What is measured or read | Pass |
+| --- | --- | --- | --- | --- |
+| **Battery connector polarity** | — | unpowered: no USB, no battery | continuity "−" pad ↔ GND (USB-C shell or a header GND pin); "+" pad ↔ GND must not beep; "+" pad ↔ charger pin 3 | "−" is GND; "+" is the charger's BAT; matches the silkscreen |
+| **The cell's lead** (before it ever mates) | an MX1.25 plug of the right pitch, if the cell's plug differs | the cell alone, nothing connected | DC voltage across the cell's plug, red probe on the pin that would meet the board's "+" | reads +3.0 to +4.2 V (not negative) |
+| **Charger IC identity** | magnifier | unpowered | the marking; continuity pin 4 ↔ VBUS (the USB-C VBUS pin or header VBUS), pin 3 ↔ battery "+", pin 2 ↔ GND, pin 5 ↔ one end of a resistor whose other end is GND | the 4054 pinout confirmed; the marking recorded |
+| **Existing PROG resistor** | — | unpowered | resistance between charger pin 5 and GND (in circuit) | about 1 kΩ expected; anything else changes the calculation |
+| **D1 identity and rating** | magnifier | unpowered | the marking and package; with the DMM in diode mode, the forward drop from USB-C VBUS to VSYS (header) | marking identified, so the datasheet's continuous current is known; forward drop about 0.6–0.7 V (silicon) or 0.2–0.4 V (Schottky); in circuit this is indicative only, since parallel paths skew it |
+| **Charging current (as built)** | a **DC electronic load with CV mode** (set to 3.7 V, current limit 1.2 A), **or** a larger protected Li-ion cell (≥ 2000 mAh, charge rating ≥ 1 A); MX1.25 pigtails; an IR or thermocouple thermometer | USB powered, factory firmware running; **not the LP803040** | DC current in series with "+", at once and after 1, 5 and 10 minutes; the charger IC's temperature; optionally V_PROG | within 10 % of 1000 V / R_PROG once the formula is confirmed; stop above 60 °C on the IC |
+| **Charge termination** | as above, plus a bench supply or a partly charged protected cell | USB powered | current falls to about C/10, LED goes off; cell voltage rests at 4.15–4.20 V; no restart until about 4.05 V | terminates and does not float |
+| **USB power-path behavior** | a USB-C inline power meter (V/A), DMM | USB powered, CV load or protected cell attached | VSYS and the battery-side voltage with the display at low and at full brightness (Wi-Fi on); D1's drop; whether any current flows **out of** the battery terminal while USB is present | VSYS stays above the cell voltage; no current out of the battery with USB present |
+| **After an approved R1 change** | the above; a 3.3 kΩ ±1 % resistor in R1's footprint (0402 or 0603, to be read) | first the CV load, then once the LP803040 partly discharged, supervised | current and termination as above | 270–340 mA; terminates; cell at most about 40 °C |
+
+**Safety equipment for any check with a cell:** a LiPo-safe bag or metal
+tray, eye protection, and a fused lead or a current-limited source. Never
+leave a charging cell unattended.
+
 ### Safe measurement procedures (proposed; not authorized yet)
 
 **Equipment:**
@@ -521,7 +631,7 @@ confirmed first:
 | PMU | AXP2101: rails, charge state, power key, power off | none; a 4054-family charger plus an ADC divider | **missing**; battery monitoring degrades to voltage only; charge current is fixed in hardware |
 | RTC | PCF85063A with its own cell | none | **missing** |
 | Audio | ES8311, speaker, microphone, I2S 16/9/45/8/10, PA 46 | none | **missing** |
-| microSD | SDMMC 1-bit, CLK 2, CMD 1, D0 3 | V2: SDMMC 1-bit 9/42/8; V1: SPI 47/42/8/9, sharing the panel clock | **different**; V1 also **shared** |
+| microSD | SDMMC 1-bit, CLK 2, CMD 1, D0 3 | SDMMC 1-bit on 9/42/8 (V2, verified with a card) | **different pins**, same bus type |
 | Battery measurement | AXP2101 gauge | GPIO1 ÷2 divider | different |
 | Buttons | PWR key on the PMU, BOOT | BOOT only | power key missing |
 | USB | native USB-C | native USB-C, device only | same interface |
@@ -538,7 +648,7 @@ flashed onto it, even as a test**:
   - It makes **GPIO45 and GPIO46** outputs (word select and amplifier
     enable). Here those are the IMU's interrupt outputs, so two outputs could
     drive the same line.
-  - It also uses GPIO8 and GPIO9, the card's lines (and the panel's, on V1).
+  - It also uses GPIO8 and GPIO9, the card's data and clock lines.
 - **SD card.** SDMMC on GPIO1–3 would drive the card's command line into the
   battery divider on GPIO1.
 - **Missing chips.** It probes for a TCA9554, AXP2101, PCF85063A and ES8311
@@ -557,10 +667,8 @@ flashed onto it, even as a test**:
 3. FT3168 touch on 40/39 with INT 41; the touch reset is shared with the
    panel.
 4. QMI8658 on 40/39 with INT on 45/46; INT2 unused or open-drain.
-5. microSD for the identified version only:
-   - V2: SDMMC 1-bit on 9/42/8;
-   - V1: SPI sharing GPIO47 with the panel, which needs a design and a
-     stress test.
+5. microSD over SDMMC 1-bit on 9/42/8 (V2, verified), with internal
+   pull-ups and no formatting by the firmware.
 6. Battery:
    - ADC on GPIO1 with eFuse calibration;
    - a voltage-to-percentage curve;

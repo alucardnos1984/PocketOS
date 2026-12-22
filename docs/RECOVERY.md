@@ -66,9 +66,14 @@ The port number depends on the PC; esptool takes it with `-p COMx`.
     caused no problem on this board.
   - GPIO45's flash-voltage strapping is overridden by eFuse: VDD_SPI is
     forced to 3.3 V.
-- The factory firmware prints nothing on the USB port. Its console is most
-  likely UART0 (GPIO43/44), and USB re-enumerates on reset, so the ROM's boot
-  banner is not captured. This does not affect download mode.
+- The factory firmware's console is UART0 (GPIO43/44), **mirrored to
+  USB-Serial-JTAG**. To capture its boot log (Phase 4.2a):
+  1. Restart the chip with a read-only esptool command:
+     `chip-id` with `--after hard-reset`.
+  2. Open the COM port without toggling DTR or RTS as soon as it returns.
+
+  Phase 4.1's first attempts opened the port too late and saw nothing. None
+  of this affects download mode.
 
 ## 4. Backup procedure (as executed)
 

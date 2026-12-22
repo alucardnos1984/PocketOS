@@ -4,6 +4,11 @@ Phase 4.1 of the port of PocketOS to the **Waveshare
 ESP32-S3-Touch-AMOLED-1.91-M** (SKU 28871). Branch `migration/esp-idf-6.1`,
 starting from the approved checkpoint `7baee202`. Date: 2026-12-22.
 
+> **Update (Phase 4.2a, 2026-12-22):** the board version is resolved as
+> **V2** (SDMMC microSD on GPIO9/42/8), and the factory console was found on
+> USB. See [PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md).
+> This report keeps the Phase 4.1 record as it was approved.
+
 **Approved by the owner on 2026-12-22.** The physical identification and the
 verified factory backup are accepted. The owner keeps a second copy of the
 backup on another physical device.
@@ -34,7 +39,7 @@ Evidence marks are those of [HARDWARE.md](HARDWARE.md#how-findings-are-marked).
 | Factory backup | **two 16,777,216-byte reads, byte-identical**, SHA-256 `ac6ad979…5e05cf`; the live flash verified against them | **[board]** |
 | Factory firmware | Waveshare's factory demo (ESP-IDF 5.1.4, 2024-11-11), identical to the image Waveshare publishes, apart from per-board NVS | **[board]** + **[examples]** |
 | Recovery | **ready**: procedure written with real values; restore proposed, not executed ([RECOVERY.md](RECOVERY.md)) | — |
-| Board version (V1/V2) | **not identified**: no marking; the factory firmware's V2 configuration is indirect evidence only | **[owner]** + **[examples]** |
+| Board version (V1/V2) | not identified in Phase 4.1 (no marking). **Resolved in Phase 4.2a: V2** ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md)) | **[owner]** + **[examples]**, then **[board]** |
 | Battery polarity | "+" left, "−" right (rear view, USB-C up), as printed; **not measured** | **[owner]** |
 | Charger | a 4054-family linear charger, about **1 A** programmed per the schematic; IC marked "2KAX", **identity unconfirmed**; firmware cannot control it | **[schematic]** + **[owner]** |
 | Battery charging policy | **recorded as a permanent requirement**: 300 mA preferred, 500 mA ceiling ([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#battery-charging-policy-permanent-hardware-requirement)); the board as built does not meet it | — |
@@ -52,13 +57,13 @@ folder only.
 | Item | Physically verified | From documents | Remaining uncertainty |
 | --- | --- | --- | --- |
 | Model | PCB "ESP32-S3-AMOLED-1.91", Waveshare; sticker "ESP32-S3 Touch-1.91"; both headers soldered **[owner]** | SKU 28871 = touch, pre-soldered headers | — |
-| Board version | no V1/V2 marking **[owner]**; the factory firmware is built for V2 **[board]** + **[examples]** | the schematic is V1 (SPI SD) | **V1 or V2 unknown** |
+| Board version | no V1/V2 marking **[owner]**; the factory firmware is built for V2 **[board]** + **[examples]** | the schematic is V1 (SPI SD) | resolved in Phase 4.2a: **V2** |
 | SoC | ESP32-S3 (QFN56), package version 0 | ESP32-S3R8 | — |
 | Chip revision | **v0.2** (wafer 0.2); eFuse block 1.4, ADC calibration V1 | not documented | — |
 | PSRAM | 8 MB, AP, 3.3 V, embedded (eFuse `PSRAM_CAP`, `PSRAM_VENDOR`) | octal (R8 part) | the octal mode itself is datasheet-derived |
 | Flash | JEDEC 0x20 / 0x4018, 16 MB detected; eFuse type quad; marking "XMC 25QH128" **[owner]** | W25Q128 | the exact XMC variant (A, C or D); all are 128 Mbit quad parts |
 | Flash voltage | VDD_SPI forced to 3.3 V by eFuse | 3.3 V part | — |
-| USB / serial | native USB-Serial-JTAG (CDC COM port); auto-reset into download mode works | no bridge chip | the factory console is likely UART0 (nothing on USB) |
+| USB / serial | native USB-Serial-JTAG (CDC COM port); auto-reset into download mode works | no bridge chip | the factory console is UART0, mirrored to USB (found in Phase 4.2a) |
 | Secure boot | disabled; keys empty; no revocations | — | — |
 | Flash encryption | disabled (`SPI_BOOT_CRYPT_CNT` = 0) | — | — |
 | Other eFuse protections | none: `RD_DIS`/`WR_DIS` 0, download mode unrestricted, JTAG enabled | — | — |
@@ -351,7 +356,7 @@ The full plan is [CPP_MODULE_SDK.md](CPP_MODULE_SDK.md). In short:
 
 | Risk | Note |
 | --- | --- |
-| Board version unknown | decides the SD driver (SDMMC on V2, or SPI sharing GPIO47 on V1); no marking; the test needs owner approval |
+| Board version unknown | **resolved in Phase 4.2a: V2** (SDMMC on 9/42/8) |
 | V2 wiring of panel TE/SDO unknown | if still on GPIO9/8, a panel output faces the SD clock and data; keep TE off and no panel reads |
 | Charge current about 1 A as built (unmeasured) | exceeds the 500 mA policy ceiling; needs an approved R1 change and a measurement before any cell is connected |
 | Charger identity unconfirmed | "PL4054" has no datasheet; the "2KAX" IC is unidentified; the 1000 V / R formula is assumed from the family |
@@ -367,11 +372,11 @@ The full plan is [CPP_MODULE_SDK.md](CPP_MODULE_SDK.md). In short:
 
 ## 9. Recommended Phase 4.2 work
 
+Detailed in [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md) (Phase 4.2a).
 Each step that touches the board needs its own approval.
 
 1. **Close the open hardware questions, without flashing:**
-   - Identify the board version: an expendable empty card in the factory
-     demo, or continuity checks.
+   - Identify the board version. **Done in Phase 4.2a: V2.**
    - Run the meter checks with the power off: polarity, the charger pinout,
      R1's value, D1's identity.
    - Get the LP803040's datasheet.

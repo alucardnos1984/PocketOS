@@ -26,7 +26,7 @@ smartwatch and not a phone accessory: nothing it does may need a phone.
 | PSRAM | 8 MB |
 | Connectivity | Wi-Fi and Bluetooth Low Energy |
 | Motion sensor | QMI8658 |
-| Storage | microSD, 8 GB minimum |
+| Storage | microSD, 8 GB minimum (the owner's card: nominally 32 GB, verified on the board) |
 | Battery | 3.7 V, 1000 mAh LiPo |
 | Enclosure | custom 3D-printed case |
 

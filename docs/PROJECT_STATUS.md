@@ -7,7 +7,7 @@ that work: what is done, what is verified and how, and what must not be done
 yet. It is kept in the repository so that nothing essential lives only in a
 person's notes or an assistant's memory.
 
-Last updated: 2026-12-22, Phase 4.1 approved (hardware identification and factory backup); Phase 4.2a (board-version test and board-support plan) next.
+Last updated: 2026-12-22, Phase 4.2a (board verified as V2 by the factory-firmware microSD test; board-support plan written; awaiting review).
 
 ## Targets
 
@@ -18,7 +18,7 @@ Last updated: 2026-12-22, Phase 4.1 approved (hardware identification and factor
 | C library | Newlib (selected in `sdkconfig.defaults`; ESP-IDF 6 defaults to Picolibc) |
 | Crypto | Mbed TLS 4.1.1 / PSA Crypto |
 | Branch | `migration/esp-idf-6.1` on GitHub (alucardnos1984/PocketOS); not merged into `main` |
-| Hardware (port target) | Waveshare ESP32-S3-Touch-AMOLED-1.91-M: ESP32-S3 rev v0.2, 16 MB XMC flash, 8 MB embedded PSRAM (verified on the board); microSD ≥ 8 GB, 1000 mAh LiPo (not connected) |
+| Hardware (port target) | Waveshare ESP32-S3-Touch-AMOLED-1.91-M: ESP32-S3 rev v0.2, 16 MB XMC flash, 8 MB embedded PSRAM (verified on the board); board version **V2** (SDMMC microSD on GPIO9/42/8, verified); microSD ≥ 8 GB (the owner's card: 32 GB); 1000 mAh LiPo (not connected) |
 
 [HARDWARE.md](HARDWARE.md) maps the 1.91-M, marking each finding as verified
 on the board, seen on the PCB, or taken from Waveshare's schematic and
@@ -39,7 +39,8 @@ yet, and the current firmware must not be flashed on the 1.91-M
 | 3 | Dynamic module ABI and module build migration | done, reviewed — [MODULE-ABI.md](MODULE-ABI.md), [PHASE3-MODULE-REPORT.md](PHASE3-MODULE-REPORT.md) |
 | 3.5 | Stabilization and independence: build compatibility identifier, PSRAM atomics, inherited defects, loader pin, Store/OTA/portal upload off and repointed, SPI bus-lock patch, app inventory | **done, approved 2026-12-22**, committed and pushed as a checkpoint — [PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md), [APP_INVENTORY.md](APP_INVENTORY.md), [DISTRIBUTION.md](DISTRIBUTION.md) |
 | 4.1 | Hardware identification, factory backup, recovery procedure, board mapping, battery charging investigation, IRAM investigation, C++ SDK plan | **done, approved 2026-12-22**. Chip, flash, PSRAM and security identified on the board; 16 MB backup made twice, identical and verified; board version (V1/V2) not yet identified ([PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md), [HARDWARE.md](HARDWARE.md), [RECOVERY.md](RECOVERY.md), [CPP_MODULE_SDK.md](CPP_MODULE_SDK.md)) |
-| 4.2 | Board version, meter checks, board layer for the 1.91-M, bring-up image, first flash | not started; needs owner approval for each step that touches the board |
+| 4.2a | Board-version test with the factory firmware, TE/SDO investigation, measurement equipment checklist, board-support plan | **done, awaiting review**; uncommitted. microSD test passed, and the USB console agrees with the V2 SDMMC code: **V2 is the working configuration**; TE/SDO wiring electrically unresolved ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md), [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md), [HARDWARE.md](HARDWARE.md#equipment-checklist-phase-42a)) |
+| 4.2b– | Meter checks, board layer for the 1.91-M, bring-up image, first flash, stress tests | not started; needs owner approval for each step that touches the board |
 
 ### Why the path must not contain spaces
 
@@ -126,7 +127,7 @@ shows that the firmware boots or that a module runs.
 | No audio hardware | target board | the schematic has no codec, speaker, microphone or buzzer; audio modules must degrade |
 | ESP-IDF upgrade | `tools/idf-patches` | the SPI patch refuses any version but 6.1.1, on purpose; drop it once the fix is released |
 | GCC 15 code-generation changes reach modules | `project_so()` flags | `{0}` unions, `malloc` DCE; ESP-IDF restores the old behaviour for the firmware only |
-| Board version unknown; display and microSD | V2: SD on SDMMC 9/42/8; V1: SD on SPI sharing the panel clock GPIO47 | no marking on the board; V2 coexists (separate peripheral) but the V2 wiring of the panel's TE/SDO is unknown; V1 needs pin hand-over between SPI hosts ([HARDWARE.md](HARDWARE.md#microsd)) |
+| Panel TE/SDO wiring on V2 | GPIO9 (SD CLK), GPIO8 (SD D0) | the card works alongside the running panel, so neither line is held or driven; whether the panel pins are wired there is electrically unresolved; TE stays off and the panel is never read ([HARDWARE.md](HARDWARE.md#display-and-microsd-coexistence)) |
 | Battery charging exceeds the policy as built | 4054-family charger, PROG 1 kΩ (schematic) | about 1 A against the approved 300 mA preferred / 500 mA ceiling ([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md#battery-charging-policy-permanent-hardware-requirement)); not firmware-controllable; needs an approved resistor change and a measurement; charger identity unconfirmed; polarity printed but not measured; **do not connect the battery** |
 | No PMU, RTC or power switch on the target | 1.91-M | battery by voltage only (GPIO1); no charge state; no cell temperature sensing; the firmware must cut off at low voltage |
 | Inherited firmware unsafe on the target | `bsp_audio_init()`, 1.8" BSP pins | drives GPIO45/46 (IMU interrupts) and GPIO8/9 (card and panel); must not be flashed on the 1.91-M |
@@ -186,11 +187,13 @@ Not implemented in Phase 3; recorded so later work preserves it.
 
 ## Next
 
-Phase 4.1 is approved. Phase 4.2a, verification without flashing, comes
-next. The open items are listed in
+Phase 4.1 is approved and committed (`90c123b8`). Phase 4.2a is done and
+awaits review: the board is V2, and the board-support plan ([PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md))
+awaits review. The open items are listed in
 [PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md#9-recommended-phase-42-work):
 
-1. Identify the board version (V1 or V2), which decides the SD driver.
+1. The board version is identified: **V2** (Phase 4.2a,
+   [PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md)).
 2. Run the meter checks with the power off: battery polarity, the charger
    pinout, the PROG resistor, D1.
 3. Get the battery's datasheet.
