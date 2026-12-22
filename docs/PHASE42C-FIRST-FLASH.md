@@ -3,6 +3,12 @@
 The procedure for the first PocketOS code to run on the Waveshare
 ESP32-S3-Touch-AMOLED-1.91-M V2: the bring-up image of Phase 4.2b.
 
+- **Milestone, 2026-12-22: the first PocketOS code booted on the board.**
+  The owner accepted the results of section 13 (commit `67f154ad`):
+  - accepted: the display, QIO flash, the initial memory stability and
+    the initial thermal observations;
+  - still partial: touch and the IMU.
+  The touch investigation is in [section 14](#14-touch-investigation-2026-12-22).
 - Written 2026-12-22 as a proposal. The owner authorised the flash of the
   bring-up image the same day, and it was carried out as described here:
   the results are in [section 13](#13-first-flash-and-diagnostic-results-2026-12-22).
@@ -515,6 +521,8 @@ None of the stop conditions of section 10 occurred.
 
 ### 13.5 Findings and open items
 
+Items 1 to 3 are investigated in [section 14](#14-touch-investigation-2026-12-22).
+
 1. **Touch read errors.** `FT5x06: I2C read error!` appears every 3.4–3.45 s
    from boot onwards, whether or not the screen is touched: about 1,050 an
    hour.
@@ -549,3 +557,241 @@ the identifier.
 - No battery connected, no card test, no deep sleep, no DIO fallback, no
   recovery, and no module rebuild.
 - The board now runs the bring-up image. It writes nothing to its flash.
+
+## 14. Touch investigation (2026-12-22)
+
+The owner accepted the results of section 13 and asked for this
+investigation. It used the image already on the board where it could; the
+board was not flashed again. The battery stayed disconnected and the microSD
+card stayed out.
+
+### 14.1 Method
+
+- **Recording.** A recorder with no time limit (it stops on a command) put
+  the PC's time on every console line and a marker at the start and end of
+  each test. No test window could expire before the owner was ready.
+- **Counts.** The owner reported how many touches were actually made. The
+  log gives how many were detected.
+- **Waveshare's reference:** the factory program in
+  `waveshareteam/ESP32-S3-AMOLED-1.91`, commit `e134d305`, folder
+  `02_Example/ESP-IDF/07_FactoryProgram`: `components/esp_touch/touch_bsp.c`,
+  `components/i2c_bsp/i2c_bsp.c` and `main/example_qspi_with_ram.c`.
+- **Error paths:** ESP-IDF 6.1.1, `esp_driver_i2c/i2c_master.c` and
+  `esp_lcd/i2c/esp_lcd_panel_io_i2c.c`.
+
+### 14.2 Our FT3168 path compared with Waveshare's
+
+| Item | PocketOS (`aos_board_touch_new()`, `esp_lcd_touch_ft5x06` 1.1.1) | Waveshare factory program |
+| --- | --- | --- |
+| I2C driver and clock | ESP-IDF's new `i2c_master` driver at 400 kHz (`AOS_I2C_HZ`), glitch filter 7, internal pull-ups | the legacy driver at 300 kHz, internal pull-ups |
+| Transaction timeout | none: esp_lcd waits forever; the controller's SCL timeout still ends a stuck transfer | 1,000 ticks (1 s), but the result is ignored |
+| Init writes | nine FT5x06 settings: 0x80 = 70, 0x81 = 60, 0x82 = 16, 0x83 = 60, 0x84 = 10, 0x85 = 20, 0x87 = 2 ("enter monitor after 2 s"), 0x88 = 12, 0x89 = 40 | only 0x00 = 0 (normal mode) |
+| Read sequence | 1 byte at 0x02; if 1..5, 6 bytes per point from 0x03 | 1 byte at 0x02; if non-zero, 4 bytes from 0x03 |
+| What counts as a touch | 0x02 between 1 and 5 | any non-zero 0x02 |
+| Coordinates | x from 0x03–0x04 (0–239), y from 0x05–0x06 (0–535), portrait | the same registers, turned into landscape 536 × 240 |
+| INT (GPIO41) | an input with a falling-edge type and no handler: unused | unused |
+| Poll | every 30 ms (bring-up loop; LVGL's port in the full firmware); FreeRTOS tick 100 Hz | LVGL every 30 ms; FreeRTOS tick 1 kHz |
+| Reset | GPIO17, shared with the panel: 10 ms low, then 150 ms plus up to 300 ms before the first touch access | GPIO17 through the panel's reset; no wait specified for the touch controller |
+| A failed read | logged by the driver; taken as "no finger" by the bring-up loop and by the full firmware, which also returns success to LVGL | the return value is ignored; a failed 0x02 read leaves an uninitialised byte |
+
+Two further findings:
+
+- The full firmware's panel recovery (`aos_board_panel_hw_reset()`) resets
+  the touch controller too, and does not write the nine settings again. So
+  after such a reset the controller runs with its own defaults; before it,
+  with the FT5x06 values.
+- Whether the FT3168 gives registers 0x80–0x89 the FT5x06 meanings is not
+  documented in anything we have. Waveshare writes none of them.
+
+### 14.3 The recurring read failure
+
+- **Which transaction.** Always the first read of a poll: register 0x02,
+  the touch count (`esp_lcd_touch_ft5x06_read_data`, line 186). Never the
+  coordinate read at 0x03.
+- **Error code.** The image does not print it. ESP-IDF's code narrows it
+  down:
+  - the component sets no transfer timeout, so the software-timeout path
+    cannot run;
+  - a hardware SCL timeout is logged at error level ("I2C transaction timeout
+    detected"), and that line never appeared;
+  - the remaining path is a NACK. ESP-IDF logs a NACK only at debug level
+    and returns it as `ESP_ERR_INVALID_RESPONSE` (0x108).
+
+  This is inferred, not observed. Which byte was not acknowledged (the
+  address, the register, or the address after the repeated start) is not
+  known.
+- **Timing.**
+  - While idle: every 3,434.9 ms on average, standard deviation 15 ms, over
+    456 intervals in 27 minutes. The 3.42 s and 3.45 s steps in the log are
+    the 30 ms poll.
+  - About 1,020 an hour, from boot on.
+- **Relation to touch.**
+  - No failure happened while a finger was on the glass. Two 10 s holds had
+    none; the failures came back 3 to 4 s after lift-off.
+  - During tapping they stop, then resume. The gaps were 2 to 5 periods
+    long, and some were not whole multiples of the period.
+- **Excluded.**
+  - Another bus user: the only other I2C traffic in the image is the IMU
+    read every 10 s, in the same task.
+  - The console: a failure costs one poll and its two log lines; no press
+    went missing next to a failure.
+- **Not established.** What the controller does in that moment. A
+  power-mode change is one candidate, but there is no evidence for it yet.
+  The A/B test in 14.7 (Waveshare's single init write against the driver's
+  nine) is the first test that can show it.
+
+### 14.4 Guided tests on the current image
+
+The current image logs only the start of a press: no release, no raw
+register value, no move. So drags, release detection and the cause of a
+missed press cannot be measured with it. It can count presses and place
+them.
+
+| Test | Made (owner) | Detected | Missed | Failures while touching | Notes |
+| --- | --- | --- | --- | --- | --- |
+| T1 centre taps | not counted ("spammed") | 9 | unknown | 0 | two taps 249 ms apart were both detected |
+| T2 long presses, 10 s | 2 | 2 | 0 | 0 | **no false release** in either hold |
+| T3 single taps, 6 s apart | 3 | 2 | **1** | — | where the missed tap was, one periodic failure is also missing: the controller's cycle was disturbed, but our poll never saw a touch |
+| T4 rapid taps | 13 (3, a 3 s pause, then 10) | 3 | **10** | — | this image cannot tell a tap never reported from taps merged into one press |
+| First session | 5 presses + 4 drags; then 5 presses | 4; then 7 | — | — | fewer events than touches, then more |
+
+Not run on this image, because it can't measure them: the quadrants, the
+four edge midpoints, slow and fast drags, and release detection. They are
+in the test sheet of 14.7.
+
+**Where missed presses come from: not yet determined.** Logging can be ruled
+out: the image prints only on a press, and the periodic failure costs one
+poll. The candidates left:
+
+- a touch reported for less than one 30 ms poll;
+- a 0x02 value outside 1–5, which the driver drops;
+- a tap the controller did not report at all;
+- for rapid taps, a release the controller reported late, so that several
+  taps merged into one press.
+
+### 14.5 Position: finger placement against calibration
+
+- **Centre cross (120, 268), 16 presses:** mean (127.8, 267.3), so an
+  offset of **+7.8 px in x** and −0.7 px in y.
+- **Spread:** a standard deviation of 10.6 px in x and 16.2 px in y; the
+  standard error of the mean is 2.6 px and 4.1 px.
+- **x:** the offset is about three standard errors, so it is real. It is
+  about 0.65 mm: the panel has about 12.1 px per mm.
+- **y:** no offset.
+- **Placement uncertainty of a fingertip:** about ±1–1.5 mm, i.e. ±11–16 px.
+- **The corner and edge crosses** are 12 px (1 mm) from the edge, so
+  presses there read at the edge (1, 239, 535). They cannot be used to
+  calibrate.
+
+One finger in one orientation cannot tell a finger bias from a sensor offset.
+The test sheet in 14.7 separates them:
+
+- **Rotation:** turn the board 180°. A finger's bias then flips sign in
+  screen coordinates; a sensor offset stays where it was.
+- **Targets away from the edges**, ideally pressed with a fine stylus.
+
+No coordinate offset is applied.
+
+### 14.6 Defects and differences
+
+| # | Finding | Evidence | Effect |
+| --- | --- | --- | --- |
+| D1 | A failed read is taken as a release: the bring-up loop, and the full firmware's `touch_read_frame()`, which also returns success to LVGL | code review | a failure during a press would give a false release, then a new press: a stray click, or a broken drag or long press. Not observed yet: no failure has happened during contact |
+| D2 | The nine FT5x06 init writes, which Waveshare does not make; and the full firmware's panel recovery quietly drops them | code comparison | unknown; tested by `tinit` in 14.7 |
+| D3 | A non-zero 0x02 outside 1..5 is dropped by the driver; Waveshare would take it as a touch | code comparison | unknown; the revised image logs every such value |
+
+### 14.7 Proposed correction and revised diagnostic image
+
+**Source changes** (committed locally on `migration/esp-idf-6.1`, not
+pushed):
+
+- **`97bd7672` test(bringup):** the touch instrumentation in
+  `tools/bringup/main/bringup.c`.
+  - The idle loop reads the controller itself, with the driver's sequence.
+  - It logs `TOUCH down|move|up` with times, the raw 0x02 byte, the event and
+    id bits, the INT level and its edges.
+  - It logs `TOUCH err` with the `esp_err_t`, the duration and one immediate
+    retry; the retry's result is logged, not used.
+  - It logs `TOUCH raw` for each dropped 0x02 value.
+  - A failed read holds the state for up to three reads, then releases and
+    logs "forced".
+  - New commands: `tstat`, `tregs` (read-only), `tpoll`, `tclk`, `tmoves`
+    and `tinit ws|drv`. `tinit` resets the panel and the touch controller
+    through GPIO17, then writes the touch controller's runtime registers:
+    either Waveshare's single write or the driver's nine. It is the only new
+    command that writes to a chip.
+- **`32b81ec1` fix(hal):** D1 in the full firmware.
+  - On a failed read, the last frame is kept for up to three LVGL reads
+    (about 100 ms), then released.
+  - The driver's error log is unchanged, and LVGL's port still never gets an
+    error.
+  - The full firmware is **not** proposed for flashing; this is for review.
+
+**Offline verification.**
+
+- Both images build with ESP-IDF 6.1.1 and no new warning; the only one is
+  the known `esp_sleep_get_wakeup_cause` deprecation.
+- The full firmware grows by 144 B, to 4,384,896 B.
+- The exported symbol table regenerated from the new build is
+  byte-identical to the committed one: 2,987 symbols.
+- **The module compatibility identifier is unchanged:**
+  `PCOMPAT1-93f75a5a152a490b655eaddd94ddf5f4`. Neither change touches
+  `aos_hal.h`, an exported symbol or the ABI.
+- `tools/tests`: 28 of 28 pass.
+- This machine has no host C compiler, so the new logic itself could not be
+  unit-tested off the board. Its behaviour is to be checked on the board.
+
+**The revised image** (`build/phase42c-touchdiag-32b81ec1`):
+
+- `check_flash.py`: OK. Project `pocketos_bringup`, version `32b81ec1` (not
+  dirty), QIO, print and halt on a panic.
+
+| File | Offset | Size | SHA-256 | Compared with the board |
+| --- | --- | --- | --- | --- |
+| `bootloader/bootloader.bin` | 0x0 | 22,128 B | `d728c4f4632eb313b488167ae0f15d539cfa34ce566f9848d4f393b6b8b82afb` | differs only in its build time and checksum: **not to be written** |
+| `partition_table/partition-table.bin` | 0x8000 | 3,072 B | `3f9ba846c4c4ea0bbb4cd44f8c99c01e0fca25e07a8e7dec369413a9b74f4497` | identical: not to be written |
+| `ota_data_initial.bin` | 0xF000 | 8,192 B | `7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f` | identical: not to be written |
+| `pocketos_bringup.bin` | 0x20000 | 440,368 B | `9adfe65e7637edbc5285cef2d452e100cf2b1daea4a49522c790b6e700a92d20` | **the only file to write** |
+| `pocketos_bringup.elf` | — | 6,712,028 B | `3386ab8c99d907993f55223f1cb10ecba9d8af72f08aaa27531c912bd77afad3` | for decoding a backtrace |
+
+**Proposed flash (needs the owner's approval).**
+
+- One region: the application at 0x20000. esptool erases 0x20000–0x8BFFF
+  and writes it.
+- No erase of the chip, no other region, no eFuse change.
+- Then a read-only `verify-flash 0x20000`, and a boot capture as in
+  section 13.3.
+
+**Test sheet for the revised image.** Start each test with `tstat reset`
+and end it with `tstat`. Record:
+
+- the touches made (owner) against `TOUCH down` lines;
+- missed touches and extra touches;
+- forced releases;
+- failures, with their code and retry result;
+- INT edges against presses;
+- position: the mean and spread against the target.
+
+The tests:
+
+1. Idle for 2 minutes, then `tregs`.
+2. Centre cross: 10 taps about 1 s apart.
+3. Rotation: the board turned 180°, 10 taps on the centre cross.
+4. Quadrants: 3 taps at the middle of each quarter of the screen.
+5. Edges: 3 taps at the middle of the left, right, top and bottom edges.
+6. Drags: 3 slow ones (about 3 s) and 3 fast ones (about 0.3 s), top to
+   bottom through the centre.
+7. Long presses: 3 of 10 s each.
+8. Rapid taps: 10, about 3 per second, counted.
+9. Single taps: 6, each after a 6 s pause.
+10. Release detection: every `down` must have its `up`; durations against
+    the owner's.
+11. A/B: tests 1, 8 and 9 again after `tinit ws`, then after `tinit drv`;
+    then, if useful, after `tpoll 10` and `tclk 300`.
+
+**How the cause of a missed press will be read from the log:**
+
+- INT fell but no `down` was logged: lost on our side (poll, timing or the
+  0x02 rule; `TOUCH raw` shows the last).
+- Neither: the controller did not report the touch.
+- A `down` without an `up` across several taps: a late release.

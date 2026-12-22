@@ -8,6 +8,13 @@ starting from the approved checkpoint `7baee202`. Date: 2026-12-22.
 > **V2** (SDMMC microSD on GPIO9/42/8), and the factory console was found on
 > USB. See [PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md).
 > This report keeps the Phase 4.1 record as it was approved.
+>
+> **Update (Phase 4.2c, 2026-12-22):** the first PocketOS code booted on the
+> board: the bring-up image. The owner accepted the display, QIO flash,
+> memory stability and heat; touch and the IMU are partial. See
+> [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)
+> and its touch investigation
+> ([section 14](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22)).
 
 **Approved by the owner on 2026-12-22.** The physical identification and the
 verified factory backup are accepted. The owner keeps a second copy of the

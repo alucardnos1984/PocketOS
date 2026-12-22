@@ -82,7 +82,13 @@ Each step that touches the board needs the owner's approval:
      link off; USB host mode hidden; every flashing path checked by
      `tools/check_flash.py`.
 4. **The first flash** (Phase 4.2c): **done 2026-12-22**, with the owner's
-   approval. The bring-up image was flashed and run.
+   approval: **the first PocketOS boot on the board**, a milestone. The
+   bring-up image was flashed and run.
+   - The owner accepted the display, QIO, memory stability and heat.
+   - Touch investigation:
+     [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22).
+   - Next: the revised diagnostic image (`32b81ec1`), after its own
+     approval, then the touch test sheet of section 14.7.
    - Pass: boot in QIO, I2C, the IMU chip, the display, and the touch
      mapping and range.
    - Open: the touch read errors and accuracy, the IMU axes, the corner

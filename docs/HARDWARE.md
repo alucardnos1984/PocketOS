@@ -148,6 +148,19 @@ nothing may be connected to GPIO4 or GPIO13.
   and 0x38. On this board it would find 0x38 and wrongly conclude "v1,
   SH8601 + FT3168". Its revision detection must not be used here.
 - Because the touch reset is the panel reset, resetting one resets both.
+- **On the board (Phase 4.2c, 2026-12-22):**
+  - The touch covers the whole panel: x 0–239 and y 0–535, from registers
+    0x03–0x06, in the panel's own portrait orientation.
+  - While idle, the controller fails a read of register 0x02 about every
+    3.43 s. By ESP-IDF's code this is a NACK. It never happens while a
+    finger is on the glass.
+  - Some short taps go unreported.
+  - Waveshare's factory code writes only 0x00 = 0 at init. The
+    `esp_lcd_touch_ft5x06` driver also writes nine FT5x06 tuning registers
+    (0x80–0x89). Whether the FT3168 gives those registers the same
+    meanings is undocumented.
+  - Details:
+    [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22).
 
 ## IMU
 
