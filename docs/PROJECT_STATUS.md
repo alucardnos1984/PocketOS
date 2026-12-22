@@ -7,7 +7,7 @@ that work: what is done, what is verified and how, and what must not be done
 yet. It is kept in the repository so that nothing essential lives only in a
 person's notes or an assistant's memory.
 
-Last updated: 2026-12-22, Phase 4.2c. **Milestone: the first PocketOS code booted on the 1.91-M V2.** The owner accepted the first results (`67f154ad`): the display, QIO flash, the initial memory stability and the initial thermal observations. Touch and the IMU are partial. Phase 4.2d (touchscreen validation): the revised diagnostic application (`32b81ec1`) was flashed with approval and the touch was measured; the owner stopped the guided tests part-way. A touch-map defect for the 240 × 536 panel is fixed in a local commit (`6d404f21`) that awaits review. The full firmware has not been flashed.
+Last updated: 2026-12-22, full-firmware preparation (Phase 4.2g, offline). **Milestone: the first PocketOS code booted on the 1.91-M V2.** The owner accepted the first results (`67f154ad`): the display, QIO flash, the initial memory stability and the initial thermal observations. Touch and the IMU are partial. Phase 4.2d (touchscreen validation): the revised diagnostic application (`32b81ec1`) was flashed with approval and the touch was measured; the owner stopped the guided tests part-way. The touch-map fix (`6d404f21`) and the investigation records are approved and pushed. **Full firmware: prepared offline, not flashed** ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md)): a clean build of `5a42dde7`, the flash procedure and the acceptance plan await the owner's approval. The remaining stand-alone diagnostic tests are deferred, not cancelled.
 
 ## Targets
 
@@ -42,7 +42,8 @@ yet, and the current firmware must not be flashed on the 1.91-M
 | 4.2a | Board-version test with the factory firmware, TE/SDO investigation, measurement equipment checklist, board-support plan | **done, approved 2026-12-22**, committed as `9f9d532e`. microSD test passed, and the USB console agrees with the V2 SDMMC code: **V2 is the working configuration**; TE/SDO wiring electrically unresolved ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md), [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md), [HARDWARE.md](HARDWARE.md#equipment-checklist-phase-42a)) |
 | 4.2b | Board layer for the 1.91-M (plan steps 4.2c and 4.2d): pins and safe GPIO init, RM67162, FT3168, QMI8658, SDMMC, battery ADC, stubs for the missing hardware, PocketOS names, security changes, bring-up image, flashing safeguards | **done, approved 2026-12-22**, committed (`e02132f3`…, see the report's section 16); compiled and statically verified; the bring-up image has since run on the board (Phase 4.2c). New module identifier `PCOMPAT1-93f75a5a…ddf5f4` (the display geometry is now an input), accepted. ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)) |
 | 4.2c | First flash of the bring-up image (plan step 4.2e) and its acceptance checklist | **flashed and tested 2026-12-22; first results accepted** (`67f154ad`). Touch investigation: [section 14](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22); Phase 4.2d: the revised diagnostic application (`32b81ec1`) is on the board; results in [section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22). The image was written and verified, boots in QIO and ran for about an hour with no reset. I2C, the IMU chip, the display (colours, orientation, grid, brightness) and the touch mapping and range pass. **Still open:** a touch read error every ~3.4 s, touch accuracy, the IMU axes, the corner radius, the card and deep sleep. ([PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)) |
-| 4.2d– | Meter checks, stress tests, full firmware on the board, all 115 modules rebuilt (after orientation, touch and geometry are validated), the battery | not started; needs owner approval for each step that touches the board |
+| 4.2g | Full PocketOS firmware on the board (plan step 4.2g), ahead of the deferred card stress tests (4.2f) | **prepared offline, 2026-12-22, not flashed**: clean build `5a42dde7` (4,384,880 B, identifier unchanged, 28/28 unit tests, 19/19 QEMU cases), configuration and start-up review, factory NVS inspected, flash procedure and acceptance plan F1–F19. Recommended: erase only the NVS (0x9000, 0x6000) before the first boot. Needs the owner's approval to write anything ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md)) |
+| 4.2d– | Meter checks, stress tests, all 115 modules rebuilt (after orientation, touch and geometry are validated), the battery | not started; needs owner approval for each step that touches the board |
 
 ### Why the path must not contain spaces
 
@@ -234,7 +235,30 @@ The touch investigation is in [section 14](PHASE42C-FIRST-FLASH.md#14-touch-inve
   Fixed in the local commit `6d404f21`, which awaits review; the module
   identifier is unchanged.
 - **Not run:** the long tap, drag, idle and rotation tests (the owner
-  stopped them).
+  stopped them). They are deferred, not cancelled.
+
+**Full firmware, prepared** ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md)):
+- A clean build of the approved source, `5a42dde7`. Every check passes;
+  the module identifier is `PCOMPAT1-93f75a5a…` (unchanged).
+- **Start-up review:**
+  - the internal storage partition is formatted on the first boot
+    (expected; it is blank);
+  - the card is never formatted;
+  - no network starts without a saved network;
+  - Store, OTA and upload are off;
+  - the battery is "not fitted".
+- **The factory NVS at 0x9000** (24 KB, a format ESP-IDF 6.1 accepts)
+  holds the factory demo's Wi-Fi station settings and radio
+  calibration. Recommended: erase that partition only before the first
+  boot. It can be restored from the backup.
+- **Touch:** a bounded retry is optional. The recommended change is to
+  count failures and rate-limit their logging, because the driver's
+  per-failure line would fill the 64 KB log ring in under an hour. Not
+  implemented; it awaits review.
+- **Main:** the two authorised documentation commits on main conflict
+  with the branch only in `README.md` and `CHANGELOG.md`. A merge plan
+  that keeps the branch's newer entries awaits approval.
+- **Nothing has been written to the board.**
 
 The hardware items still open are listed in
 [PHASE4-HARDWARE-REPORT.md](PHASE4-HARDWARE-REPORT.md#9-recommended-phase-42-work):

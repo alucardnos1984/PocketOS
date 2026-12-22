@@ -106,6 +106,25 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 - **Recommendation:** keep the existing touch driver at 400 kHz with the failed-read hold. No coordinate offset is applied.
 - **Fixed (local, awaiting review): the touch map of the full firmware**, which still had the 1.8" panel's limits and would distort the lower third of the screen. Settings' calibration crosses now cover the whole height. The module compatibility identifier is unchanged.
 - Details: [docs/PHASE42C-FIRST-FLASH.md](docs/PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22).
+- Approved by the owner and pushed: the touch-map fix and the investigation records.
+
+### Full firmware preparation — 2026-12-22 (branch `migration/esp-idf-6.1`, not merged into main)
+
+- **Prepared, not flashed.** A clean build of the full firmware from the approved source (`5a42dde7`), its flash procedure and its acceptance plan. Nothing was written to the board.
+- **Checks.**
+  - `check_flash` OK; 4,384,880 B with 16.4 % of the slot free.
+  - The exported symbols are unchanged; the module compatibility identifier `PCOMPAT1-93f75a5a…` is unchanged.
+  - 28/28 unit tests; 19/19 QEMU checks of the identifier reader.
+- **Configuration verified:** the 1.91-M V2 target, 240 × 536 portrait, the touch map and calibration crosses for this panel, and the safe GPIO state first. The battery is "not fitted"; Store, OTA and firmware upload are off; the hotspot uses a per-device password with WPA2.
+- **First boot, by the source.**
+  - The internal storage partition is formatted once (it is blank); the card is never formatted.
+  - No network starts without a saved network.
+- **Factory settings.**
+  - The factory NVS at 0x9000 (24 KB) would be inherited as it is, including the factory demo's Wi-Fi station settings.
+  - Recommended: erase that partition alone before the first boot. It can be restored from the verified factory backup.
+- **Touch.** Recommended, not yet implemented: count read failures and rate-limit their log lines without hiding any; a single retry is optional.
+- **Deferred, not cancelled:** the remaining stand-alone diagnostic tests.
+- Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md).
 
 ---
 

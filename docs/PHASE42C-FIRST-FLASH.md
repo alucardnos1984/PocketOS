@@ -1074,6 +1074,10 @@ header or `aos_hal.h`.
   `PCOMPAT1-93f75a5a152a490b655eaddd94ddf5f4` (`build/aos_compat.json`).
 - `tools/tests`: 28 of 28 pass.
 - The bring-up image does not use this code, so it is not rebuilt.
+- **Approved by the owner** and pushed (`6d404f21`, `5a42dde7`), together
+  with the recommended configuration of 15.7. The next step, the full
+  firmware, is prepared in
+  [PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md). The tests of 15.6 are deferred, not cancelled.
 - **Not flashed.** Running it needs the full firmware, which is not
   approved.
 

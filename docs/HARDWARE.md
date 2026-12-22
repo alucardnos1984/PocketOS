@@ -783,6 +783,24 @@ something misbehaves, please
 [open an issue](https://github.com/charliejgallo/ESP32S3_AmoledOS/issues)
 with what you see and the portal's `/api/log`.
 
+## Flash contents left by the factory firmware
+
+Measured on 2026-12-22 from the verified factory backup and a read-only
+read of the board ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md#4-the-factory-settings-partition-nvs-at-0x9000)).
+
+- **Factory partition table:** NVS 0x9000 (24 KB), `phy_init` 0xF000,
+  factory app 0x10000 (6 MB). NVS sits at the same offset and size as
+  PocketOS's.
+- **NVS on the board:** still the factory's.
+  - Format version 2, valid CRCs.
+  - Namespaces: `nvs.net80211` (the demo's Wi-Fi station settings),
+    `phy` (radio calibration and its MAC), `misc` (empty).
+  - No `pocketos` namespace.
+- **Blank (0xFF) in the factory image:** the areas PocketOS uses for
+  `ota_1`, `storage` and `coredump`.
+- **PocketOS's `phy_init` at 0x11000** holds factory app bytes. They are
+  unused, because PocketOS does not read PHY data from that partition.
+
 ## Measured quirks
 
 These are things the datasheets do not say and that cost real debugging time.

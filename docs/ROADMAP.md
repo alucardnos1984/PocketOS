@@ -100,14 +100,22 @@ Each step that touches the board needs the owner's approval:
      radius, the card and deep sleep.
    - Results: [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22).
    - The owner waived the second physical copy of the backup.
-5. **First hardware validation:**
+5. **The full firmware** (plan step 4.2g): **prepared offline,
+   2026-12-22, not flashed** ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md)).
+   - Clean build `5a42dde7`, the flash procedure, the factory-NVS
+     recommendation and the acceptance plan F1–F19.
+   - Next: the owner's approval to flash; then F1–F15 without the card,
+     raw touch coordinates before calibration.
+   - The card stress tests (4.2f) and the remaining bring-up tests are
+     deferred, not cancelled.
+6. **First hardware validation:**
    - booting without a card;
    - mounting the card with the display running;
    - loading modules through the identifier gate;
    - DOOM, Game Boy and NES under load (the atomics change);
    - the SPI bus-lock fix, if the card shares the display's bus;
    - free internal and DMA heap.
-6. **The battery:** only after steps 1–2, one supervised charge, outside the
+7. **The battery:** only after steps 1–2, one supervised charge, outside the
    enclosure and then inside it, with temperature logging.
 
 ## Later phases (order to be confirmed)
