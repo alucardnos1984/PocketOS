@@ -585,7 +585,7 @@ static void fase_hosts(FILE *f)
         char                 carga[16];
     } paquete;
     memset(&paquete, 0, sizeof(paquete));
-    memcpy(paquete.carga, "AmoledOS scan", 13);
+    memcpy(paquete.carga, "PocketOS scan", 13);
     uint16_t seq = 0;
 
     /* Two passes. The second only asks again of the addresses that did not

@@ -1502,7 +1502,7 @@ static void bt_box_confirm_cb(lv_event_t *event)
  *
  * Settings refreshes every 2 seconds, which is fine for the network state but
  * is an eternity when waiting for a code the phone has just shown: you would
- * see the "look for AmoledOS" notice for up to two seconds after the code was
+ * see the "look for PocketOS" notice for up to two seconds after the code was
  * already there. */
 static void bt_box_refresh(lv_timer_t *timer)
 {
@@ -1515,7 +1515,7 @@ static void bt_box_refresh(lv_timer_t *timer)
     if (!codigo) {
         lv_label_set_text(s_set.bt_box_texto,
                           _("Abri Ajustes -> Bluetooth en el telefono y elegi "
-                            "AmoledOS"));
+                            "PocketOS"));
         lv_obj_add_flag(s_set.bt_box_codigo, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(s_set.bt_box_si, LV_OBJ_FLAG_HIDDEN);
         return;
@@ -3094,8 +3094,13 @@ static void energy_refresh(void)
             snprintf(buf, sizeof(buf), _("%.1f %%/h"), (double)pi.drain_pct_per_hour);
         }
         text_to(st->drain, buf);
-        snprintf(buf, sizeof(buf), "%d mA  ·  %.2f V", pi.charge_ma,
-                 (double)pi.charge_target_mv / 1000.0);
+        /* 1.91-M: no PMU, the charger is fixed in hardware and unreadable */
+        if (pi.charge_ma > 0) {
+            snprintf(buf, sizeof(buf), "%d mA  ·  %.2f V", pi.charge_ma,
+                     (double)pi.charge_target_mv / 1000.0);
+        } else {
+            snprintf(buf, sizeof(buf), "--");
+        }
         text_to(st->charger, buf);
         snprintf(buf, sizeof(buf), "%u", (unsigned)pi.charge_cycles);
         text_to(st->cycles, buf);
@@ -3156,9 +3161,10 @@ static void build_energy(lv_obj_t *p)
     switch_row2(c2, _("Ahorro de energia"),
                 _("CPU a 80 MHz y wifi dormida con la pantalla apagada. Se prende sola bajo el 20 %"),
                 aos_hal_power_saving_enabled(), power_saving_cb);
-    switch_row2(c2, _("Cuidar la bateria"),
-                _("carga hasta 4,1 V y a media corriente: llega a un 87 % y la celda dura mas anos"),
-                aos_hal_battery_care_enabled(), battery_care_cb);
+    /* "Cuidar la bateria" is not offered on the 1.91-M: the charge current
+     * and voltage are set by the board's PROG resistor, and no firmware
+     * setting can change them (docs/PHASE42-BOARD-SUPPORT-PLAN.md 4.8). */
+    (void)battery_care_cb;
     switch_row2(c2, _("Apagar el panel a fondo"),
                 _("la pantalla en reposo profundo al apagarse; despierta en una decima"),
                 aos_hal_panel_sleep_enabled(), panel_sleep_cb);
@@ -3191,7 +3197,7 @@ static void build_about(lv_obj_t *p)
     lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     aos_label(c, aos_hal_device_name(), aos_font_title, AOS_C_TEXT);
     char buf[96];
-    snprintf(buf, sizeof(buf), "AmoledOS %s", aos_hal_firmware_version());
+    snprintf(buf, sizeof(buf), "PocketOS %s", aos_hal_firmware_version());
     aos_label(c, buf, aos_font_small, AOS_C_DIM);
     aos_label(c, aos_hal_board_name(), aos_font_small, AOS_C_DIM);
 
@@ -3447,7 +3453,7 @@ static void build_update(lv_obj_t *p)
     char buf[128];
     lv_obj_t *c = padded_card(p, 8);
     lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    snprintf(buf, sizeof(buf), "AmoledOS %s", aos_hal_firmware_version());
+    snprintf(buf, sizeof(buf), "PocketOS %s", aos_hal_firmware_version());
     lv_obj_t *t = aos_label(c, buf, aos_font_body, AOS_C_TEXT);
     lv_obj_set_width(t, lv_pct(100));
     lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_WRAP);

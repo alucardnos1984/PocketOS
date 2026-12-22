@@ -2,17 +2,16 @@ idf_component_register(
     SRCS "aos_hal_esp32.c" "aos_audio.c" "aos_lvmem.c" "aos_http.c" "aos_scan.c" "aos_notif.c" "aos_steps.c" "aos_device_name.c" "aos_link.c" "aos_link_esp32.c" "aos_stats.c" "aos_soc.c" "aos_tcp.c" "aos_h264.c" "aos_radio.c" "aos_aac_esp.c" "aos_fetch.c" "aos_update.c" "aos_prefs_kv.c" "aos_kvfile.c" "aos_app_prefs.c" "aos_tts.c"
     INCLUDE_DIRS "include"
     REQUIRES aos_ble aos_board lvgl esp_wifi esp_netif nvs_flash esp_timer espressif__mdns lwip esp_mm
-             waveshare__esp32_s3_touch_amoled_1_8 espressif__esp_lcd_touch
-             espressif__esp_lvgl_port
+             espressif__esp_lcd_touch espressif__esp_lvgl_port espressif__esp_codec_dev
     # mbedtls es de aos_http.c: el bundle de certificados y el handshake.
     PRIV_REQUIRES fatfs spiffs bootloader_support esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_lcd mbedtls app_update esp_mm
                   esp_driver_tsens espressif__esp_h264 espressif__esp_audio_codec picotts
 )
 
-# El reloj del QSPI del panel lo fija un macro del BSP, que es un componente
-# gestionado. Se intercepta la creacion del panel para subirlo (ver
-# __wrap_esp_lcd_new_panel_io_spi en aos_hal_esp32.c).
-target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_lcd_new_panel_io_spi" "-Wl,--wrap=i2s_new_channel")
+# The I2S channels are caught on creation so the power policy can disable
+# them (see __wrap_i2s_new_channel in aos_hal_esp32.c). The panel's QSPI
+# clock no longer needs a wrap: the board layer sets it (Phase 4.2b).
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=i2s_new_channel")
 
 # RAM audit switches (docs/RAM-AUDIT.md). All ON by default since the
 # candidate build of 2026-09-12; pass -D<name>=0 to idf.py to turn one off.

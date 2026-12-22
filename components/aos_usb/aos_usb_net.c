@@ -190,7 +190,7 @@ bool aos_usb_net_start(void)
     esp_netif_action_start(s_netif, NULL, 0, NULL);
     esp_netif_action_connected(s_netif, NULL, 0, NULL);
     s_net_up = true;
-    s_mdns = aos_hal_mdns_add_netif(s_netif);      /* amoledos.local on this side too */
+    s_mdns = aos_hal_mdns_add_netif(s_netif);      /* pocketos.local on this side too */
     ESP_LOGI(TAG, "usb network up: 192.168.7.1, the computer gets .2 with mac %02x:%02x:%02x:%02x:%02x:%02x, ours ends in %02x",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], ours[5]);
     return true;

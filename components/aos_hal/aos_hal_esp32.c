@@ -1,9 +1,10 @@
 /*
- * AmoledOS - HAL on the Waveshare ESP32-S3-Touch-AMOLED-1.8 board.
+ * PocketOS - HAL on the Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2.
  *
- * Joins the official BSP (display, touch, I2C, audio, SD, SPIFFS) with
- * aos_board's own drivers (PMU, RTC, IMU) and exposes it all through the
- * single interface the UI and the apps consume.
+ * Joins the board layer (components/aos_board: display, touch, I2C, SD,
+ * SPIFFS, IMU, battery voltage) and exposes it all through the single
+ * interface the UI and the apps consume. The board has no PMU, RTC chip or
+ * audio; the HAL takes the paths it already had for their absence.
  */
 #include "aos_hal.h"
 #include "aos_ble.h"
@@ -15,7 +16,8 @@
 #include "axp2101.h"
 #include "aos_soc.h"
 
-#include "bsp/esp-bsp.h"
+#include "aos_board_hw.h"
+#include "esp_codec_dev.h"
 #include "esp_vfs_fat.h"
 #include "esp_spiffs.h"
 
@@ -53,8 +55,6 @@
 #include "esp_lcd_touch.h"
 #include "esp_lvgl_port.h"
 #include "esp_lvgl_port_touch.h"
-#include "bsp/display.h"
-#include "bsp/touch.h"
 
 #include <string.h>
 #include <math.h>
@@ -64,9 +64,9 @@
 #include "aos_wifi_internal.h"
 
 #define FIRMWARE_VERSION        "0.1.0-dev"
-#define BOOT_BUTTON_GPIO        GPIO_NUM_0
+#define BOOT_BUTTON_GPIO        AOS_PIN_BOOT_BUTTON
 #define BUTTON_LONG_MS          800
-#define NVS_NAMESPACE           "amoledos"
+#define NVS_NAMESPACE           "pocketos"
 /* Idle timeouts. With always-on, the screen never switches itself off unless
  * the battery is very low. */
 #define AOD_TIMEOUT_MS          60000       /* active -> dimmed           */
@@ -95,12 +95,25 @@
 #define AOS_LOW_BATTERY_WARN_PCT    10      /* the PMU raises an IRQ here         */
 #define AOS_LOW_BATTERY_OFF_PCT     3       /* and here; we power off cleanly     */
 #define AOS_POWEROFF_MV             2900    /* VOFF: the PMU's own cut, was 2.6 V */
-#define AOS_CRITICAL_VBAT           3.30f   /* software backstop, at rest         */
+/* 1.91-M (Phase 4.2b): no PMU, so none of the charger values above reach
+ * any hardware (aos_board_pmu_configure answers ESP_ERR_NOT_SUPPORTED; the
+ * charge current is set by the board's PROG resistor). They stay for the
+ * estimator's arithmetic. The protection below is the firmware's own and the
+ * only one besides the cell's protection circuit. Provisional thresholds,
+ * to be finalised from the cell's datasheet (plan 4.7):
+ *   <= 3.50 V  warning, power saving on
+ *   <= 3.40 V  state saved, files closed, Wi-Fi off
+ *   <= 3.35 V  display off, deep sleep with BOOT as the only wake source
+ * All of it acts only with CONFIG_AOS_BOARD_BATTERY_FITTED: the board cannot
+ * see whether a cell is there, and on USB alone the pin reads the charger. */
+#define AOS_LOW_VBAT_WARN           3.50f
+#define AOS_LOW_VBAT_SAVE           3.40f
+#define AOS_CRITICAL_VBAT           3.35f   /* software backstop, at rest         */
 /* Under load the voltage of this small cell sags far: with the radio flat out
  * the 3.30 V backstop switched the watch off twice on 2026-09-25 with a fifth
  * of the charge still in it. With the screen lit, audio or the radio busy,
  * the backstop waits for 3.20 V; the PMU's own cut is 2.9 V. */
-#define AOS_CRITICAL_VBAT_LOADED    3.20f
+#define AOS_CRITICAL_VBAT_LOADED    3.35f   /* 1.91-M: no lower floor under load  */
 #define AOS_CRITICAL_SOC_VBAT       3.45f   /* our 2 % only counts below this     */
 #define AOS_SOC_EMPTY_PCT           2       /* our own percent, see aos_soc.c     */
 #define AOS_LOW_BATTERY_SAVING_PCT  20      /* power saving switches itself on    */
@@ -121,68 +134,12 @@
 /* --------------------------------------------------------------------------
  * QSPI clock of the panel
  *
- * Measured: pushing one screen to the panel is 16.5 ms, which is half of a
- * 33 ms frame. It follows from CO5300_PANEL_IO_QSPI_CONFIG setting pclk_hz to
- * 40 MHz: over four lines that is 20 MB/s, and a screen is 322 KB.
- *
- * The macro lives in a managed component and the BSP uses it inside
- * bsp_display_new(), so there is no parameter to touch. Rather than forking
- * the BSP, panel creation is intercepted with -Wl,--wrap, the same device
- * aos_dynapp already uses for esp_elf_malloc.
- *
- * Only the configuration carrying exactly the macro's 40 MHz is overridden:
- * that is the panel's signature and it avoids touching any other SPI device
- * that may turn up later.
- *
- * 2026-09-04: LOWERED FROM 80 TO 40 MHz, and this is what the comment that
- * used to be here said: "if the image comes out with garbage at 80 MHz, lower
- * AOS_LCD_PCLK_HZ". It did come out with garbage, but that took a while to
- * see because until now every app had a black background, and a corrupt pixel
- * on black is indistinguishable from a pixel that is off. With Truco's green
- * baize they showed up at once: isolated dark dots ALONG THE PATH of the
- * moving cards, that is, exactly where the bus is pushing the most bytes, and
- * there they stay because LVGL considers that area drawn and does not touch
- * it again.
- *
- * What pointed at the bus and not at the drawing:
- *   - It NEVER happens in the simulator, not even in partial-flush mode, which
- *     is the only one where a missing repaint stays stuck. Measured by counting
- *     pixels of the capture, not by looking at it: zero anomalies on the baize.
- *   - More of them appear the more cards move at once.
- *   - They do not depend on what is drawn, but on how much is transferred.
- *
- * The cost of going back to 40 MHz is measured and acceptable: pushing a whole
- * screen goes from 8 to 16.5 ms, and the startup benchmark had already
- * concluded that the QSPI clock was NOT the frame's bottleneck (see
- * DECISIONES.md, "El reloj del QSPI no era el cuello"). In other words, image
- * integrity was being paid for time that was not being used.
- *
- * If speed is ever to be recovered, it has to be RAISED IN SMALL STEPS while
- * watching a light-coloured background -not a black one-, which is where it
- * shows. */
-#define AOS_LCD_PCLK_DEFAULT_HZ     (40 * 1000 * 1000)
-#define AOS_LCD_PCLK_HZ             (40 * 1000 * 1000)
-
-esp_err_t __real_esp_lcd_new_panel_io_spi(esp_lcd_spi_bus_handle_t bus,
-                                          const esp_lcd_panel_io_spi_config_t *io_config,
-                                          esp_lcd_panel_io_handle_t *ret_io);
-
-esp_err_t __wrap_esp_lcd_new_panel_io_spi(esp_lcd_spi_bus_handle_t bus,
-                                          const esp_lcd_panel_io_spi_config_t *io_config,
-                                          esp_lcd_panel_io_handle_t *ret_io)
-{
-    if (io_config && io_config->pclk_hz == AOS_LCD_PCLK_DEFAULT_HZ) {
-        esp_lcd_panel_io_spi_config_t cfg = *io_config;
-        cfg.pclk_hz = AOS_LCD_PCLK_HZ;
-        ESP_EARLY_LOGW("aos_hal", "panel qspi: %d -> %d MHz",
-                       (int)(io_config->pclk_hz / 1000000),
-                       (int)(cfg.pclk_hz / 1000000));
-        return __real_esp_lcd_new_panel_io_spi(bus, &cfg, ret_io);
-    }
-    ESP_EARLY_LOGW("aos_hal", "qspi panel left alone: %d MHz",
-                   io_config ? (int)(io_config->pclk_hz / 1000000) : -1);
-    return __real_esp_lcd_new_panel_io_spi(bus, io_config, ret_io);
-}
+ * Set by the board layer from CONFIG_AOS_BOARD_LCD_PCLK_MHZ (40 MHz). The
+ * 1.8" BSP hard-coded it, which is why this file used to intercept panel
+ * creation with -Wl,--wrap; with the panel created by aos_board that is
+ * gone. The 1.8" lesson stays: raise the clock only in small steps, after
+ * the coexistence stress test, watching a light background.
+ * -------------------------------------------------------------------------- */
 
 static const char *TAG = "aos_hal";
 
@@ -489,18 +446,18 @@ bool aos_hal_pref_erase(const char *key)
 
 bool aos_hal_lock(uint32_t timeout_ms)
 {
-    return bsp_display_lock(timeout_ms);
+    return lvgl_port_lock(timeout_ms);
 }
 
 void aos_hal_unlock(void)
 {
-    bsp_display_unlock();
+    lvgl_port_unlock();
 }
 
 /* --------------------------------------------------------------------------
  * The panel's SPI bus is one device, and esp_lcd is not thread-safe
  *
- * bsp_display_brightness_set() is an esp_lcd tx_param on the same SPI device
+ * aos_board_display_brightness() is an esp_lcd tx_param on the same SPI device
  * the LVGL flush uses for its pixels. esp_lcd acquires the bus around every
  * transaction, and the bus lock is per DEVICE: a second task acquiring the
  * same device while the first holds it is let through as if it already owned
@@ -533,8 +490,7 @@ static void panel_ipc_fn(void *p)
 {
     panel_ipc_t *a = (panel_ipc_t *)p;
     if (a->cmd < 0) {
-        bsp_display_brightness_set(a->arg);
-        a->ret = ESP_OK;
+        a->ret = aos_board_display_brightness(a->arg);
     } else {
         a->ret = esp_lcd_panel_io_tx_param(s_panel_io, (0x02 << 24) | (a->cmd << 8), NULL, 0);
     }
@@ -556,7 +512,7 @@ static void panel_brightness(int percent)
 #if AOS_TEST_UNLOCKED_BRIGHTNESS
     /* The pre-fix behaviour, for the A side of the A/B with /api/mem?spin=N.
      * idf.py -DAOS_TEST_UNLOCKED_BRIGHTNESS=1 build; never ship it. */
-    bsp_display_brightness_set(percent);
+    aos_board_display_brightness(percent);
 #else
     if (!aos_hal_lock(2000)) {
         ESP_LOGW(TAG, "brightness %d: could not take the LVGL lock, skipped", percent);
@@ -732,10 +688,15 @@ static void battery_stats_save(void);
 
 void aos_hal_shutdown(void)
 {
-    ESP_LOGI(TAG, "powering off through the PMU");
+    /* 1.91-M: no PMU, so "off" is deep sleep with BOOT as the only wake
+     * source (aos_board_pmu_shutdown). The board sends the panel its
+     * display-off and sleep-in first; the LVGL lock is taken and never given
+     * back, so no flush can share the panel's SPI with those commands. */
+    ESP_LOGI(TAG, "powering off: deep sleep, BOOT wakes it");
     battery_stats_save();
     aos_steps_flush();
     aos_app_prefs_flush();
+    aos_hal_lock(2000);
     aos_board_pmu_shutdown();
 }
 
@@ -828,6 +789,11 @@ bool aos_hal_battery_read(aos_battery_t *out)
      * high on this cell and was at 49 % when it ran flat. */
     int own = aos_soc_percent(&s_soc);
     out->percent     = own >= 0 ? own : pmu.percent;
+    /* 1.91-M: no percentage without a declared cell, nor on USB, where the
+     * pin reads the charger's output and not the cell. */
+    if (!pmu.battery_present || pmu.usb_present) {
+        out->percent = -1;
+    }
     out->voltage     = pmu.vbat;
     /* The AXP2101 does not measure battery current; we leave it at NAN rather
      * than invent a number. */
@@ -970,10 +936,12 @@ bool aos_hal_pmu_register_write(int reg, int value)
 float aos_hal_pmu_ts_voltage(void)                      { return aos_board_pmu_ts_voltage(); }
 int aos_hal_probe_devices(char *out, size_t len)
 {
-    i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+    i2c_master_bus_handle_t bus = aos_board_i2c_bus();
+    /* The 1.91-M has two I2C devices; the rest are listed so a report shows
+     * they are absent, as expected. */
     static const struct { const char *name; uint8_t addr; } devs[] = {
-        { "pmu", 0x34 }, { "expander", 0x20 }, { "touch", 0x15 }, { "touch_v1", 0x38 },
-        { "rtc", 0x51 }, { "imu", 0x6B }, { "imu_low", 0x6A }, { "codec", 0x18 }, { "codec_alt", 0x30 },
+        { "touch", AOS_I2C_ADDR_TOUCH }, { "imu", AOS_I2C_ADDR_IMU }, { "imu_low", 0x6A },
+        { "pmu", 0x34 }, { "expander", 0x20 }, { "rtc", 0x51 },
     };
     int n = snprintf(out, len, "{");
     for (unsigned i = 0; i < sizeof(devs) / sizeof(devs[0]) && n < (int)len - 32; i++) {
@@ -985,25 +953,10 @@ int aos_hal_probe_devices(char *out, size_t len)
     n += snprintf(out + n, len - n, ",\"imu_read\":%s,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f",
                   have ? "true" : "false", have ? imu.ax : 0.0f, have ? imu.ay : 0.0f, have ? imu.az : 0.0f);
 
-    /* The panel: its tearing-effect line (GPIO13, enabled by the BSP's init
-     * with 0x35) toggles at the refresh rate only while the driver IC is
-     * powered and awake. Woken first, because sleep-in stops TE too. */
-    aos_hal_activity();
-    vTaskDelay(pdMS_TO_TICKS(250));
-    gpio_config_t te = {
-        .pin_bit_mask = 1ULL << GPIO_NUM_13, .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_DISABLE, .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE,
-    };
-    gpio_config(&te);
-    gpio_sleep_sel_dis(GPIO_NUM_13);
-    int edges = 0, last = gpio_get_level(GPIO_NUM_13), highs = 0, samples = 0;
-    int64_t until = esp_timer_get_time() + 100000;
-    while (esp_timer_get_time() < until) {
-        int now = gpio_get_level(GPIO_NUM_13);
-        highs += now; samples++;
-        if (now != last) { edges++; last = now; }
-    }
+    /* The panel's TE line: on the 1.8" it was GPIO13, sampled here. On the
+     * 1.91-M GPIO13 is a free header pin, TE is never enabled and its wiring
+     * is unconfirmed, so nothing is sampled: -1 means "not measured". */
+    int edges = -1, highs = 0, samples = 0;
     n += snprintf(out + n, len - n, ",\"te_edges_100ms\":%d,\"te_high_pct\":%d,"
                   "\"panel_asleep\":%s,\"panel_wake_err\":\"%s\",\"display\":%d",
                   edges, samples ? 100 * highs / samples : -1,
@@ -1177,28 +1130,28 @@ static bool s_sd_mounted;
 
 const char *aos_hal_path_apps(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT "/apps" : BSP_SPIFFS_MOUNT_POINT "/apps";
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT "/apps" : AOS_BOARD_SPIFFS_MOUNT_POINT "/apps";
 }
 
 const char *aos_hal_path_photos(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT "/photos" : BSP_SPIFFS_MOUNT_POINT "/photos";
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT "/photos" : AOS_BOARD_SPIFFS_MOUNT_POINT "/photos";
 }
 
 const char *aos_hal_path_music(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT "/music" : BSP_SPIFFS_MOUNT_POINT "/music";
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT "/music" : AOS_BOARD_SPIFFS_MOUNT_POINT "/music";
 }
 
 const char *aos_hal_path_recordings(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT "/recordings"
-                        : BSP_SPIFFS_MOUNT_POINT "/recordings";
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT "/recordings"
+                        : AOS_BOARD_SPIFFS_MOUNT_POINT "/recordings";
 }
 
 const char *aos_hal_path_data(void)
 {
-    return BSP_SPIFFS_MOUNT_POINT "/data";
+    return AOS_BOARD_SPIFFS_MOUNT_POINT "/data";
 }
 
 /* No SPIFFS fallback on purpose: see the comment in aos_hal.h. With the card
@@ -1206,25 +1159,25 @@ const char *aos_hal_path_data(void)
  * system stays in Spanish, which is what the source says. */
 const char *aos_hal_path_lang(void)
 {
-    return BSP_SD_MOUNT_POINT "/lang";
+    return AOS_BOARD_SD_MOUNT_POINT "/lang";
 }
 
 const char *aos_hal_path_icons(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT "/icons" : BSP_SPIFFS_MOUNT_POINT "/icons";
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT "/icons" : AOS_BOARD_SPIFFS_MOUNT_POINT "/icons";
 }
 
 const char *aos_hal_path_menu(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT "/menu.txt" : BSP_SPIFFS_MOUNT_POINT "/menu.txt";
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT "/menu.txt" : AOS_BOARD_SPIFFS_MOUNT_POINT "/menu.txt";
 }
 
 /* Network surveys DO go to the card and not to SPIFFS: they are files that
  * grow, that pile up and that you want to be able to take away with you. */
 const char *aos_hal_path_scans(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT "/redes"
-                        : BSP_SPIFFS_MOUNT_POINT "/redes";
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT "/redes"
+                        : AOS_BOARD_SPIFFS_MOUNT_POINT "/redes";
 }
 
 bool aos_hal_sd_present(void)
@@ -1240,7 +1193,7 @@ bool aos_hal_sd_usage(uint64_t *total_bytes, uint64_t *free_bytes)
     if (!s_sd_mounted) {
         return false;
     }
-    return esp_vfs_fat_info(BSP_SD_MOUNT_POINT, total_bytes, free_bytes) == ESP_OK;
+    return esp_vfs_fat_info(AOS_BOARD_SD_MOUNT_POINT, total_bytes, free_bytes) == ESP_OK;
 }
 
 bool aos_hal_flash_fs_usage(uint32_t *total_bytes, uint32_t *used_bytes)
@@ -1249,7 +1202,7 @@ bool aos_hal_flash_fs_usage(uint32_t *total_bytes, uint32_t *used_bytes)
      * aos_dynapp.c: asked with NULL, SPIFFS finds nothing). A walk of
      * SPIFFS's own counters: no file is opened. */
     size_t total = 0, used = 0;
-    if (esp_spiffs_info(CONFIG_BSP_SPIFFS_PARTITION_LABEL, &total, &used) != ESP_OK) {
+    if (esp_spiffs_info(AOS_BOARD_SPIFFS_LABEL, &total, &used) != ESP_OK) {
         return false;
     }
     if (total_bytes) *total_bytes = (uint32_t)total;
@@ -1259,7 +1212,7 @@ bool aos_hal_flash_fs_usage(uint32_t *total_bytes, uint32_t *used_bytes)
 
 const char *aos_hal_path_sd_root(void)
 {
-    return s_sd_mounted ? BSP_SD_MOUNT_POINT : NULL;
+    return s_sd_mounted ? AOS_BOARD_SD_MOUNT_POINT : NULL;
 }
 
 bool aos_hal_sd_release(void)
@@ -1273,7 +1226,7 @@ bool aos_hal_sd_release(void)
     aos_app_prefs_forget();
     /* esp_vfs_fat_sdcard_unmount() also deinits the SDMMC host and frees the
      * card: whoever takes over starts from a cold host. */
-    esp_err_t e = bsp_sdcard_unmount();
+    esp_err_t e = aos_board_sd_unmount();
     if (e != ESP_OK) {
         ESP_LOGW(TAG, "card unmount for disk mode: %s", esp_err_to_name(e));
         return false;
@@ -1288,7 +1241,7 @@ bool aos_hal_sd_reclaim(void)
     if (s_sd_mounted) {
         return true;
     }
-    s_sd_mounted = (bsp_sdcard_mount() == ESP_OK);
+    s_sd_mounted = (aos_board_sd_mount() == ESP_OK);
     aos_app_prefs_forget();
     ESP_LOGI(TAG, "microSD %s", s_sd_mounted ? "mounted again" : "did not come back");
     return s_sd_mounted;
@@ -4347,7 +4300,7 @@ const char *aos_hal_net_ap_default_ssid(void)
          * the same table apart. */
         uint8_t mac[6] = {0};
         esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
-        snprintf(automatico, sizeof(automatico), "AmoledOS-%02X%02X",
+        snprintf(automatico, sizeof(automatico), "PocketOS-%02X%02X",
                  mac[4], mac[5]);
     }
     return automatico;
@@ -5229,15 +5182,17 @@ static i2c_master_dev_handle_t s_touch_dev;
 
 static void touch_disable_autosleep(void)
 {
-    i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+    /* Only for a CST820 at 0x15. The 1.91-M's FT3168 (0x38) has no such
+     * auto-sleep quirk: this returns at once and LVGL reads it directly. */
+    i2c_master_bus_handle_t bus = aos_board_i2c_bus();
     if (!bus || i2c_master_probe(bus, 0x15, 100) != ESP_OK) {
-        return;         /* not the v2's touch panel */
+        return;
     }
 
     const i2c_device_config_t cfg = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
         .device_address  = 0x15,
-        .scl_speed_hz    = CONFIG_BSP_I2C_CLK_SPEED_HZ,
+        .scl_speed_hz    = AOS_I2C_HZ,
     };
     if (i2c_master_bus_add_device(bus, &cfg, &s_touch_dev) != ESP_OK) {
         return;
@@ -5475,7 +5430,7 @@ static void IRAM_ATTR touch_isr(esp_lcd_touch_handle_t tp)
      * driver set: for as long as INT is low it would fire again and again.
      * One per read: the task enables it again after reading the chip. */
     s_touch_isr_count++;
-    gpio_intr_disable(BSP_LCD_TOUCH_INT);
+    gpio_intr_disable(AOS_PIN_TOUCH_INT);
     if (s_touch_wake) {
         xSemaphoreGiveFromISR(s_touch_wake, &woke);
     }
@@ -5531,7 +5486,7 @@ static void touch_task(void *arg)
             i2c_master_transmit(s_touch_dev, dis, sizeof(dis), 50);
         }
         xSemaphoreGive(s_touch_i2c);
-        gpio_intr_enable(BSP_LCD_TOUCH_INT);
+        gpio_intr_enable(AOS_PIN_TOUCH_INT);
 
         if (ret == ESP_OK) {
             touch_decode_publish(r);
@@ -5821,7 +5776,7 @@ static bool panel_sleep(bool sleep)
          * their supply comes up (seen: light blue, then white). Brightness is
          * pinned at 0 for the whole sequence; the caller raises it after the
          * panel is on and showing a finished frame. */
-        bsp_display_brightness_set(0);
+        aos_board_display_brightness(0);
         vTaskDelay(pdMS_TO_TICKS(AOS_PANEL_WAKE_MS));
         /* The panel's memory still holds whatever was on screen when it went
          * to sleep, and the UI has moved on since (back to the face, into
@@ -6119,14 +6074,19 @@ static void power_watch(void)
         return;
     }
     pmu_cache_store(&pmu);
-    soc_step(&pmu);
-    int pct = aos_soc_percent(&s_soc);
-    if (pct < 0) {
+    /* No declared cell: the voltage is the charger's, and nothing below may
+     * act on it. usb_present is then always true (aos_board_191m.c), and
+     * this keeps the estimator out of it as well. */
+    if (pmu.battery_present) {
+        soc_step(&pmu);
+    }
+    int pct = pmu.battery_present ? aos_soc_percent(&s_soc) : -1;
+    if (pct < 0 && pmu.battery_present) {
         pct = pmu.percent;
     }
     usb_changed(pmu.usb_present, pct);
 
-    bool on_battery = !pmu.usb_present;
+    bool on_battery = pmu.battery_present && !pmu.usb_present;
     bool was_saving = s_low_battery_saving;
     s_low_battery_saving = on_battery && pct >= 0 && pct <= AOS_LOW_BATTERY_SAVING_PCT;
     if (was_saving != s_low_battery_saving) {
@@ -6135,10 +6095,29 @@ static void power_watch(void)
 
     /* Low battery, on our own percent: the PMU's warning IRQ comes from its
      * gauge, which on this cell never gets that low before the end. */
-    if (on_battery && pct >= 0 && pct <= AOS_LOW_BATTERY_WARN_PCT && !s_low_warned &&
-        esp_timer_get_time() > 60 * 1000000LL) {
+    if (on_battery && !s_low_warned && esp_timer_get_time() > 60 * 1000000LL &&
+        ((pct >= 0 && pct <= AOS_LOW_BATTERY_WARN_PCT) || pmu.vbat <= AOS_LOW_VBAT_WARN)) {
         s_low_warned = true;
+        s_low_battery_saving = true;
         power_event(AOS_POWER_LOW_BATTERY, pct);
+    }
+
+    /* 3.40 V: save what has to be saved and stop the radio, once. */
+    static bool s_low_saved;
+    if (on_battery && !s_low_saved && esp_timer_get_time() > 30 * 1000000LL &&
+        pmu.vbat <= AOS_LOW_VBAT_SAVE) {
+        s_low_saved = true;
+        ESP_LOGW(TAG, "battery %.2f V: saving state and stopping Wi-Fi", pmu.vbat);
+        battery_stats_save();
+        aos_steps_flush();
+        aos_stats_flush();
+        aos_app_prefs_flush();
+        /* off for now, not as a preference: it comes back after a charge */
+        net_retry_reset();
+        wifi_stack_stop();
+        s_net_state = AOS_NET_OFF;
+    } else if (!on_battery) {
+        s_low_saved = false;
     }
 
     /* The clean power-off: three strikes a few seconds apart, and not during
@@ -6345,15 +6324,14 @@ static void __attribute__((noreturn)) night_sleep_chunk(int64_t now)
 
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
     esp_sleep_enable_timer_wakeup((uint64_t)chunk * 1000000ULL);
-    /* Both lines are active low; the pull-ups hold them if nothing drives
-     * them, and they need the RTC peripherals powered through the sleep. */
+    /* BOOT only: the touch INT is GPIO41, which is not an RTC GPIO on the
+     * ESP32-S3 (0-21 are) and cannot wake it from deep sleep. Active low,
+     * held by the pull-up, with the RTC peripherals powered through the
+     * sleep. */
     esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
-    rtc_gpio_pullup_en(BSP_LCD_TOUCH_INT);
-    rtc_gpio_pulldown_dis(BSP_LCD_TOUCH_INT);
     rtc_gpio_pullup_en(BOOT_BUTTON_GPIO);
     rtc_gpio_pulldown_dis(BOOT_BUTTON_GPIO);
-    esp_sleep_enable_ext1_wakeup_io((1ULL << BSP_LCD_TOUCH_INT) | (1ULL << BOOT_BUTTON_GPIO),
-                                    ESP_EXT1_WAKEUP_ANY_LOW);
+    esp_sleep_enable_ext1_wakeup_io(1ULL << BOOT_BUTTON_GPIO, ESP_EXT1_WAKEUP_ANY_LOW);
     ESP_LOGI(TAG, "night: deep sleep for %lld s (wake at %lld, %lld s left)",
              (long long)chunk, (long long)s_night.wake_at, (long long)left);
     esp_deep_sleep_start();
@@ -6380,7 +6358,7 @@ static void night_enter(int64_t now, int64_t wake_at, bool test)
                               : NIGHT_CHUNK_S;
     night_prepare_hw();
     /* the level of both wake lines right now: low would wake it at once */
-    if (gpio_get_level(BSP_LCD_TOUCH_INT) == 0) {
+    if (gpio_get_level(AOS_PIN_TOUCH_INT) == 0) {
         vTaskDelay(pdMS_TO_TICKS(50));
     }
     night_sleep_chunk(now);
@@ -6650,7 +6628,11 @@ static void housekeeping_task(void *arg)
  * That is: neither the size, nor the location, nor double buffering changes
  * anything. What stays is the variant that spends least of the scarce
  * resource, which is internal RAM. */
-#define AOS_DRAW_ROWS       20
+/* 1.91-M (Phase 4.2b): 40 rows of 240 px = 19.2 KB, single. The 1.8" spent
+ * 20 rows of 368 px = 14.7 KB; this is 4.5 KB more internal RAM for twice
+ * the rows. The plan's double buffer (38.4 KB) waits for the free DMA heap
+ * measured at boot on the board (bring-up step 9). */
+#define AOS_DRAW_ROWS       40
 #define AOS_DRAW_DOUBLE      0
 
 #define PERF_EVERY      120
@@ -6810,7 +6792,7 @@ static void bench_full_refresh(void)
 
     lv_obj_t *box = lv_obj_create(scr);
     lv_obj_remove_style_all(box);
-    lv_obj_set_size(box, BSP_LCD_H_RES, BSP_LCD_V_RES);
+    lv_obj_set_size(box, AOS_LCD_H_RES, AOS_LCD_V_RES);
     lv_obj_set_pos(box, 0, 0);
     lv_obj_set_style_bg_color(box, lv_color_hex(0x102030), 0);
     lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
@@ -6825,14 +6807,14 @@ static void bench_full_refresh(void)
 
     int64_t canvas_us = -1, canvas_r0_us = -1;
     int32_t radius = -1;
-    size_t bytes = (size_t)BSP_LCD_H_RES * BSP_LCD_V_RES * 2;
+    size_t bytes = (size_t)AOS_LCD_H_RES * AOS_LCD_V_RES * 2;
     uint16_t *buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (buf) {
         memset(buf, 0x33, bytes);
         lv_obj_t *cv = lv_canvas_create(scr);
-        lv_canvas_set_buffer(cv, buf, BSP_LCD_H_RES, BSP_LCD_V_RES,
+        lv_canvas_set_buffer(cv, buf, AOS_LCD_H_RES, AOS_LCD_V_RES,
                              LV_COLOR_FORMAT_RGB565);
-        lv_obj_set_size(cv, BSP_LCD_H_RES, BSP_LCD_V_RES);
+        lv_obj_set_size(cv, AOS_LCD_H_RES, AOS_LCD_V_RES);
         lv_obj_set_pos(cv, 0, 0);
         lv_image_set_antialias(cv, false);
 
@@ -6864,7 +6846,7 @@ static void bench_full_refresh(void)
      * a whole one does not fit in internal RAM. */
     int64_t quarter_psram = -1, quarter_int = -1;
     const int qh = 112;
-    size_t qbytes = (size_t)BSP_LCD_H_RES * qh * 2;
+    size_t qbytes = (size_t)AOS_LCD_H_RES * qh * 2;
 
     for (int pass = 0; pass < 2; pass++) {
         uint16_t *qb = heap_caps_malloc(qbytes, pass == 0
@@ -6875,8 +6857,8 @@ static void bench_full_refresh(void)
         }
         memset(qb, 0x44, qbytes);
         lv_obj_t *qc = lv_canvas_create(scr);
-        lv_canvas_set_buffer(qc, qb, BSP_LCD_H_RES, qh, LV_COLOR_FORMAT_RGB565);
-        lv_obj_set_size(qc, BSP_LCD_H_RES, qh);
+        lv_canvas_set_buffer(qc, qb, AOS_LCD_H_RES, qh, LV_COLOR_FORMAT_RGB565);
+        lv_obj_set_size(qc, AOS_LCD_H_RES, qh);
         lv_obj_set_pos(qc, 0, 0);
         lv_image_set_antialias(qc, false);
 
@@ -6904,7 +6886,7 @@ static void bench_full_refresh(void)
              rect_us / 1000.0, canvas_us / 1000.0, canvas_r0_us / 1000.0,
              (int)radius, AOS_DRAW_ROWS,
              AOS_DRAW_DOUBLE ? "double" : "single",
-             (int)(AOS_LCD_PCLK_HZ / 1000000));
+             CONFIG_AOS_BOARD_LCD_PCLK_MHZ);
 }
 
 static void perf_hook_install(lv_display_t *display)
@@ -6992,7 +6974,10 @@ static uint32_t lvgl_tick_ms(void)
  * right edge (2026-09-25, photographed). So at every start the whole
  * addressable width is cleared once, gap at 0, before LVGL takes over.
  * 466 columns is what the CO5300 drives on its round panels; about 20 ms. */
-#define PANEL_CLEAR_W   466
+/* The RM67162's memory is the visible 240 x 536: nothing to clear past the
+ * edge, but its content after power-up is undefined, so the whole screen is
+ * cleared once before LVGL takes over. */
+#define PANEL_CLEAR_W   AOS_LCD_H_RES
 #define PANEL_CLEAR_ROWS 8
 
 static void panel_clear_gram(esp_lcd_panel_handle_t panel)
@@ -7003,14 +6988,13 @@ static void panel_clear_gram(esp_lcd_panel_handle_t panel)
         return;
     }
     esp_lcd_panel_set_gap(panel, 0, 0);
-    for (int y = 0; y < BSP_LCD_V_RES; y += PANEL_CLEAR_ROWS) {
-        int y1 = y + PANEL_CLEAR_ROWS > BSP_LCD_V_RES ? BSP_LCD_V_RES : y + PANEL_CLEAR_ROWS;
+    for (int y = 0; y < AOS_LCD_V_RES; y += PANEL_CLEAR_ROWS) {
+        int y1 = y + PANEL_CLEAR_ROWS > AOS_LCD_V_RES ? AOS_LCD_V_RES : y + PANEL_CLEAR_ROWS;
         esp_lcd_panel_draw_bitmap(panel, 0, y, PANEL_CLEAR_W, y1, black);
     }
-    /* back to what the BSP uses: 16 on the v2, set again when its touch is
-     * created; a command waits for the queued transfers, then the buffer
-     * can go */
-    esp_lcd_panel_set_gap(panel, aos_board_variant() == AOS_BOARD_V2_CO5300_CST816 ? 16 : 0, 0);
+    /* no column offset on this panel (to be confirmed in bring-up); a
+     * command waits for the queued transfers, then the buffer can go */
+    esp_lcd_panel_set_gap(panel, 0, 0);
     esp_lcd_panel_disp_on_off(panel, true);
     heap_caps_free(black);
 }
@@ -7049,9 +7033,8 @@ static lv_display_t *display_start(void)
 
     esp_lcd_panel_handle_t    panel = NULL;
     esp_lcd_panel_io_handle_t io    = NULL;
-    bsp_display_config_t      hw    = {0};
-    if (bsp_display_new(&hw, &panel, &io) != ESP_OK) {
-        ESP_LOGE(TAG, "bsp_display_new failed");
+    if (aos_board_display_new(&panel, &io) != ESP_OK) {
+        ESP_LOGE(TAG, "aos_board_display_new failed");
         return NULL;
     }
     s_panel    = panel;
@@ -7063,19 +7046,17 @@ static lv_display_t *display_start(void)
      * panel reads the noise as commands. Measured: after the first real light
      * sleep the panel came back dead (TE stopped) until the next init. These
      * six keep their normal configuration through sleep instead. */
-    const gpio_num_t lcd_pins[] = { BSP_LCD_CS, BSP_LCD_PCLK, BSP_LCD_DATA0,
-                                    BSP_LCD_DATA1, BSP_LCD_DATA2, BSP_LCD_DATA3 };
-    for (unsigned i = 0; i < sizeof(lcd_pins) / sizeof(lcd_pins[0]); i++) {
-        gpio_sleep_sel_dis(lcd_pins[i]);
+    for (unsigned i = 0; i < sizeof(aos_board_lcd_pins) / sizeof(aos_board_lcd_pins[0]); i++) {
+        gpio_sleep_sel_dis(aos_board_lcd_pins[i]);
     }
 
     const lvgl_port_display_cfg_t disp_cfg = {
         .io_handle     = io,
         .panel_handle  = panel,
-        .buffer_size   = BSP_LCD_H_RES * AOS_DRAW_ROWS,
+        .buffer_size   = AOS_LCD_H_RES * AOS_DRAW_ROWS,
         .double_buffer = AOS_DRAW_DOUBLE,
-        .hres          = BSP_LCD_H_RES,
-        .vres          = BSP_LCD_V_RES,
+        .hres          = AOS_LCD_H_RES,
+        .vres          = AOS_LCD_V_RES,
         .monochrome    = false,
         .color_format  = LV_COLOR_FORMAT_RGB565,
         .rotation = {
@@ -7151,13 +7132,13 @@ static lv_display_t *display_start(void)
     int ext_used = (int)ext_before - (int)heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
     ESP_LOGW(TAG, "drawing buffer: %d rows x %d px = %d KB asked for; "
              "spent %d KB of internal RAM and %d KB of PSRAM",
-             AOS_DRAW_ROWS, BSP_LCD_H_RES,
-             (int)(BSP_LCD_H_RES * AOS_DRAW_ROWS * 2 * (AOS_DRAW_DOUBLE ? 2 : 1)) / 1024,
+             AOS_DRAW_ROWS, AOS_LCD_H_RES,
+             (int)(AOS_LCD_H_RES * AOS_DRAW_ROWS * 2 * (AOS_DRAW_DOUBLE ? 2 : 1)) / 1024,
              int_used / 1024, ext_used / 1024);
     lv_display_add_event_cb(disp, display_round_area_cb, LV_EVENT_INVALIDATE_AREA, NULL);
 
     esp_lcd_touch_handle_t tp = NULL;
-    if (bsp_touch_new(NULL, &tp) == ESP_OK && tp) {
+    if (aos_board_touch_new(&tp) == ESP_OK && tp) {
         touch_frame_install(tp);
         const lvgl_port_touch_cfg_t touch_cfg = {
             .disp   = disp,
@@ -7167,10 +7148,9 @@ static lv_display_t *display_start(void)
             ESP_LOGE(TAG, "lvgl_port_add_touch failed");
         }
     } else {
-        ESP_LOGE(TAG, "bsp_touch_new failed");
+        ESP_LOGE(TAG, "aos_board_touch_new failed");
     }
 
-    bsp_display_brightness_init();
     ESP_LOGI(TAG, "display: %d buffer rows, %s, DMA flush with a real completion signal",
              AOS_DRAW_ROWS, AOS_DRAW_DOUBLE ? "double" : "single");
     return disp;
@@ -7224,8 +7204,11 @@ bool aos_hal_init(void)
 
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
-    ESP_ERROR_CHECK(bsp_i2c_init());
+    aos_board_gpio_safe_init();
     aos_board_init();
+    /* On a fitted battery that is too low, deep sleep now, before the
+     * display or the radio draw anything (plan 4.7). No-op without one. */
+    aos_board_low_voltage_boot_guard();
     snprintf(s_board_name, sizeof(s_board_name), "%s", aos_board_variant_name());
 
     {
@@ -7275,8 +7258,10 @@ bool aos_hal_init(void)
         }
     }
 
-    bsp_spiffs_mount();
-    s_sd_mounted = (bsp_sdcard_mount() == ESP_OK);
+    aos_board_spiffs_mount();
+    /* Never formatted: a card that does not mount is left as it is, and
+     * PocketOS runs from internal flash without it. */
+    s_sd_mounted = (aos_board_sd_mount() == ESP_OK);
     ESP_LOGI(TAG, "microSD %s", s_sd_mounted ? "mounted" : "not available");
 
     /* Time: the RTC's rules until somebody synchronises over NTP. */
@@ -7351,18 +7336,17 @@ bool aos_hal_init(void)
         ESP_LOGE(TAG, "could not start the display");
         return false;
     }
-    bsp_display_brightness_set(s_brightness);
+    panel_brightness(s_brightness);
     perf_hook_install(s_display);
     bench_screen_copy();
     bench_full_refresh();
     touch_disable_autosleep();
     touch_task_start();
 
-    esp_err_t audio_ret = bsp_audio_init(NULL);
-    if (audio_ret == ESP_OK) {
-        s_speaker = bsp_audio_codec_speaker_init();
-        s_mic     = bsp_audio_codec_microphone_init();
-    }
+    /* No codec, speaker or microphone on this board: s_speaker and s_mic
+     * stay NULL, the path the HAL already took when audio init failed, so
+     * tones, the player, the recorder and speech are quiet no-ops. */
+    esp_err_t audio_ret = ESP_ERR_NOT_SUPPORTED;
     ESP_LOGI(TAG, "audio: init=%s speaker=%p mic=%p volume=%d",
              esp_err_to_name(audio_ret), s_speaker, s_mic, s_volume);
     /* The music-mix setting is read from NVS the first time a speaker opens
@@ -7391,10 +7375,9 @@ bool aos_hal_init(void)
     gpio_config(&boot_button);
 
     /* What wakes the chip from light sleep: the touch controller's INT line
-     * (GPIO21, pulses low on a finger) and the BOOT button. The PMU's IRQ
-     * cannot: it ends on the expander (see aos_board.c), and it is polled
-     * whenever the chip is awake anyway. */
-    gpio_wakeup_enable(BSP_LCD_TOUCH_INT, GPIO_INTR_LOW_LEVEL);
+     * (GPIO41, pulses low on a finger) and the BOOT button. Light sleep only:
+     * GPIO41 is not an RTC GPIO, so deep sleep wakes on BOOT alone. */
+    gpio_wakeup_enable(AOS_PIN_TOUCH_INT, GPIO_INTR_LOW_LEVEL);
     gpio_wakeup_enable(BOOT_BUTTON_GPIO, GPIO_INTR_LOW_LEVEL);
     esp_sleep_enable_gpio_wakeup();
 

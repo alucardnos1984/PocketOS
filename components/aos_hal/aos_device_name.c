@@ -9,7 +9,7 @@
 #include <string.h>
 
 #define NAME_KEY      "dev_name"
-#define NAME_DEFAULT  "amoledos"
+#define NAME_DEFAULT  "pocketos"
 
 static char s_name[AOS_DEVICE_NAME_MAX + 1];
 static bool s_loaded;

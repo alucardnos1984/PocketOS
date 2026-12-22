@@ -5,7 +5,8 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # Va ANTES de project(): despues, las flags de los componentes ya estan puestas.
 include(${CMAKE_CURRENT_LIST_DIR}/components/aos_fonts/aos_fonts.cmake)
 
-# The ELF goes out with every release (amoledos.elf.xz, since v0.14.0), and
+# The ELF goes out with every release (pocketos.elf.xz; amoledos.elf.xz
+# before the Phase 4.2b rename), and
 # its debug information carried the build machine's paths: the user's home
 # and folders, ~10,000 times. They are written relative instead: the project
 # as ".", the IDF as "/IDF" (what CONFIG_COMPILER_HIDE_PATHS_MACROS already
@@ -35,7 +36,7 @@ endif()
 # version vieja pegada hasta el siguiente reconfigure. Se probo y pasa
 # exactamente eso.
 
-project(amoledos)
+project(pocketos)
 
 # Fixes to ESP-IDF that the release this builds with does not have, built
 # from a patched copy in the build directory. The ESP-IDF installation is not

@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# AmoledOS - Waveshare ESP32-S3-Touch-AMOLED-1.8 (v1 y v2)
+# PocketOS - Waveshare ESP32-S3-Touch-AMOLED-1.91-M, V2 (Phase 4.2b)
 # ---------------------------------------------------------------------------
 CONFIG_IDF_TARGET="esp32s3"
 
@@ -7,7 +7,9 @@ CONFIG_IDF_TARGET="esp32s3"
 # IDF 6 defaults to Picolibc; project_so() still uses raw compiler flags.
 CONFIG_LIBC_NEWLIB=y
 
-# Flash 16 MB en QIO
+# Flash 16 MB en QIO. The board's XMC XM25QH128 already runs in QIO under the
+# factory firmware ("flash io: qio" in its log). If a first boot ever fails
+# in QIO, DIO is the fallback: CONFIG_ESPTOOLPY_FLASHMODE_DIO=y, nothing else.
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
 CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
@@ -128,13 +130,15 @@ CONFIG_ELF_LOADER_CUSTOMER_SYMBOLS=y
 # tabla por ESP_ELFSYM_EXPORT y no llama a esp_elf_register_symbol ni una vez.
 CONFIG_ELF_LOADER_NUMBER_SYMBOLS=4
 
-# --- BSP ----------------------------------------------------------------
-# El BSP pide el buffer de LVGL sin marcarlo apto para DMA, asi que cae en
-# PSRAM y el driver SPI se arma una copia interna del tamano de la transferencia.
-# Con 120 lineas eso son 88 KB de RAM interna que no existen. Con 24 son 17 KB.
-CONFIG_BSP_DISPLAY_LVGL_BUF_HEIGHT=24
-CONFIG_BSP_SD_FORMAT_ON_MOUNT_FAIL=n
-CONFIG_BSP_SPIFFS_FORMAT_ON_MOUNT_FAIL=y
+# --- Board (components/aos_board/Kconfig) ---------------------------------
+# The 1.8" BSP is gone (Phase 4.2b). The board is chosen at build time; the
+# battery stays "not fitted" until it is approved and connected, so nothing
+# acts on the battery pin's voltage. The card is never formatted (there is no
+# option for it: aos_board_sd_mount() always passes false).
+CONFIG_AOS_BOARD_WAVESHARE_AMOLED_1_91M=y
+# CONFIG_AOS_BOARD_BATTERY_FITTED is not set
+CONFIG_AOS_BOARD_SD_FREQ_KHZ=20000
+CONFIG_AOS_BOARD_LCD_PCLK_MHZ=40
 
 # --- microSD: nombres de archivo largos --------------------------------------
 # Por defecto FATFS viene en 8.3, y con eso "hello_app.so" (9 caracteres antes

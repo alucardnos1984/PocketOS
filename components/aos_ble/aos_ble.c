@@ -85,7 +85,7 @@ static const ble_uuid128_t UUID_AMS_ENTITY_UPDATE = BLE_UUID128_INIT(
 /* State                                                                       */
 /* -------------------------------------------------------------------------- */
 
-#define NOMBRE      "AmoledOS"
+#define NOMBRE      "PocketOS"     /* 8 characters, like the name it replaced */
 #define APARIENCIA  0x00C0          /* Generic Watch, for the icon */
 #define SIN_CONN    0xFFFF
 
@@ -199,7 +199,7 @@ static void ams_stop(void);
  *
  * The scan response carries the complete name and the appearance, a watch,
  * which picks the icon. iOS scans actively and lists the complete name:
- * "AmoledOS", not "Amol" (iPhone 15 Pro Max, 2026-10-03). */
+ * "AmoledOS", not "Amol" (iPhone 15 Pro Max, 2026-10-03; now "PocketOS"). */
 #define NOMBRE_ADV  4
 
 static void advertise(void)

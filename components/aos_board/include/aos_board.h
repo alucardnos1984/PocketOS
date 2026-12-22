@@ -1,9 +1,12 @@
 /*
- * AmoledOS - Board peripherals the Waveshare BSP does not cover:
- * AXP2101 PMU, PCF85063A RTC and QMI8658 IMU.
+ * PocketOS - The board's peripherals, as the rest of the firmware sees them.
  *
- * The I2C bus is created by the BSP (bsp_i2c_init); here we only hang devices
- * off it.
+ * On the Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2 (the one board PocketOS
+ * targets, CONFIG_AOS_BOARD_WAVESHARE_AMOLED_1_91M) there is an IMU and a
+ * battery-voltage divider, and nothing else of what this API was written
+ * for: no PMU, no RTC chip, no expander. Those functions stay, because they
+ * are exported to modules, and answer "not present" (see aos_board_191m.c).
+ * The display, touch and storage live in aos_board_hw.h.
  */
 #pragma once
 
@@ -20,6 +23,7 @@ typedef enum {
     AOS_BOARD_UNKNOWN = 0,
     AOS_BOARD_V1_SH8601_FT3168,
     AOS_BOARD_V2_CO5300_CST816,
+    AOS_BOARD_WAVESHARE_191M_V2,        /* the 1.91-M, V2: the only target */
 } aos_board_variant_t;
 
 esp_err_t           aos_board_init(void);
@@ -85,9 +89,9 @@ bool aos_board_power_key_down(void);
 
 void aos_board_pmu_dump(void);
 
-/* Hardware reset of the AMOLED through LCD_RESET on EXIO0 of the expander.
- * The BSP never pulls it: it relies on the software reset command, which a
- * panel whose interface mode got corrupted no longer understands. */
+/* Hardware reset of the AMOLED through GPIO17, followed by its init table.
+ * GPIO17 also resets the touch controller, which comes back in its factory
+ * state; the FT3168 needs nothing else from us. */
 void aos_board_panel_hw_reset(void);
 
 /* Regulators and raw registers, for the experiments behind /api/pmu. */

@@ -14,6 +14,7 @@
 #include <time.h>
 
 #include "aos_hal.h"
+#include "aos_board_hw.h"  /* the safe GPIO state, before any driver */
 #include "aos_ui.h"
 #include "aos_apps.h"
 #include "aos_dynapp.h"
@@ -24,7 +25,7 @@
 #include "aos_ble.h"   /* F0: measurement, see docs/HANDOFF-BLE-ANCS.md */
 #include "aos_i18n.h"
 
-static const char *TAG = "amoledos";
+static const char *TAG = "pocketos";
 
 /* The BOOT button acts as "back"; holding it down goes back to the clock. It
  * is offered to the front app first, which may want it for something else (in
@@ -182,6 +183,9 @@ static void audit_psram_bss_check(void)
 
 void app_main(void)
 {
+    /* Before anything else touches a pin: every GPIO the board uses to a
+     * known, harmless state (GPIO45/46 inputs only, panel CS high). */
+    aos_board_gpio_safe_init();
 #if CONFIG_HEAP_TRACING_STANDALONE
     audit_trace_start();
     audit_psram_bss_check();
@@ -192,7 +196,7 @@ void app_main(void)
      * (the mux survives a software reset; docs/USB.md). */
     aos_usb_init();
 
-    ESP_LOGI(TAG, "AmoledOS %s starting up", aos_hal_firmware_version());
+    ESP_LOGI(TAG, "PocketOS %s starting up", aos_hal_firmware_version());
 
     /* If the board restarted by itself, this says why. Without that fact, a
      * spontaneous restart is indistinguishable from a power cut. */

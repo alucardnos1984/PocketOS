@@ -49,9 +49,16 @@ extern "C" {
 #define AOS_BSS_PSRAM       EXT_RAM_BSS_ATTR
 #endif
 
-#define AOS_SCREEN_W        368
-#define AOS_SCREEN_H        448
-#define AOS_SCREEN_RADIUS   38      /* rounded corners of the glass */
+/* The screen of the Waveshare ESP32-S3-Touch-AMOLED-1.91-M (Phase 4.2b):
+ * 240 x 536, native portrait. The inherited 1.8" watch was 368 x 448.
+ * These are compiled into every module, so they are part of the module
+ * contract and of the build compatibility identifier (tools/compat_id.py,
+ * "display"): a module laid out for 368 x 448 is refused, not misdrawn.
+ * The corner radius of this glass is not measured yet: 0 until bring-up
+ * step 5 measures it. */
+#define AOS_SCREEN_W        240
+#define AOS_SCREEN_H        536
+#define AOS_SCREEN_RADIUS   0       /* rounded corners of the glass: to be measured */
 
 /* --------------------------------------------------------------------------
  * THE TOUCH WINDOW. Measured on the board on 2026-09-06 and 2026-09-11.
@@ -76,18 +83,22 @@ extern "C" {
  * has to be hit from the very edge contains that row. The bottom 37 rows
  * and the top 23 are still the place for text that is only read.
  * -------------------------------------------------------------------------- */
-#define AOS_TOUCH_Y_MAX     390     /* comfortable window, bottom */
-#define AOS_TOUCH_Y_MIN     56      /* comfortable window, top    */
+/* 1.91-M (Phase 4.2b): the FT3168's window is not measured yet. Until
+ * bring-up step 6 does, the whole glass is assumed reachable with a small
+ * margin. The 1.8" values (390 / 56, and the landing rows below) were the
+ * CST820's and do not apply. */
+#define AOS_TOUCH_Y_MAX     (AOS_SCREEN_H - 16)     /* comfortable window, bottom */
+#define AOS_TOUCH_Y_MIN     16                      /* comfortable window, top    */
 
 /* Where a finger pressed against the bezel lands (2026-09-11, measured with
  * the raw view; see aos_ui_touch_map in aos_ui.c). Rows 0..23 and 411..447
  * stay unreachable: a fingertip's centre cannot get closer to a bezel than
  * that anyway. A control that has to be reachable from the very edge
  * contains the landing row; the layout audit checks it. */
-#define AOS_TOUCH_LAND_TOP     24
-#define AOS_TOUCH_LAND_BOTTOM  410
-#define AOS_TOUCH_LAND_LEFT    16
-#define AOS_TOUCH_LAND_RIGHT   352
+#define AOS_TOUCH_LAND_TOP     0
+#define AOS_TOUCH_LAND_BOTTOM  (AOS_SCREEN_H - 1)
+#define AOS_TOUCH_LAND_LEFT    0
+#define AOS_TOUCH_LAND_RIGHT   (AOS_SCREEN_W - 1)
 
 /* -------------------------------------------------------------------------- */
 /* Battery / PMU (AXP2101)                                                     */
@@ -1630,13 +1641,13 @@ bool aos_hal_usb_midi_bend(int value);                         /* -8192..8191 */
 bool aos_hal_usb_card_away(void);       /* DISK mode and the computer holds the card */
 
 /* mDNS on a network interface of somebody else's (the USB one): the watch
- * answers "amoledos.local" there too, with that interface's address. The
+ * answers "pocketos.local" there too, with that interface's address. The
  * argument is an esp_netif_t*, kept opaque so this header stays free of
  * ESP-IDF. Brings the responder up if WiFi never did. */
 /* The watch's name: what answers as <name>.local, what the portal shows in
  * its header and the browser's tab, so two watches on one network can be
  * told apart. 1 to AOS_DEVICE_NAME_MAX characters of [a-z0-9-] (a hostname,
- * so no spaces or accents), kept in NVS, default "amoledos". Setting it
+ * so no spaces or accents), kept in NVS, default "pocketos". Setting it
  * re-announces mDNS at once; the BLE name and the USB strings do not follow
  * (the advertising packet is full and the USB descriptors are fixed at boot). */
 #define AOS_DEVICE_NAME_MAX 24

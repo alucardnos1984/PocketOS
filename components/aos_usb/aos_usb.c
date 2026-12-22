@@ -52,7 +52,7 @@
 #include "esp_mac.h"
 #include "driver/sdmmc_host.h"
 #include "sdmmc_cmd.h"
-#include "bsp/esp32_s3_touch_amoled_1_8.h"   /* the SD pins and the mount point */
+#include "aos_board_hw.h"                     /* the SD slot and the mount point */
 #include "aos_hal.h"
 #include <errno.h>
 #include <sys/stat.h>
@@ -391,12 +391,12 @@ static char s_net_mac[13];                  /* the NCM interface's MAC, as the d
 static tusb_desc_device_t s_dev_disk;       /* s_dev_device with the disk PID, filled at first use */
 static const char *s_strings[AOS_STR_COUNT] = {
     (const char[]) { 0x09, 0x04 },          /* English (US) */
-    "AmoledOS",
-    "AmoledOS watch",
+    "PocketOS",
+    "PocketOS handheld",
     s_serial,
-    "AmoledOS console",
-    "AmoledOS keys",
-    "AmoledOS network",
+    "PocketOS console",
+    "PocketOS keys",
+    "PocketOS network",
     s_net_mac,
 };
 
@@ -1142,20 +1142,16 @@ static void msc_storage_cb(tinyusb_msc_storage_handle_t h, tinyusb_msc_event_t *
     }
 }
 
-/* The BSP's slot, pin for pin (bsp_sdcard_mount). */
+/* The board's slot, pin for pin (aos_board_sd_mount). */
 static bool sd_take(void)
 {
     if (!aos_hal_sd_release()) {
         ESP_LOGW(TAG, "no card to hand over");
         return false;
     }
-    sdmmc_host_t host = SDMMC_HOST_DEFAULT();
-    const sdmmc_slot_config_t slot = {
-        .clk = BSP_SD_CLK, .cmd = BSP_SD_CMD, .d0 = BSP_SD_D0,
-        .d1 = GPIO_NUM_NC, .d2 = GPIO_NUM_NC, .d3 = GPIO_NUM_NC, .d4 = GPIO_NUM_NC,
-        .d5 = GPIO_NUM_NC, .d6 = GPIO_NUM_NC, .d7 = GPIO_NUM_NC,
-        .cd = SDMMC_SLOT_NO_CD, .wp = SDMMC_SLOT_NO_WP, .width = 1, .flags = 0,
-    };
+    sdmmc_host_t host;
+    sdmmc_slot_config_t slot;
+    aos_board_sd_slot(&host, &slot);
     esp_err_t e = sdmmc_host_init();
     if (e == ESP_OK) e = sdmmc_host_init_slot(host.slot, &slot);
     if (e == ESP_OK) {
@@ -1198,7 +1194,7 @@ static bool disk_start(void)
     const tinyusb_msc_storage_config_t scfg = {
         .medium.card = s_card,
         .fat_fs = {
-            .base_path = BSP_SD_MOUNT_POINT,
+            .base_path = AOS_BOARD_SD_MOUNT_POINT,
             .config = { .format_if_mount_failed = false, .max_files = 8, .allocation_unit_size = 16 * 1024 },
             .do_not_format = true,
         },

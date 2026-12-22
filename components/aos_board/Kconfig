@@ -1,0 +1,52 @@
+menu "PocketOS board"
+
+    choice AOS_BOARD
+        prompt "Target board"
+        default AOS_BOARD_WAVESHARE_AMOLED_1_91M
+        help
+            The board PocketOS is built for. It is chosen at build time and
+            never guessed at run time: probing I2C addresses to tell boards
+            apart misreports on boards that share addresses.
+
+        config AOS_BOARD_WAVESHARE_AMOLED_1_91M
+            bool "Waveshare ESP32-S3-Touch-AMOLED-1.91-M, V2 (SDMMC microSD)"
+            help
+                240 x 536 RM67162 AMOLED over QSPI, FT3168 touch, QMI8658C
+                IMU at 0x6B, microSD over SDMMC 1-bit on GPIO 9/42/8, battery
+                voltage on GPIO1 through a 100k/100k divider. No PMU, RTC
+                chip, I/O expander or audio. See docs/HARDWARE.md.
+    endchoice
+
+    config AOS_BOARD_BATTERY_FITTED
+        bool "A battery is fitted (enables low-voltage protection)"
+        default n
+        help
+            The board cannot detect whether a cell is connected: with USB
+            only, the battery pin reads the charger's output. So the
+            firmware is told. With this off (the default, and the state
+            until the battery is approved and connected) the battery
+            voltage is measured and reported, but no percentage is shown
+            and no low-voltage warning, power saving or shutdown ever acts
+            on it. Turn it on only once a protected cell is connected and
+            the charge current has been brought within the battery policy
+            (docs/PRODUCT_REQUIREMENTS.md).
+
+    config AOS_BOARD_SD_FREQ_KHZ
+        int "microSD clock (kHz)"
+        range 400 40000
+        default 20000
+        help
+            20 MHz is what the factory firmware verified on this board with
+            the display running. 40 MHz only after the coexistence stress
+            test passes (docs/PHASE42-BOARD-SUPPORT-PLAN.md, section 8).
+
+    config AOS_BOARD_LCD_PCLK_MHZ
+        int "AMOLED QSPI clock (MHz)"
+        range 10 80
+        default 40
+        help
+            40 MHz, the clock of Waveshare's own 1.91 examples. Raise it
+            only after the coexistence stress test passes at 40
+            (docs/PHASE42-BOARD-SUPPORT-PLAN.md, section 8).
+
+endmenu

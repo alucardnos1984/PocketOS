@@ -39,14 +39,15 @@
 #include "esp_log.h"
 #include "esp_spiffs.h"
 #include "sdkconfig.h"
+#include "aos_board_hw.h"     /* the SPIFFS label */
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
 #define TAG         "prefs"
-/* The BSP mounts the SPIFFS by its label: esp_spiffs_mounted(NULL) only
+/* The board layer mounts the SPIFFS by its label: esp_spiffs_mounted(NULL) only
  * finds a partition mounted without one, and answered false every time
  * (the first try on the board, 2026-11-29). */
-#define KV_LABEL    CONFIG_BSP_SPIFFS_PARTITION_LABEL
+#define KV_LABEL    AOS_BOARD_SPIFFS_LABEL
 #define KV_FILE     "/spiffs/prefs.kv"
 /* What the NVS takes: a longer key never reached it, so it stays out of
  * here too, as before the engine allowed 31 characters. */

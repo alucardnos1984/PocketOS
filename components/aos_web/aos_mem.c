@@ -17,6 +17,7 @@
  * boot and re-registered as a heap WITHOUT the EXEC cap: it shows up here as a
  * separate DIRAM heap, and it is why "exec" is 64 KB below "internal".
  */
+#include "aos_board_pins.h"     /* the board name for the build line */
 #include "sdkconfig.h"
 #include <stdio.h>
 #include <stdarg.h>
@@ -491,9 +492,9 @@ esp_err_t aos_mem_handler(httpd_req_t *req)
          (chip && chip->chip_drv && chip->chip_drv->name) ? chip->chip_drv->name : "?",
          (unsigned)fsz, (unsigned)fcaps, (fcaps & SPI_FLASH_CHIP_CAP_SUSPEND) ? "yes" : "no");
 
-    outf(&o, "\n== build ==\nSPIRAM_MALLOC_ALWAYSINTERNAL %d  RESERVE_INTERNAL %d  LVGL buf lines %d\n",
+    outf(&o, "\n== build ==\nSPIRAM_MALLOC_ALWAYSINTERNAL %d  RESERVE_INTERNAL %d  board %s, qspi %d MHz, sd %d kHz\n",
          CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL, CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL,
-         CONFIG_BSP_DISPLAY_LVGL_BUF_HEIGHT);
+         AOS_BOARD_SHORT_NAME, CONFIG_AOS_BOARD_LCD_PCLK_MHZ, CONFIG_AOS_BOARD_SD_FREQ_KHZ);
 
     out_flush(&o);
     if (o.err != ESP_OK) return o.err;

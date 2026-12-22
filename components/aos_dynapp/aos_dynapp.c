@@ -14,6 +14,7 @@
 #include "aos_app.h"
 #include "aos_ui.h"
 #include "aos_hal.h"
+#include "aos_board_hw.h"     /* the card's mount point and the SPIFFS label */
 
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -497,7 +498,7 @@ static bool module_open(const char *filename, uint32_t index,
     snprintf(relative, sizeof(relative), "/%s/%s", AOS_DYNAPP_RELATIVE, filename);
 
     char full[192];
-    snprintf(full, sizeof(full), "%s%s", CONFIG_BSP_SD_MOUNT_POINT, relative);
+    snprintf(full, sizeof(full), "%s%s", AOS_BOARD_SD_MOUNT_POINT, relative);
 
     /* Size and date of the file: without this there is no way to know whether
      * the SD has the freshly compiled .so or an old one, and every subsequent
@@ -1391,7 +1392,7 @@ static bool flash_has_room(size_t bytes)
      * for a partition mounted WITHOUT one, finds none, and every face was
      * "no room in the flash" (the first boot on the board, 2026-11-01). */
     size_t total = 0, used = 0;
-    if (esp_spiffs_info(CONFIG_BSP_SPIFFS_PARTITION_LABEL, &total, &used) != ESP_OK) {
+    if (esp_spiffs_info(AOS_BOARD_SPIFFS_LABEL, &total, &used) != ESP_OK) {
         ESP_LOGW(TAG, "faces: could not ask the flash how full it is");
         return false;
     }

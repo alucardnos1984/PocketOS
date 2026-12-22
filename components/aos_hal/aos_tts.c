@@ -71,7 +71,7 @@ static void *s_mem, *s_ta, *s_sg;
 static pico_System s_sys;
 static pico_Resource s_rta, s_rsg;
 static pico_Engine s_eng;
-static const pico_Char VOICE[] = "AmoledOS";
+static const pico_Char VOICE[] = "PocketOS";
 
 /* "<card>/tts", or "" with no card */
 static const char *tts_dir(void)
