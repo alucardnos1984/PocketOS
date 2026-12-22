@@ -1,3 +1,31 @@
+# PocketOS Changelog
+
+PocketOS is an independently developed fork of [AmoledOS](https://github.com/charliejgallo/ESP32S3_AmoledOS), originally created by Charlie Gallo. PocketOS is developed by Klimis Pepes.
+
+PocketOS release history is separate from AmoledOS. No stable PocketOS release has been published.
+
+## Unreleased — PocketOS
+
+### Repository documentation — 2026-12-21
+
+- Introduced the PocketOS product direction: a standalone ESP32-S3 handheld for gaming, entertainment, wireless diagnostics and everyday utilities.
+- Documented the target Waveshare ESP32-S3-Touch-AMOLED-1.91-M hardware and planned microSD application architecture.
+- Updated the README, MIT license attribution and security policy.
+- Separated PocketOS changelog entries from inherited AmoledOS history.
+
+### Development status (local migration branch, not yet integrated into main)
+
+- ESP-IDF 6.1.1 firmware migration builds successfully.
+- 113 of 115 modules build and pass static validation; two inherited defects remain to be corrected.
+- Stabilization, module compatibility enforcement, Store and OTA independence, hardware porting and physical-device testing remain pending.
+- No PocketOS firmware release or physical-device validation is claimed.
+
+---
+
+# Historical upstream changelog — AmoledOS
+
+The following original changelog is retained for attribution and technical reference. Its version numbers, release dates, hardware measurements and features refer to AmoledOS, not PocketOS releases or verified PocketOS functionality. The upstream unreleased section is also historical and is not a PocketOS roadmap.
+
 # Changelog
 
 Newest first. Versions are git tags; what is above the latest tag is on
