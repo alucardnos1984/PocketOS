@@ -37,6 +37,12 @@ endif()
 
 project(amoledos)
 
+# Fixes to ESP-IDF that the release this builds with does not have, built
+# from a patched copy in the build directory. The ESP-IDF installation is not
+# touched; the script refuses any other ESP-IDF version or a modified file
+# (tools/idf-patches/idf_patches.cmake, docs/BUILDING.md).
+include(${CMAKE_CURRENT_LIST_DIR}/tools/idf-patches/idf_patches.cmake)
+
 # RAM audit: building the IDF components that own IRAM code with -Os was
 # measured at -4.5 K of IRAM in all (docs/RAM-AUDIT.md, section 7); not
 # worth a bisection of its own, so it is not applied.

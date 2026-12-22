@@ -1,31 +1,22 @@
 #!/bin/zsh
 #
-# Patches the local ESP-IDF with the fixes this project needs and upstream
-# has not shipped. Idempotent: says so if a patch is already in.
+# Superseded (Phase 3.5). The ESP-IDF fixes this project needs are no longer
+# applied to the ESP-IDF installation: the build compiles a patched copy in
+# its own build directory (tools/idf-patches/idf_patches.cmake, run by the
+# top-level CMakeLists.txt), and refuses an ESP-IDF tree whose files are not
+# the pristine release's. See docs/BUILDING.md, "ESP-IDF patches".
 #
-#   ./tools/idf-patches/apply.sh            uses $IDF_PATH or ~/esp/esp-idf
-#   ./tools/idf-patches/apply.sh --check    only reports
+# What is left here only reports. It never modifies anything:
 #
-# 0001  spi_bus_lock.c: `acquiring_dev` read once in bg_exit_core()
-#       (espressif/esp-idf#18527, open since 2026-04-28). Without it the SPI
-#       ISR of the panel dereferences NULL now and then when another core
-#       clears the field between two reads: LoadProhibited at 0x0 in
-#       resume_dev_in_isr(), seen on the watch with the radio up and the panel
-#       flushing at 30 fps (docs/internal/HANDOFF-SPI-WIFI-NUCLEOS.md).
+#   ./tools/idf-patches/apply.sh       uses $IDF_PATH or ~/esp/esp-idf
+#
+# If an earlier version of this script patched your tree, restore the file
+# with 'git checkout -- components/esp_hw_support/spi_bus_lock.c' inside the
+# ESP-IDF tree; the build then applies the fix to its copy instead.
 #
 set -e
 IDF=${IDF_PATH:-$HOME/esp/esp-idf}
 HERE=${0:a:h}
-CHECK=0; [ "$1" = "--check" ] && CHECK=1
-for p in $HERE/*.patch; do
-    name=$(basename $p)
-    # forward first: `patch -R --dry-run` on an unpatched file says "reversed
-    # patch detected, assume -R" and exits 0, which read as "already in"
-    if (cd $IDF && patch -p1 -N --dry-run -s -f < $p > /dev/null 2>&1); then
-        if [ $CHECK = 1 ]; then echo "  MISSING $name"; else (cd $IDF && patch -p1 -N -s -f < $p) && echo "  applied $name"; fi
-    elif (cd $IDF && patch -p1 -R -N --dry-run -s -f < $p > /dev/null 2>&1); then
-        echo "  in     $name"
-    else
-        echo "  ?? $name does not apply cleanly to $IDF (different IDF version?)"
-    fi
-done
+echo "tools/idf-patches/apply.sh no longer patches ESP-IDF; the build does it on a copy."
+python3 $HERE/spi_bus_lock.py --idf-path $IDF --idf-version 6.1.1 --output /dev/null --check \
+    && echo "  $IDF: spi_bus_lock.c is pristine v6.1.1, the build will patch its copy"
