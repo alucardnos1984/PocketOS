@@ -97,13 +97,26 @@ when their symbols would resolve.
 | `tools/coredump.sh` | downloads a release's ELF, to read a crash dump, from `${POCKETOS_REPO:-alucardnos1984/PocketOS}` |
 | `tools/update_harness.c` | reads `AOS_RELEASES_URL`; skips its GitHub redirect case while no release exists |
 
-Still upstream-branded, and not part of any install path:
+The project page and its tools:
 
-- `site/index.html`, `tools/gen_site.py` and `.github/workflows/pages.yml`:
-  the AmoledOS project page. The workflow reads only the repository it runs
-  in (`$GITHUB_REPOSITORY`), but the page's text and links are upstream's.
-  Rewrite the page before Pages is turned on for PocketOS.
-- `tools/map_pack.py`: its HTTP User-Agent names the upstream project.
+- `site/index.html` is a PocketOS development page. It says no release
+  exists, installs nothing, links to no firmware, and credits AmoledOS and
+  Charlie Gallo as the origin. The inherited AmoledOS page (with its browser
+  installer, upstream user reports and the upstream owner's Search Console
+  verification file) is in the git history only.
+- `.github/workflows/pages.yml` runs only by hand (`workflow_dispatch`), and
+  its job is skipped unless the repository variable `POCKETOS_PAGES_ENABLE`
+  is `true`. It reads releases of the repository it runs in only, by their
+  PocketOS names (`pocketos-store.json`, `pocketos-firmware-files.zip`).
+- `tools/gen_site.py` refuses a catalogue without a PocketOS build
+  compatibility identifier, and a firmware whose app image does not carry
+  that identifier, so an AmoledOS release cannot be published as PocketOS.
+- `tools/site_og.py` and `tools/map_pack.py` (its HTTP User-Agent) name
+  PocketOS.
+
+Still named `amoledos` inside the firmware: the CMake project and image
+(`amoledos.bin`), the default mDNS name and the USB product string. Renaming
+them is a separate change (it touches users' tools and saved settings).
 
 ## Turning it on later (the future architecture)
 

@@ -84,7 +84,7 @@ inspection result; none shows that the firmware boots or that a module runs.
 | Audio hardware unconfirmed | target board | the published specification lists no speaker or microphone |
 | ESP-IDF upgrade | `tools/idf-patches` | the SPI patch refuses any version but 6.1.1, on purpose; drop it once the fix is released |
 | GCC 15 code-generation changes reach modules | `project_so()` flags | `{0}` unions, `malloc` DCE; ESP-IDF restores the old behaviour for the firmware only |
-| Upstream branding outside the firmware | `site/`, Pages workflow, `map_pack.py` User-Agent | installs nothing; listed in DISTRIBUTION.md |
+| Upstream names inside the firmware | CMake project and image `amoledos`, mDNS name, USB product string | the website, Pages workflow and tools are PocketOS-branded; renaming the firmware's own names is a separate change |
 | Remaining firmware warnings | `aos_hal_esp32.c` (deprecated `esp_sleep_get_wakeup_cause`), `aos_app_settings.c` (two unused functions) | harmless at build time |
 | Untested tooling | `tools/build_apps.sh`, `tools/update_harness.c` | no macOS/Linux host and no host C compiler here |
 

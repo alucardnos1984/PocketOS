@@ -3,58 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AmoledOS – a smartwatch firmware for the Waveshare ESP32-S3-Touch-AMOLED-1.8</title>
-<meta name="description" content="AmoledOS is an open-source smartwatch firmware for the Waveshare ESP32-S3-Touch-AMOLED-1.8: @@FACE_COUNT@@ watchfaces moved by the accelerometer, @@FW_APPS@@ built-in apps and @@APP_COUNT@@ more from a Store, games, iPhone notifications over BLE, two watches over ESP-NOW, a web portal and updates over Wi-Fi. Install it from Chrome over USB.">
-<meta name="keywords" content="AmoledOS, ESP32-S3 smartwatch, ESP32-S3 watch firmware, Waveshare ESP32-S3-Touch-AMOLED-1.8, ESP32 watchface, AMOLED watch, ESP-IDF, LVGL, ESP-NOW, ANCS, open-source smartwatch, web installer">
+<title>PocketOS – a handheld operating system for the ESP32-S3 (in development)</title>
+<meta name="description" content="PocketOS is an independently developed, open-source handheld operating system for the Waveshare ESP32-S3-Touch-AMOLED-1.91-M, forked from AmoledOS. It is in development: there is no PocketOS release and no firmware to install yet.">
 <link rel="canonical" href="@@BASE@@">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="AmoledOS">
-<meta property="og:title" content="AmoledOS – a smartwatch firmware for the ESP32-S3 AMOLED watch">
-<meta property="og:description" content="Open-source firmware for the Waveshare ESP32-S3-Touch-AMOLED-1.8: @@FACE_COUNT@@ watchfaces, @@APP_COUNT@@ apps and games in a Store, installed from the browser over USB.">
+<meta property="og:site_name" content="PocketOS">
+<meta property="og:title" content="PocketOS – a handheld operating system for the ESP32-S3 (in development)">
+<meta property="og:description" content="An independently developed fork of AmoledOS for the Waveshare ESP32-S3-Touch-AMOLED-1.91-M. No release yet.">
 <meta property="og:url" content="@@BASE@@">
-<meta property="og:image" content="@@BASE@@og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AmoledOS: three watchfaces of the ESP32-S3 AMOLED watch">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="AmoledOS – a smartwatch firmware for the ESP32-S3 AMOLED watch">
-<meta name="twitter:description" content="Open-source firmware for the Waveshare ESP32-S3-Touch-AMOLED-1.8, with watchfaces, an app Store and a browser installer.">
-<meta name="twitter:image" content="@@BASE@@og.png">
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "AmoledOS",
-  "description": "A smartwatch firmware for the Waveshare ESP32-S3-Touch-AMOLED-1.8: watchfaces, apps from a Store, games, iPhone notifications and two watches over ESP-NOW.",
-  "applicationCategory": "OperatingSystem",
-  "operatingSystem": "ESP32-S3",
-  "softwareVersion": "@@VERSION@@",
-  "license": "https://opensource.org/licenses/MIT",
-  "url": "@@BASE@@",
-  "downloadUrl": "https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/latest",
-  "codeRepository": "https://github.com/charliejgallo/ESP32S3_AmoledOS",
-  "image": "@@BASE@@og.png",
-  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "author": {"@type": "Person", "name": "Charlie Gallo", "url": "https://github.com/charliejgallo"}
-}
-</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<!--
+  The PocketOS project page. It replaces the AmoledOS page this repository
+  inherited (kept in the git history). It installs nothing and links to no
+  firmware: there is no PocketOS release yet (docs/DISTRIBUTION.md). The
+  GitHub Pages workflow that publishes it runs only by hand and only when the
+  repository variable POCKETOS_PAGES_ENABLE is "true".
+-->
+
 <header class="top">
-  <a class="brand" href="#">AmoledOS</a>
+  <a class="brand" href="#">PocketOS</a>
   <nav>
-    <a href="#faces">Faces</a>
-    <a href="#apps">Apps</a>
-    <a href="#install">Install</a>
-    <a class="wide" href="#make">Make</a>
-    <a class="wide" href="#docs">Docs</a>
-    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS">GitHub</a>
+    <a href="#status">Status</a>
+    <a href="#hardware">Hardware</a>
+    <a href="#origin">Origin</a>
+    <a href="https://github.com/alucardnos1984/PocketOS">GitHub</a>
   </nav>
 </header>
 
@@ -62,349 +39,57 @@
 
 <section class="hero">
   <div class="hero-text">
-    <h1>AmoledOS</h1>
-    <p class="lead">A smartwatch firmware for the
-      <a href="https://www.waveshare.com/esp32-s3-touch-amoled-1.8.htm">Waveshare <span class="nw">ESP32-S3-Touch-AMOLED-1.8</span></a>,
-      a 368×448 AMOLED you can hold in your hand.</p>
-    <p>@@FACE_COUNT@@ watchfaces, most of them moved by the accelerometer. @@FW_APPS@@ apps in the firmware
-      and @@APP_COUNT@@ more from a Store, @@GAME_COUNT@@ of them games. iPhone notifications over Bluetooth,
-      two watches talking over ESP-NOW, a web portal, and a firmware that updates itself over Wi-Fi.
-      Open source, MIT licence.</p>
+    <h1>PocketOS</h1>
+    <p class="lead">A native C/C++ operating system for a pocket-sized ESP32-S3 handheld: games and
+      retro emulation, Wi-Fi and Bluetooth discovery, a clock, a calendar, timers and everyday
+      utilities, on a 240×536 AMOLED touchscreen.</p>
+    <p><strong>In development.</strong> There is no PocketOS release, and no PocketOS firmware to
+      install yet. Nothing on this page installs anything on a device.</p>
     <div class="cta">
-      <a class="btn primary" href="#install">Install from the browser</a>
-      <a class="btn" href="https://github.com/charliejgallo/ESP32S3_AmoledOS">Source on GitHub</a>
-      <a class="btn" href="https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/latest">Release @@VERSION@@</a>
+      <a class="btn primary" href="https://github.com/alucardnos1984/PocketOS">Source on GitHub</a>
+      <a class="btn" href="https://github.com/alucardnos1984/PocketOS/blob/main/README.md">Read the README</a>
     </div>
   </div>
-  <div class="hero-shots">
-    <span class="watch back"><img src="img/face-cielo.png" width="368" height="448" alt="The Cielo de hoy watchface: the real sky over your city, its stars, constellations and planets"></span>
-    <span class="watch front"><img src="img/board-watchface.png" width="368" height="448" alt="The flip watchface, captured from the watch's own panel"></span>
-    <span class="watch back right"><img src="img/app-espectros.png" width="368" height="448" alt="Specters: neon ghosts floating round you, found by turning with the watch"></span>
-  </div>
 </section>
 
-<!-- @@NEW@@ -->
-
-<section id="faces" class="faces-sec">
-  <h2>Watchfaces</h2>
-  <p class="intro">On an AMOLED a black pixel is switched off, so a nearly black face costs almost nothing to
-    leave lit. @@STORE_FACES@@ faces come from the Store: water that stays level when you tilt the watch, a pet
-    you can stroke, the real sky over your city with its stars and planets, the world's day and night, a plant
-    that grows with your steps, an eighties LCD watch, a Christmas tree under snow that slides as you tilt
-    it. They are
-    installed into the flash, so the face you chose is there with or without a card. A long press on any face
-    opens the picker. <strong>Tap a face</strong> to read about it.</p>
-<!-- @@FACES@@ -->
-  <p class="more">More pictures, and how they are drawn:
-    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS#what-it-does">the README</a> ·
-    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/FACES.md">docs/FACES.md</a> ·
-    making one of your own: <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/FACE-GUIDE.md">docs/FACE-GUIDE.md</a></p>
-</section>
-
-<section id="apps" class="apps-sec">
-  <h2>The apps in the Store</h2>
-  <p class="intro">The catalogue of release @@VERSION@@: @@APP_COUNT@@ apps, each a module loaded from the microSD
-    card, installed from the Store in the watch's web portal with a tap. The watch downloads every file from the
-    release and checks it before it takes its place. <strong>Tap an app</strong> for its pictures.</p>
-<!-- @@APPS@@ -->
-</section>
-
-<section id="builtin" class="builtin">
-  <h2>Built into the firmware</h2>
-  <p class="intro">@@FW_APPS@@ apps ship inside the binary: the ones the watch cannot be without. They work with no
-    card in it.</p>
-<!-- @@BUILTIN@@ -->
-</section>
-
-<dialog id="card" aria-labelledby="c-name">
-  <div class="c-head">
-    <canvas class="ico big" width="64" height="64" aria-hidden="true"></canvas>
-    <div>
-      <h3 id="c-name"></h3>
-      <p class="c-meta"></p>
-    </div>
-    <button type="button" class="c-close" aria-label="Close">×</button>
-  </div>
-  <p class="c-about"></p>
-  <div class="c-shots"></div>
-  <div class="c-extras"></div>
-  <p class="c-links small"></p>
-</dialog>
-
-<section class="features">
-  <h2>What it does</h2>
-  <div class="grid">
-    <article><h3>A Store of its own</h3>
-      <p>The portal's Store lists the apps and faces of the latest release with their pictures, and installs,
-      updates or removes them. The firmware updates itself from Settings → Update, on trial, and goes back by
-      itself if the new one does not start.</p></article>
-    <article><h3>Two watches</h3>
-      <p>Two of them pair with a bump and talk over ESP-NOW, with no router. Pong with the ball leaving one
-      screen for the other, Truco, hockey, snakes, a walkie-talkie, and a robot RPG with a phone booth to
-      fight the other watch.</p></article>
-    <article><h3>Games</h3>
-      <p>Specters, neon ghosts you hunt by turning round with the watch in your hand; Creatures, a
-      sanctuary of mythical creatures modelled in Blender that grow while the watch sleeps; Golf, Doom,
-      Monster Hop, Generala, a pinball, Sudoku, a crossword. @@GAME_COUNT@@ in all.</p></article>
-    <article><h3>Your iPhone</h3>
-      <p>Its notifications over Bluetooth LE (ANCS), with history and actions, and its music (AMS): title,
-      artist and the transport keys on the wrist.</p></article>
-    <article><h3>The USB port</h3>
-      <p>The console, or a keyboard with media keys, a mouse moved by the gyroscope, a gamepad, a MIDI port
-      and a network card for the computer, or the card as a USB drive.</p></article>
-    <article><h3>A web portal</h3>
-      <p>At <code>amoledos.local</code>: files, settings and backups, the menu's order and folders, the
-      Store, and a page for every app that wants one.</p></article>
-    <article><h3>Home and network</h3>
-      <p>Weather, a street map with offline zones, IP cameras, internet radio, Home Assistant's lights on a
-      watchface, sensors, a network scanner and a BLE scanner.</p></article>
-    <article><h3>Make your own</h3>
-      <p>Apps and faces are shared objects on the card, built with ESP-IDF, and a desktop simulator runs
-      the same code. Two templates to start from: <a href="#make">make your own</a>.</p></article>
-  </div>
-</section>
-
-<section class="gallery" aria-label="The watch">
-  <h2>The watch in hand</h2>
-  <div class="strip photos">
-    <figure><img loading="lazy" src="img/photo-case.jpg" width="420" height="560" alt="The analog watchface, in a TPU case"><figcaption>In its printed TPU case</figcaption></figure>
-    <figure><img loading="lazy" src="img/photo-link-paired.jpg" width="960" height="720" alt="Two watches paired, one in Spanish and one in English"><figcaption>Two watches, paired by a bump</figcaption></figure>
-    <figure><img loading="lazy" src="img/photo-pong.jpg" width="750" height="1000" alt="Pong across two watches"><figcaption>Pong across two watches</figcaption></figure>
-    <figure><img loading="lazy" src="img/photo-claudito.jpg" width="420" height="560" alt="Claudito running on the watch"><figcaption>Claudito</figcaption></figure>
-    <figure><img loading="lazy" src="img/photo-monsterhop-race.jpg" width="750" height="1000" alt="Two watches in a Monster Hop race"><figcaption>A Monster Hop race on two watches</figcaption></figure>
-    <figure><img loading="lazy" src="img/photo-truco-truco.jpg" width="750" height="1000" alt="Truco, the Argentine card game, between two watches"><figcaption>Truco between two watches</figcaption></figure>
-    <figure><img loading="lazy" src="img/photo-arkanos.jpg" width="420" height="560" alt="Arkanos running on the watch"><figcaption>Arkanos</figcaption></figure>
-  </div>
-  <div class="strip screens">
-    <figure><img loading="lazy" src="img/launcher-list.png" width="328" height="400" alt="The launcher as a list"><figcaption>The launcher, as a list</figcaption></figure>
-    <figure><img loading="lazy" src="img/launcher-grid.png" width="328" height="400" alt="The launcher as a grid"><figcaption>As a grid</figcaption></figure>
-    <figure><img loading="lazy" src="img/launcher-honeycomb.png" width="328" height="400" alt="The launcher as a honeycomb"><figcaption>As a honeycomb</figcaption></figure>
-    <figure><img loading="lazy" src="img/control-centre.png" width="328" height="400" alt="The control centre"><figcaption>Control centre</figcaption></figure>
-    <figure><img loading="lazy" src="img/notification.png" width="328" height="400" alt="An iPhone notification on the watch"><figcaption>A notification</figcaption></figure>
-    <figure><img loading="lazy" src="img/face-picker.png" width="328" height="400" alt="The watchface picker"><figcaption>The face picker</figcaption></figure>
-  </div>
-  <figure class="wide-shot"><img loading="lazy" src="img/portal-tienda-ficha.png" alt="The Store in the watch's web portal: Golf's page with its pictures and its files"><figcaption>The Store, in the watch's web portal</figcaption></figure>
-  <p class="note">The screens come from the desktop simulator, which draws the same pixels as the watch; the
-    photos are of the watch itself.</p>
-</section>
-
-<section id="install" class="install">
-  <h2>Install it from the browser</h2>
-  <p>This flashes AmoledOS @@VERSION@@ over USB, straight from this page, with
-    <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>. It takes a minute or two and is the
-    only time the watch needs a cable: later versions arrive by themselves, from Settings → Update.</p>
-
-  <aside class="notice" aria-label="Both revisions of the board">
-    <p><strong>Both revisions of the board.</strong> AmoledOS was built and measured on the v2 of the board
-      (CO5300 panel, CST820 touch), and the same firmware detects a v1 (SH8601 panel, FT3168 touch) by itself.
-      The first v1 has run it: <a href="https://github.com/Lcutus1122">Lcutus1122</a> flashed v0.22.0 on one and
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/issues/6">reported back</a> that the screen, the
-      touch and its calibration, and the language switch all work. Thank you! Two-finger gestures are still
-      untested on a v1. If you have one and something does not work, please
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/issues">open an issue</a> with what you see (the
-      portal's <code>/api/log</code> helps a lot), and we will fix it together.
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/HARDWARE.md#one-binary-both-revisions">How
-      it tells them apart</a>.</p>
-  </aside>
-
-  <ol class="steps">
-    <li><strong>A computer with Chrome or Edge</strong> (Web Serial; Firefox and Safari do not have it).</li>
-    <li><strong>A USB-C cable that carries data</strong>, not just charge, into the watch's USB-C port. It is
-      the ESP32-S3's own USB: no driver to install.</li>
-    <li>If the port does not show up, or the installer cannot talk to the watch, put it in download mode:
-      <strong>hold BOOT while you plug the cable in</strong>, then try again.</li>
-  </ol>
-
-  <div class="installer" id="installer">
-    <esp-web-install-button manifest="firmware/manifest.json">
-      <button slot="activate" class="btn primary" type="button">Install AmoledOS @@VERSION@@</button>
-      <span slot="unsupported" class="warn">This browser cannot talk to a serial port. Use Chrome or Edge on a computer.</span>
-      <span slot="not-allowed" class="warn">The page must be served over HTTPS to use the serial port.</span>
-    </esp-web-install-button>
-    <p class="small">Before it writes, the installer offers to <strong>erase the device</strong>. On a new
-      board, tick it. On a watch that already runs AmoledOS, leave it unticked: only the bootloader, the
-      partition table and the firmware are written, and its settings, its watchfaces and the card stay as
-      they are.</p>
-  </div>
-
-  <h3>After the install</h3>
-  <ol class="steps">
-    <li>Put in a <strong>microSD card formatted as FAT32</strong>. An empty one is fine.</li>
-    <li>The watch starts in Spanish: <strong>Ajustes → Idioma</strong> switches it to English or German.
-      Then calibrate the touch, in Settings → Touch.</li>
-    <li><strong>Wi-Fi</strong>: the watch has no keyboard, so a phone types your network's password.
-      <a href="#wifi">Step by step, below</a>.</li>
-    <li>Open the portal at <code>amoledos.local</code> (or the address shown in Settings → Wi-Fi) and get the
-      apps and faces you want from the <strong>Store</strong>.</li>
-  </ol>
-
-  <h3 id="wifi" class="wifi-title">Connecting to Wi-Fi</h3>
-  <p class="wifi-lead">The watch has no keyboard, so your network and its password are typed on a phone (or a
-    computer), in a page the watch serves from a small network of its own. Five steps, a couple of minutes.</p>
-  <ol class="wifi-steps">
-    <li>
-      <figure class="watch"><img loading="lazy" src="img/wifi-setup-settings.png" width="368" height="448"
-        alt="Settings, Wi-Fi: the Set up network button, and the network and address once connected"></figure>
-      <div><h4>On the watch: Set up network</h4>
-        <p>Settings → Wi-Fi → <strong>Set up network</strong>. The watch raises its own network,
-          <code>AmoledOS-</code> and four characters. Once it is connected, this same page shows your network
-          and the watch's address.</p></div>
-    </li>
-    <li>
-      <figure class="watch"><img loading="lazy" src="img/wifi-setup-ap.png" width="368" height="448"
-        alt="The setup network's screen: its name, its password, a QR code and the address of the form"></figure>
-      <div><h4>On the phone: join the watch's network</h4>
-        <p>Scan the QR with the camera, or join <code>AmoledOS-…</code> by hand with the password on the
-          watch's screen. The phone will say the network has <strong>no internet</strong>: that is right, stay
-          on it (on Android, <em>Keep connection</em> or <em>Use without internet</em>). If the next step does not
-          load, turn mobile data off for a minute.</p></div>
-    </li>
-    <li class="no-pic">
-      <div><h4>Open <code>http://192.168.4.1/wifi</code></h4>
-        <p>In the phone's browser: the address under the QR. No page opens by itself, as it does at a hotel:
-          type it, and with <code>http://</code>, not <code>https://</code>. (Before v0.23.1 the watch showed only
-          <code>http://192.168.4.1/</code>; Wi-Fi is then in the portal's side menu.)</p></div>
-    </li>
-    <li>
-      <figure class="phone"><img loading="lazy" src="img/wifi-setup-form.png" width="750" height="1100"
-        alt="The form on a phone: the networks found, one chosen, its password typed, and Save and connect"></figure>
-      <div><h4>Pick your network, type its password</h4>
-        <p><strong>Scan for networks</strong>, tap yours, type its password and <strong>Save and connect</strong>.
-          The page says the network was saved, and a moment later the watch's own network goes down: that is
-          expected, it is joining yours.</p></div>
-    </li>
-    <li class="no-pic">
-      <div><h4>Back to your usual Wi-Fi</h4>
-        <p>Put the phone back on your network. On the watch, Settings → Wi-Fi now says connected and shows its
-          address; the portal is there, or at <code>http://amoledos.local</code> (or the name you gave the
-          watch). The clock sets itself from the internet.</p></div>
-    </li>
-  </ol>
-  <p class="wifi-share"><strong>Guests on your Wi-Fi.</strong> Once the watch is connected, Settings → Wi-Fi →
-    <strong>Share this network</strong> shows its name and a QR code: a phone's camera joins the same network
-    with it, no password to dictate. The firmware draws that code itself, so the password never reaches an app.</p>
-  <p class="small wifi-note">The first network the watch joins is <strong>trusted</strong>: its portal opens there
-    without asking. On any other, the portal first asks the watch, which beeps and shows a four-digit code to
-    allow your browser (<a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/SECURITY.md">docs/SECURITY.md</a>).
-    Settings → Wi-Fi, under <em>Web portal</em>, chooses which networks are trusted.</p>
-
-  <details class="wifi-help">
-    <summary>If it does not connect</summary>
-    <ul>
-      <li><strong>Only 2.4 GHz.</strong> The watch does not see 5 GHz networks. A router that gives both bands one
-        name is fine; a 5 GHz-only network is not in the list.</li>
-      <li><strong>Hidden networks are not listed</strong>: make yours visible while you set the watch up.</li>
-      <li><strong>The watch says <em>connection failed</em></strong>: almost always the password. Set up network
-        again and retype it; capitals count.</li>
-      <li><strong><code>amoledos.local</code> does not open</strong> (some Android phones and Windows PCs do not
-        resolve <code>.local</code> names): use the address shown in Settings → Wi-Fi.</li>
-      <li><strong>A guest network, or a router with "client isolation"</strong>, does not let your phone reach the
-        watch: use your main network.</li>
-      <li><strong>The portal is slow or does not answer</strong>: wake the watch. With the screen off its Wi-Fi
-        sleeps deeply to save battery, so the first page can take a second or two; and away from its network it
-        stops looking until the screen comes on again.</li>
-      <li><strong>No Wi-Fi at all?</strong> Settings → USB → <strong>Keyboard + network</strong> serves the same
-        portal over the cable, at <code>http://192.168.7.1</code>.</li>
-    </ul>
-    <p class="small">The same guide, in the README:
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS#connecting-to-wi-fi">Connecting to Wi-Fi</a>.</p>
-  </details>
-
-  <details>
-    <summary>Flashing with esptool instead</summary>
-    <p>Download <code>amoledos-full.bin</code> from the
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/latest">latest release</a>. It is the
-      whole flash in one file, so it also erases the settings:</p>
-    <pre><code>esptool --chip esp32s3 -p &lt;port&gt; -b 460800 write_flash 0x0 amoledos-full.bin</code></pre>
-    <p>To keep the settings of a watch in use, take <code>amoledos-firmware-files.zip</code> instead; its
-      offsets are in <code>flash_args</code>. The whole guide, with the card and the first boot, is in
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS#first-install">the README</a>.</p>
-  </details>
-</section>
-
-<section id="make" class="make">
-  <h2>Make your own</h2>
-  <p class="intro">An app or a watchface is a shared object, a <code>.so</code>, that the watch loads from the card
-    at boot: adding one never means rebuilding or reflashing the firmware. It links against nothing; LVGL, the
-    system's API and libc are filled in by the watch when it loads it. A desktop simulator compiles the very same
-    source, so <strong>it is designed on a laptop, with the mouse as the finger</strong>, and only measured on
-    the watch. Two templates, one for each kind, are the smallest thing that uses all of its contract and runs as
-    it is.</p>
-<!-- @@MAKE@@ -->
-
-  <h3 class="sub">From the template to the watch</h3>
-  <p class="small">With ESP-IDF 5.5 and the firmware built once
-    (<a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/BUILDING.md">docs/BUILDING.md</a>).</p>
-  <ol class="howto">
-    <li><h4>Copy the template</h4>
-      <p>Rename the folder, the file, the two <code>CMakeLists.txt</code> and the id: the guides list what.</p>
-      <pre><code>cp -r apps/hello_app apps/my_app
-cp -r faces/face_hello faces/face_mine</code></pre></li>
-    <li><h4>Try it in the simulator</h4>
-      <p>It compiles every app and face of the tree into itself. <code>ESC</code> is back, space is the
-        watch's button, the mouse tilts it.</p>
-      <pre><code>cd sim &amp;&amp; cmake -B build &amp;&amp; cmake --build build -j8
-AOS_SIM_VIEW=demo.my_app ./build/amoledos_sim
-AOS_SIM_FACE=face.mine ./build/amoledos_sim</code></pre></li>
-    <li><h4>Build the <code>.so</code></h4>
-      <p>Always with the script: it rebuilds from clean, and checks the ABI and every symbol against
-        what the firmware lends.</p>
-      <pre><code>./tools/build_apps.sh my_app
-./tools/build_apps.sh face_mine</code></pre></li>
-    <li><h4>Put it on the watch</h4>
-      <p>Over Wi-Fi, with a restart: modules are loaded at boot. Or copy the <code>.so</code> to the card's
-        <code>/apps</code> (a face to <code>/faces</code>), with a card reader, the watch as a USB drive or the
-        portal's Files page, and restart.</p>
-      <pre><code>./tools/install_apps.sh amoledos.local my_app</code></pre></li>
-  </ol>
-
-  <p class="lua"><strong>No compiler at all?</strong> A Lua script on the card is an app too: written in the portal's
-    <code>/lua</code> page and running as soon as it is saved
-    (<a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/LUA.md">docs/LUA.md</a>).</p>
-
-  <div class="guides">
-    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/APP-GUIDE.md"><b>APP-GUIDE.md</b>
-      <span>Writing an app end to end: drawing and what it costs, data from the internet, a page in the
-        portal, testing, and every trap.</span></a>
-    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/APP-API.md"><b>APP-API.md</b>
-      <span>The contract: the callbacks, the flags, the icon, translation.</span></a>
-    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/FACE-GUIDE.md"><b>FACE-GUIDE.md</b>
-      <span>A watchface, from copying the template to giving the <code>.so</code> to someone.</span></a>
-    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/BUILDING.md"><b>BUILDING.md</b>
-      <span>The firmware, the simulator, the modules, and every tool.</span></a>
-  </div>
-</section>
-
-<section id="docs" class="docs">
-  <h2>Documentation</h2>
-  <ul class="links">
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS#readme">README</a> — the whole tour, with pictures</li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS#first-install">Installing</a>, and
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/UPDATE.md">updates from the watch</a></li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/STORE.md">The Store</a> and what the watch checks</li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/BUILDING.md">Building from source</a> with ESP-IDF, and the desktop simulator</li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/APP-GUIDE.md">Writing apps</a> and
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/FACE-GUIDE.md">watchfaces</a> of your own</li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/HARDWARE.md">The board</a>, its pinout and its quirks</li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/docs/LINK.md">Two watches</a> over ESP-NOW</li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/blob/main/CHANGELOG.md">Changelog</a> and
-      <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/releases">releases</a></li>
-    <li><a href="https://github.com/charliejgallo/ESP32S3_AmoledOS/issues">Issues</a> — questions and bug reports</li>
+<section id="status">
+  <h2>Status</h2>
+  <ul>
+    <li>The firmware has been moved to ESP-IDF 6.1.1, and its loadable modules (apps, games and
+      watchfaces) build against it, each marked with the build it belongs to.</li>
+    <li>The port to the target hardware has not started. Nothing has been validated on a device.</li>
+    <li>Firmware updates, the app Store and firmware installation from the web portal are turned
+      off until official PocketOS releases, and a way to authenticate them, exist.</li>
   </ul>
+</section>
+
+<section id="hardware">
+  <h2>Target hardware</h2>
+  <ul>
+    <li>Waveshare ESP32-S3-Touch-AMOLED-1.91-M: ESP32-S3, 16 MB flash, 8 MB PSRAM</li>
+    <li>240×536 portrait AMOLED touchscreen</li>
+    <li>3.7 V 1000 mAh LiPo battery, microSD card of 8 GB or more</li>
+    <li>A custom 3D-printed enclosure</li>
+  </ul>
+  <p class="note">The core system lives in the internal flash and works without a card; optional
+    apps, games and their assets live on the microSD card.</p>
+</section>
+
+<section id="origin">
+  <h2>Origin</h2>
+  <p>PocketOS is developed by Klimis Pepes as an independently developed fork of
+    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS">AmoledOS</a>, a smartwatch
+    firmware originally created by Charlie Gallo for the Waveshare ESP32-S3-Touch-AMOLED-1.8.
+    AmoledOS and its releases are a separate project: PocketOS does not install them, and they are
+    not PocketOS releases. Both are released under the MIT licence; the original copyright notice
+    is kept in the repository's LICENSE.</p>
 </section>
 
 </main>
 
 <footer>
-  <p>AmoledOS is open source under the MIT licence, by
-    <a href="https://github.com/charliejgallo">Charlie Gallo</a>. Its sibling for the ESP32-P4 is
-    <a href="https://charliejgallo.github.io/P4OS/">P4OS</a>.</p>
-  <p class="small">Not affiliated with Apple, Espressif or Waveshare; the names belong to their owners.
-    Six of the built-in apps' icons are Font Awesome Free symbols (CC BY 4.0), as LVGL draws them on the watch.</p>
+  <p class="small">PocketOS · MIT licence · <a href="https://github.com/alucardnos1984/PocketOS/blob/main/SECURITY.md">Security</a></p>
 </footer>
 
-<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
-<script src="aic.js" defer></script>
-<script src="site.js" defer></script>
 </body>
 </html>

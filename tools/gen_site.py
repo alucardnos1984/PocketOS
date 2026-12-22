@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Builds the project page (site/) for GitHub Pages, against a release.
 
-    python3 tools/gen_site.py --release v0.20.0 --store amoledos-store.json \\
-        --fw <amoledos-firmware-files.zip, unzipped> --out _site
+    python3 tools/gen_site.py --release v0.20.0 --store pocketos-store.json \\
+        --fw <pocketos-firmware-files.zip, unzipped> --out _site
 
-- `--store` is the release's catalogue (amoledos-store.json, docs/STORE.md).
+- `--store` is the release's catalogue (pocketos-store.json, docs/STORE.md).
   The page shows its watchfaces with their pictures and its apps by
   category, in English, and counts them. The lists are written into the HTML
   itself, so that a search engine reads them; a tap on one opens its card,
@@ -21,14 +21,20 @@
 - The pictures (the Store's, and those the page names as `img/<name>`) are
   copied from docs/img; a Store picture missing there is downloaded from the
   address the catalogue gives. JPEGs are made smaller for the web (Pillow).
-- `--fw` is amoledos-firmware-files.zip unpacked. Its parts are copied to
+- `--fw` is pocketos-firmware-files.zip unpacked. Its parts are copied to
   firmware/ at the offsets its `flash_args` gives, and an ESP Web Tools
   manifest is written. The binaries have to be on the page's own site:
   GitHub's release downloads send no CORS headers, so a page cannot fetch
   them from there. The zip keeps its files flat although `flash_args` names
   `bootloader/bootloader.bin`: they are looked up by name.
 
-.github/workflows/pages.yml runs it when a release is published. Locally, the
+PocketOS: the page in site/ is a project page that installs nothing until
+PocketOS releases exist. Whatever it is given, this refuses a catalogue or a
+firmware without a PocketOS build compatibility identifier, so an upstream
+AmoledOS release cannot be published here as PocketOS (docs/DISTRIBUTION.md).
+
+.github/workflows/pages.yml runs it by hand only, and only when the
+repository variable POCKETOS_PAGES_ENABLE is "true". Locally, the
 same with the release's files downloaded, and
 `python3 -m http.server --bind 127.0.0.1 -d _site` to look at it (the install
 button needs HTTPS or localhost).
@@ -55,8 +61,8 @@ APPS_C = os.path.join(ROOT, "components", "aos_apps")
 AIC_JS = os.path.join(ROOT, "components", "aos_web", "aic.js")
 TABLES = os.path.join(ROOT, "components", "aos_ui", "aos_icon_tables.c")
 APP_H = os.path.join(ROOT, "components", "aos_ui", "include", "aos_app.h")
-REPO = "https://github.com/charliejgallo/ESP32S3_AmoledOS"
-BASE = "https://charliejgallo.github.io/ESP32S3_AmoledOS/"
+REPO = "https://github.com/alucardnos1984/PocketOS"
+BASE = "https://alucardnos1984.github.io/PocketOS/"
 
 # The firmware's apps that draw an LVGL symbol rather than an AIC icon. LVGL's
 # symbols are Font Awesome 5 Free (icons under CC BY 4.0); the page needs
@@ -543,14 +549,33 @@ def firmware(fw_dir, out, version):
     return parts
 
 
+def require_pocketos(store, fw_dir):
+    """Refuses anything that is not a PocketOS build: the catalogue must carry
+    the firmware's build compatibility identifier (tools/gen_store.py), and
+    the firmware's app image must contain that same identifier. Upstream
+    AmoledOS releases have neither."""
+    compat = store.get("compat") if isinstance(store, dict) else None
+    if not (isinstance(compat, str) and compat.startswith("PCOMPAT1-")):
+        raise SystemExit("not a PocketOS catalogue: no build compatibility identifier (\"compat\")")
+    if not fw_dir:
+        return
+    skip = {"bootloader.bin", "partition-table.bin", "ota_data_initial.bin"}
+    images = [n for n in os.listdir(fw_dir) if n.endswith(".bin") and n not in skip]
+    for name in images:
+        with open(os.path.join(fw_dir, name), "rb") as f:
+            if compat.encode() in f.read():
+                return
+    raise SystemExit(f"not a PocketOS firmware for catalogue {compat}: no app image in {fw_dir} carries it")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", required=True, help="the release's tag, e.g. v0.20.0")
-    ap.add_argument("--store", required=True, help="the release's amoledos-store.json")
-    ap.add_argument("--fw", help="amoledos-firmware-files.zip, unpacked")
+    ap.add_argument("--store", required=True, help="the release's pocketos-store.json")
+    ap.add_argument("--fw", help="pocketos-firmware-files.zip, unpacked")
     ap.add_argument("--out", default="_site")
     ap.add_argument("--base", default=BASE, help="the page's address, ending in /")
-    ap.add_argument("--prev-store", help="the previous release's amoledos-store.json: what is new is shown first")
+    ap.add_argument("--prev-store", help="the previous release's pocketos-store.json: what is new is shown first")
     ap.add_argument("--title", default="", help="the release's title, after its tag: the line under \"New in\"")
     a = ap.parse_args()
 
@@ -559,6 +584,7 @@ def main():
     shutil.copytree(SRC, a.out)
 
     store, cats, apps, faces = read_store(a.store)
+    require_pocketos(store, a.fw)
     fw_icons = builtin_icons()
     fw_apps = builtin_apps()
     missing = [x["id"] for x in fw_apps if x["id"] not in BUILTIN_APPS]

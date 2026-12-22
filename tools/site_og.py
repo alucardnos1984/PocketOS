@@ -67,10 +67,10 @@ def draw(out=OUT, faces=None, apps=None):
     big = ImageFont.truetype(FONT, 104)
     mid = ImageFont.truetype(FONT, 40)
     small = ImageFont.truetype(FONT, 26)
-    d.text((66, 130), "AmoledOS", font=big, fill=(255, 255, 255))
-    d.text((70, 280), "A smartwatch firmware", font=mid, fill=(236, 236, 244))
+    d.text((66, 130), "PocketOS", font=big, fill=(255, 255, 255))
+    d.text((70, 280), "A handheld operating system", font=mid, fill=(236, 236, 244))
     d.text((70, 330), "for the ESP32-S3", font=mid, fill=(236, 236, 244))
-    d.text((70, 420), "Waveshare ESP32-S3-Touch-AMOLED-1.8", font=small, fill=(160, 166, 186))
+    d.text((70, 420), "Waveshare ESP32-S3-Touch-AMOLED-1.91-M", font=small, fill=(160, 166, 186))
     line = (f"{faces} watchfaces · {apps} apps and games · MIT" if faces and apps
             else "Watchfaces · apps and games · MIT")
     d.text((70, 460), line, font=small, fill=(160, 166, 186))
