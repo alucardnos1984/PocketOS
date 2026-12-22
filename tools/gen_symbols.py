@@ -176,6 +176,25 @@ EXCLUDE_PREFIXES = ("_", ".", "$", "__",
                     "aos_access_")
 EXCLUDE_EXACT = {"elf_find_sym", "elf_find_sym_default", "elf_set_symbol_resolver"}
 
+# The board layer's firmware-internal API (Phase 4.2b): the panel and touch
+# set-up, the card mount, the safe GPIO state, the battery ADC and the boot
+# guard. A module has no business re-initialising the panel or mounting the
+# card, so nothing declared in these headers is lent, whatever its prefix.
+# The public board API stays in aos_board.h and is lent as before.
+INTERNAL_HEADERS = [os.path.join(ROOT, "components", "aos_board", "include", "aos_board_hw.h")]
+
+
+def internal_names(headers=None):
+    """Every aos_board_* function or array declared in the internal headers."""
+    names = set()
+    for path in headers or INTERNAL_HEADERS:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+        text = re.sub(r"//[^\n]*", " ", text)
+        names |= set(re.findall(r"\b(aos_board_\w+)\s*[\(\[]", text))
+    return names
+
 
 def find_nm():
     for candidate in ("xtensa-esp32s3-elf-nm", "xtensa-esp-elf-nm"):
@@ -223,6 +242,9 @@ SKIP_OBJECTS = re.compile(
     r"|lv_font_simsun|lv_font_source_han_sans)")
 
 
+INTERNAL = internal_names()
+
+
 def collect(nm, archive):
     out = subprocess.run([nm, "-g", "--defined-only", archive],
                          capture_output=True, text=True)
@@ -248,7 +270,7 @@ def collect(nm, archive):
         if not match:
             continue
         name = match.group(2)
-        if name.startswith(EXCLUDE_PREFIXES) or name in EXCLUDE_EXACT:
+        if name.startswith(EXCLUDE_PREFIXES) or name in EXCLUDE_EXACT or name in INTERNAL:
             continue
         if SKIP_OBJECTS.search(name):
             continue

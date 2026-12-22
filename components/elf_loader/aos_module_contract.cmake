@@ -95,6 +95,7 @@ function(aos_compat_generate out_json)
                  "${AOS_MODULE_CONTRACT_ROOT}/components/aos_dynapp/aos_symbols.c"
                  "${AOS_MODULE_CONTRACT_ROOT}/components/aos_ui/include/aos_app.h"
                  "${AOS_MODULE_CONTRACT_ROOT}/components/aos_ui/include/aos_watchface.h"
+                 "${AOS_MODULE_CONTRACT_ROOT}/components/aos_hal/include/aos_hal.h"
                  "${lvgl_dir}/lv_version.h"
                  "${sdkconfig}")
     message(STATUS "PocketOS build compatibility identifier: ${id}")

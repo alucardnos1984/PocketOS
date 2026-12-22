@@ -45,20 +45,32 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_END,
 };
 """
+HAL_H = """\
+#define AOS_SCREEN_W        240
+#define AOS_SCREEN_H        536
+#define AOS_SCREEN_RADIUS   0       /* rounded corners: to be measured */
+#define AOS_TOUCH_Y_MAX     (AOS_SCREEN_H - 16)     /* comfortable window, bottom */
+#define AOS_TOUCH_Y_MIN     16
+#define AOS_TOUCH_LAND_TOP     0
+#define AOS_TOUCH_LAND_BOTTOM  (AOS_SCREEN_H - 1)
+#define AOS_TOUCH_LAND_LEFT    0
+#define AOS_TOUCH_LAND_RIGHT   (AOS_SCREEN_W - 1)
+"""
 COMPILER = {"version": "15.2.0", "machine": "xtensa-esp-elf", "build": "crosstool-NG esp-15.2.0_20251204"}
 
 
 class Tree:
     """sdkconfig, lv_version.h and a symbol table in a directory of their own."""
 
-    def __init__(self, root, sdkconfig=SDKCONFIG, lv=LV_VERSION_H, symbols=SYMBOLS_C):
+    def __init__(self, root, sdkconfig=SDKCONFIG, lv=LV_VERSION_H, symbols=SYMBOLS_C, hal=HAL_H):
         self.root = root
         os.makedirs(os.path.join(root, "lvgl"), exist_ok=True)
         self.sdkconfig = os.path.join(root, "sdkconfig")
         self.lvgl = os.path.join(root, "lvgl")
         self.symbols = os.path.join(root, "aos_symbols.c")
+        self.hal_h = os.path.join(root, "aos_hal.h")
         for path, text in ((self.sdkconfig, sdkconfig), (os.path.join(self.lvgl, "lv_version.h"), lv),
-                           (self.symbols, symbols)):
+                           (self.symbols, symbols), (self.hal_h, hal)):
             with open(path, "w", encoding="utf-8", newline="\n") as out:
                 out.write(text)
 
@@ -74,6 +86,7 @@ class Tree:
                                    "-fPIC -Os -ffunction-sections -fdata-sections -mdisable-hardware-atomics")
         a.loader_revision = over.get("loader_revision", 1)
         a.symbols = self.symbols
+        a.hal_h = self.hal_h
         return a
 
 
@@ -113,7 +126,7 @@ class Identifier(unittest.TestCase):
         self.assertEqual(self.base, ident(Tree(os.path.join(self.tmp, "c"), symbols=shuffled)))
 
     def changed(self, name, **kw):
-        tree_kw = {k: kw.pop(k) for k in ("sdkconfig", "lv", "symbols") if k in kw}
+        tree_kw = {k: kw.pop(k) for k in ("sdkconfig", "lv", "symbols", "hal") if k in kw}
         tree = Tree(os.path.join(self.tmp, name), **tree_kw) if tree_kw else self.tree
         got = ident(tree, **kw)
         self.assertNotEqual(self.base, got, f"{name} did not change the identifier")
@@ -133,6 +146,21 @@ class Identifier(unittest.TestCase):
         self.changed("symdel", symbols=SYMBOLS_C.replace("    ESP_ELFSYM_EXPORT(__atomic_fetch_add_4),\n", ""))
         self.changed("flags", codegen_flags="-fPIC -Os -ffunction-sections -fdata-sections")
         self.changed("loader", loader_revision=2)
+        # the screen geometry modules compile in (schema 2, Phase 4.2b)
+        self.changed("screen_w", hal=HAL_H.replace("AOS_SCREEN_W        240", "AOS_SCREEN_W        368"))
+        self.changed("screen_h", hal=HAL_H.replace("AOS_SCREEN_H        536", "AOS_SCREEN_H        448"))
+        self.changed("radius", hal=HAL_H.replace("RADIUS   0 ", "RADIUS   38 "))
+        self.changed("touch", hal=HAL_H.replace("(AOS_SCREEN_H - 16)", "390"))
+
+    def test_display_comments_and_spacing_do_not_matter(self):
+        other = HAL_H.replace("/* rounded corners: to be measured */", "/* measured */") \
+                     .replace("(AOS_SCREEN_W - 1)", "( AOS_SCREEN_W-1 )")
+        self.assertEqual(self.base, ident(Tree(os.path.join(self.tmp, "d"), hal=other)))
+
+    def test_display_macro_missing_is_an_error(self):
+        broken = HAL_H.replace("#define AOS_SCREEN_RADIUS", "#define AOS_SCREEN_ROUND")
+        with self.assertRaises(SystemExit):
+            ident(Tree(os.path.join(self.tmp, "e"), hal=broken))
 
     def test_loader_and_abi_inputs(self):
         inputs = None

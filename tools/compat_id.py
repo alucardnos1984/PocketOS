@@ -26,6 +26,12 @@ and only these:
   codegen     the flags every module object is compiled with
               (components/elf_loader/aos_module_contract.cmake)
   abi         AOS_ABI_VERSION, AOS_ABI_MIN and AOS_FACE_ABI_VERSION
+  display     the screen geometry every module compiles in: AOS_SCREEN_W,
+              AOS_SCREEN_H, AOS_SCREEN_RADIUS and the AOS_TOUCH_* window of
+              components/aos_hal/include/aos_hal.h (schema 2, Phase 4.2b:
+              the 1.91-M is 240 x 536 where the 1.8" was 368 x 448, and a
+              module laid out for one is wrong on the other even when every
+              symbol links)
 
 No timestamp, absolute path, user or host name goes in, so two builds of the
 same tree on two machines with the same tools agree.
@@ -50,7 +56,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from module_sync import read_options, SYNCED_PREFIXES  # noqa: E402
 
-SCHEMA = 1
+SCHEMA = 2
 PREFIX = "PCOMPAT1-"
 SECTION = ".pocketos.compat"
 # The longest identifier any version of this scheme may produce, with its NUL.
@@ -61,6 +67,14 @@ SYMBOLS_C = os.path.join(ROOT, "components", "aos_dynapp", "aos_symbols.c")
 LOADER_DIR = os.path.join(ROOT, "components", "elf_loader")
 APP_H = os.path.join(ROOT, "components", "aos_ui", "include", "aos_app.h")
 FACE_H = os.path.join(ROOT, "components", "aos_ui", "include", "aos_watchface.h")
+HAL_H = os.path.join(ROOT, "components", "aos_hal", "include", "aos_hal.h")
+# The geometry macros a module compiles in. Their definitions are hashed as
+# written (whitespace and comments dropped), so a change of value or of the
+# expression behind it changes the identifier.
+DISPLAY_MACROS = ("AOS_SCREEN_W", "AOS_SCREEN_H", "AOS_SCREEN_RADIUS",
+                  "AOS_TOUCH_Y_MIN", "AOS_TOUCH_Y_MAX",
+                  "AOS_TOUCH_LAND_TOP", "AOS_TOUCH_LAND_BOTTOM",
+                  "AOS_TOUCH_LAND_LEFT", "AOS_TOUCH_LAND_RIGHT")
 
 
 # ---------------------------------------------------------------------------
@@ -151,6 +165,17 @@ def abi_info(app_h=APP_H, face_h=FACE_H):
             "face": number(face_h, "AOS_FACE_ABI_VERSION")}
 
 
+def display_info(hal_h=HAL_H):
+    text = read_text(hal_h)
+    out = {}
+    for name in DISPLAY_MACROS:
+        match = re.search(rf"^[ \t]*#define[ \t]+{name}[ \t]+(.*?)[ \t]*(?:/\*.*)?$", text, re.M)
+        if not match or not match.group(1):
+            sys.exit(f"compat_id: {name} not found in {hal_h}")
+        out[name] = re.sub(r"\s+", "", match.group(1))
+    return out
+
+
 def build_inputs(args):
     config = config_info(args.sdkconfig)
     return {
@@ -164,6 +189,7 @@ def build_inputs(args):
         "loader": loader_info(args.loader_revision),
         "codegen": args.codegen_flags.split(),
         "abi": abi_info(),
+        "display": display_info(args.hal_h),
     }
 
 
@@ -308,6 +334,7 @@ def main():
     g.add_argument("--codegen-flags", required=True)
     g.add_argument("--loader-revision", required=True, type=int)
     g.add_argument("--symbols", default=SYMBOLS_C)
+    g.add_argument("--hal-h", default=HAL_H)
     g.add_argument("--out-json", required=True)
     g.add_argument("--out-header")
     g.add_argument("--out-note")
