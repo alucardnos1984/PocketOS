@@ -1,10 +1,13 @@
-# Phase 4.2c: first flash of the bring-up image (proposed)
+# Phase 4.2c: first flash of the bring-up image
 
 The procedure for the first PocketOS code to run on the Waveshare
 ESP32-S3-Touch-AMOLED-1.91-M V2: the bring-up image of Phase 4.2b.
 
-- Written 2026-12-22. **Not executed, and not authorised.** Every step that
-  writes to the board needs the owner's explicit approval at the time.
+- Written 2026-12-22 as a proposal. The owner authorised the flash of the
+  bring-up image the same day, and it was carried out as described here:
+  the results are in [section 13](#13-first-flash-and-diagnostic-results-2026-12-22).
+- Anything beyond that flash still needs its own approval: the full
+  firmware, an erase, the card write tests and deep sleep.
 - In the board-support plan this is step 4.2e
   ([PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md#9-order-of-work-and-approvals)).
 - The image itself, and why it is safe, is described in
@@ -259,7 +262,8 @@ inserted later; never formats, writes nothing), `sdtest`, `stress [N|Nm]`
 ## 7. Acceptance checklist
 
 To be filled in on the board. Record the log and photos in the internal
-records.
+records. The results of 2026-12-22 are in
+[section 13.4](#134-checklist-results-section-7).
 
 **Boot and console**
 
@@ -384,3 +388,164 @@ own approval.
     app, so the factory bytes left at 0x11000 are not read.
 - The battery stays disconnected until its own approvals (charge-current
   resistor, measurements, connection).
+
+## 12. Pre-flash record (2026-12-22)
+
+Read-only checks, run with the board on USB and the factory firmware still on
+it. Nothing was written to the board. The raw outputs are in the internal
+records only (they contain the MAC).
+
+| Check | Result |
+| --- | --- |
+| P1 factory backup | **pass**: both images 16,777,216 B, SHA-256 `ac6ad979…5e05cf`, equal to `SHA256SUMS.txt`; all 13 files of the folder read-only |
+| P2 second physical copy | **waived by the owner**, who accepted the risk. The verified factory backup (P1) and the Waveshare fallback (P3) stand. |
+| P3 Waveshare fallback | **pass**: downloaded from Waveshare's public repository (branch `main`); 2,936,688 B, SHA-256 `ef7a3b8acefd2946e84ef2ad61a09e9836315049e694c44b3b91c3e8331543dd`, which matches the recorded `ef7a3b8a…331543dd`. Compared with the board's backup it differs only inside NVS (0x9000–0xA07B), and the backup is erased beyond the file's end. Kept read-only outside the repository. |
+| P4 power | battery disconnected (owner); USB only |
+| P5 microSD | **pass**: removed by the owner before the flash |
+| P6 tools | **pass**: esptool 5.7.0 |
+| P7 images | **pass**: `check_flash.py` OK for `build/phase42c-bringup-e3c17add` (version `e3c17add`, no `-dirty`); `SHA256SUMS.txt` OK for all five files; every hash equals section 3 |
+| Port | **pass**: exactly one VID 0x303A / PID 0x1001 device |
+| Chip | **pass**: ESP32-S3 (QFN56) revision v0.2, 40 MHz crystal, embedded PSRAM 8 MB; USB mode USB-Serial/JTAG |
+| MAC | **pass**: equal to the private record (compared by script, not printed) |
+| Flash | **pass**: manufacturer 0x20, device 0x4018, 16 MB |
+| Security | **pass**: `get-security-info` and the full `espefuse summary` identical, line for line, to the Phase 4.1 records: secure boot off, flash encryption off (`SPI_BOOT_CRYPT_CNT` 0), no read or write protection, download mode and USB-Serial-JTAG enabled |
+| Flash content | **pass**: `verify-flash 0x0 factory_flash_original.bin`: digest matched, so the board still holds exactly the backed-up factory image |
+| Partition offsets | **pass** (`check_flash.py`): bootloader 0x0 (ends 0x566F), partition table 0x8000, `otadata` 0xF000, `ota_0` 0x20000; no overlap; headers DIO / 80 MHz / 16 MB |
+
+## 13. First flash and diagnostic results (2026-12-22)
+
+The owner authorised the flash of the bring-up image, and only that. Before
+it, the owner waived the second backup copy (P2) and removed the microSD card
+(P5); the battery stayed disconnected. Raw logs and photos are kept in the
+internal records only, because the esptool logs contain the MAC.
+
+### 13.1 Checks just before the flash
+
+All read-only, repeated minutes before the write, with the factory firmware
+still on the board:
+
+- the port: one VID 0x303A / PID 0x1001 device;
+- the MAC: equal to the private record;
+- the chip: ESP32-S3 (QFN56) revision v0.2;
+- security: identical to the Phase 4.1 records, line for line;
+- the factory backup: `SHA256SUMS.txt` OK for both images;
+- the Waveshare fallback: SHA-256 OK;
+- the images: `check_flash.py` OK for `e3c17add` (not dirty), and
+  `SHA256SUMS.txt` OK for all five files.
+
+### 13.2 The flash
+
+The command of section 4: esptool 5.7.0 at 460,800 baud, `write-flash
+--flash-mode dio --flash-freq 80m --flash-size 16MB`, `--after no-reset`.
+
+| Region | Erased | Written | esptool |
+| --- | --- | --- | --- |
+| bootloader | 0x0–0x5FFF | 22,128 B at 0x0 | hash verified |
+| partition table | 0x8000–0x8FFF | 3,072 B at 0x8000 | hash verified |
+| OTA selector | 0xF000–0x10FFF | 8,192 B at 0xF000 | hash verified |
+| bring-up app | 0x20000–0x8AFFF | 437,536 B at 0x20000 | hash verified |
+
+- Nothing else was erased: the erase ranges are exactly those of section 4.
+- The read-only `verify-flash` of the same four files then reported "digest
+  matched" for each.
+- The factory application, which started at 0x10000, is now partly
+  overwritten. The way back to it is still
+  [RECOVERY.md](RECOVERY.md#5-restoration-proposed-not-executed), with the
+  unchanged backup.
+
+### 13.3 First boot
+
+**How the console was captured.** On this board the USB port stays listed
+across a reset, but a reset through the RTS line alone does nothing. So the
+capture used esptool's own hard reset (`chip-id --after hard-reset`), then
+reopened the port at once with DTR and RTS released. The ROM and bootloader
+lines are printed before the port reopens, so they are not in the capture.
+The application log is complete from about 0.1 s.
+
+**What the log shows:**
+
+- project `pocketos_bringup`, version `e3c17add`, ESP-IDF v6.1.1; the ELF
+  SHA-256 prefix matches section 3;
+- `spi_flash: flash io: qio`: the flash runs in QIO, so no DIO fallback was
+  needed;
+- every step line arrived; the summary was 3 PASS, 0 FAIL.
+
+**Warnings:**
+
+- `spi_common: GPIO 6 is conflict with others and be overwritten`. GPIO6
+  is the panel's CS. The safe initialisation drives it high before the SPI
+  bus takes it over as CS, and the bus driver reports the takeover. Harmless.
+- The two `co5300_spi` notes about commands 36h and 3Ah. These are expected:
+  the board's init sequence sets them.
+- A recurring touch read error, described in 13.5.
+
+**Stability:** the board ran for about 62 minutes, through three display
+replays, the touch tests and `status` commands:
+
+- no reset, no panic, no reboot loop;
+- free internal memory was 339,115 B at boot and 339,019 B at the end.
+
+### 13.4 Checklist results (section 7)
+
+| Item | Result |
+| --- | --- |
+| B1 | **pass**: four regions written and hash-verified; `verify-flash` matched |
+| B2 | **pass**: `BRINGUP start` and every step line over USB; no reboot loop |
+| B3 | **pass**: ESP32-S3 v0.2, two cores, flash ID 0x204018 (16 MB), PSRAM 8 MB. Reset reason 11 (the USB peripheral: esptool's reset); wake causes 0x1 |
+| B4 | **pass, by another route**: the bootloader's `SPI Mode` line cannot be captured over USB-Serial-JTAG (13.3), but the application reports `flash io: qio`. No DIO fallback |
+| B5 | **pass**: `pocketos_bringup`, `e3c17add` |
+| I1 | **pass**: 0x38 and 0x6B only |
+| I2 | **partial**. **Pass:** `WHO_AM_I` 0x05, revision 0x7C, \|a\| 0.972 g at rest, 30.1 °C; the readings follow the board when it is handled. **Not done:** the axis directions; the owner skipped the position test. One data point: on its stand, upright with USB-C down, Y reads −0.94 g. An accelerometer at rest reads +1 g on the axis pointing up, so +Y probably points toward the USB-C end. X and Z are not determined. |
+| D1 | **pass** (owner): red, green, blue, white and black are correct, so the RGB order is right |
+| D2 | **pass** (owner's photo): white, yellow, cyan, green, magenta, red, blue, left to right; the black bar merges with the bezel. The camera showed yellow as greenish; the owner confirmed it is yellow by eye |
+| D3 | **pass** (owner's photos): red top-left, green top-right, blue bottom-left, white bottom-right, with USB-C at the bottom. No mirroring: MADCTL 0x00 is right |
+| D4 | **pass** (owner's photo): the grid is even and continuous to all four edges, with no visible offset. A 1–2 px offset would not show at the photo's resolution |
+| D5 | **pass** (owner): the brightness ramp is smooth |
+| D6 | **not measured**. The crosses 12 px from the edges and the 40 px corner squares are fully visible. `AOS_SCREEN_RADIUS` stays 0 |
+| T1 | **partial**. **Pass:** the axes are neither swapped nor mirrored; the owner saw each echo square appear under the finger. **Not met:** the ±5 px target. Finger presses read top-left (41, 1), top-right (239, 1), middle (121, 254), bottom-right (231, 535), and bottom-left between (4, 529) and (40, 535) over seven presses. The edge targets sit about 1 mm from the glass edge, so presses there read at the edge. The middle one was 14 px off in y |
+| T2 | **pass**: x 4–239 and y 1–535 were reached, i.e. the whole panel. The touch window stays the full panel |
+| A1 | **pass**: 2,075–2,082 mV at the pin (4,150–4,164 mV scaled), a 7 mV spread over an hour. This is the charger's output, **not** a battery voltage |
+| S1 | **pass**: step 8 SKIP (`ESP_ERR_TIMEOUT`); nothing hung, nothing formatted |
+| S2–S4 | **not run**: no card; the card tests need their own approval |
+| Z1 | **not run** |
+| M1 | **pass**: internal 339,115 B free (largest block 249,856), DMA 331,435, PSRAM 8,385,492 (largest block 8,257,536) |
+| H1 | **pass** (owner): cool to slightly warm after about 35 minutes |
+
+None of the stop conditions of section 10 occurred.
+
+### 13.5 Findings and open items
+
+1. **Touch read errors.** `FT5x06: I2C read error!` appears every 3.4–3.45 s
+   from boot onwards, whether or not the screen is touched: about 1,050 an
+   hour.
+   - Each one costs a single 30 ms poll; touch keeps working.
+   - The cause is not confirmed. A likely one is the FT3168 not answering
+     while it changes power mode.
+   - Next steps: read the chip's power-mode register, and read on the
+     interrupt line (GPIO41) instead of polling.
+2. **Missed presses.**
+   - In one run, five presses and four edge drags produced only 4 touch
+     events.
+   - In the follow-up, all five presses registered.
+   - The rate is not quantified. It may be linked to item 1.
+3. **Touch accuracy.** It is not established at the ±5 px level. A stylus,
+   or targets farther from the edges, would separate finger error from a
+   real offset.
+4. **IMU axes and the corner radius** are still to be measured (I2, D6).
+5. **The bootloader's log** cannot be captured over USB-Serial-JTAG this way.
+   QIO is confirmed by the application instead.
+6. **The GPIO6 warning** is harmless (13.3). It could be silenced by
+   releasing the pin before the SPI bus starts.
+
+No value in `aos_hal.h` changes from these results. The module compatibility
+identifier therefore stays `PCOMPAT1-93f75a5a152a490b655eaddd94ddf5f4`, and
+the 115-module rebuild still waits. A measured corner radius would change
+the identifier.
+
+### 13.6 What was not done
+
+- No full firmware, no erase beyond the four regions, and no eFuse or
+  security change.
+- No battery connected, no card test, no deep sleep, no DIO fallback, no
+  recovery, and no module rebuild.
+- The board now runs the bring-up image. It writes nothing to its flash.

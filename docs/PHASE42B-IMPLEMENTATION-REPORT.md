@@ -5,8 +5,12 @@ PocketOS names, the security changes and a separate bring-up image.
 
 - Written 2026-12-22. Revised the same day after the owner's review
   ("Phase 4.2b review and first-flash preparation").
-- Everything here is **source code and offline builds only**. Nothing has
-  been flashed, and nothing has run on the board.
+- As first written, everything here was **source code and offline builds
+  only**.
+- Since then, the bring-up image has been flashed and run on the board
+  (2026-12-22, Phase 4.2c). Its results are in
+  [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22).
+- The full firmware has still not run on the board.
 - Committed on `migration/esp-idf-6.1` in logical groups (section 16) after
   the owner approved the review items.
 - The plan it implements is
@@ -26,7 +30,7 @@ Three levels are kept apart in every table of this report.
 | --- | --- | --- |
 | **Compiled** | ESP-IDF 6.1.1 builds it with no new warning, and it links | the full firmware and the bring-up image, from commit `e3c17add` |
 | **Statically verified** | checked without running on the board: unit tests, code review, the symbol table, the partition table and image headers (`tools/check_flash.py`), the `sdkconfig` security options, comparison with Waveshare's code | everything in sections 4.1, 7, 8, 9 and 11 |
-| **Hardware tested** | run on the 1.91-M and observed | **nothing yet**. The first test is the bring-up image, after its own approval ([PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md)). |
+| **Hardware tested** | run on the 1.91-M and observed | the bring-up image only (2026-12-22), and through it the board layer's boot, I2C, IMU, display, touch and battery-pin code. The full firmware: nothing yet. Results: [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22) |
 
 ## 1. Summary
 
@@ -41,7 +45,7 @@ Three levels are kept apart in every table of this report.
 | Unit tests (`tools/tests`) | **28 of 28** pass (identifier, flash checks, symbol generator) | static |
 | Display driver against Waveshare's | same bus encoding, pixel format and reset; differences documented and safe (section 4.1) | static |
 | Security settings | no secure boot, no flash encryption, no eFuse code; Store, OTA and manual firmware upload stay off; device link off; hotspot only with a password from a documented true-random seed | static |
-| Hardware tests | **none**. Every driver is untested on the board. | — |
+| Hardware tests (bring-up image) | boots in QIO, no reset in about an hour; I2C, IMU, display colours, orientation, grid and brightness pass; touch works with the right axes and the full range, but has two open items: a read error every ~3.4 s, and accuracy not measured; microSD, deep sleep, IMU axes and corner radius not tested | hardware |
 
 ## 2. Changed files
 
@@ -285,10 +289,23 @@ those values are inputs of the identifier and may still change.
 **Historical evidence kept.** The Phase 3.5 module matrix (235 files, 115/115
 pass) and its logs are copied into the internal records, unchanged. The
 Phase 4.2b smoke-build report and log are kept there too. One thing was not
-kept: the four smoke-built modules (`hello_app`, `face_hello`, `gemas`,
-`flappy`) were written into their `build/` folders over their Phase 3.5
-builds. The Phase 3.5 results for those four survive in the matrix, but not
-their binaries.
+kept: the four smoke-built modules were written into their `build/` folders
+over their Phase 3.5 builds. Their Phase 3.5 check results, sizes and hashes
+survive in the matrix (each module's `check.json`), but not the binaries:
+
+| Module | Phase 3.5 binary (overwritten; identifier `PCOMPAT1-8abb21c3…`) | Binary now in `build/` (identifier `PCOMPAT1-93f75a5a…`) |
+| --- | --- | --- |
+| `apps/hello_app` | 3,320 B, `e231b3a6f421f30737e13b6510191900fd14d37af2db64dd53860295ec691217` | 3,320 B, `6040ee031b35d594939ae081702e56885292bbbbc7a95f047a09b569e8c914b0` |
+| `faces/face_hello` | 4,376 B, `8054f5525f0d1c9b4e73b1b4984f9b25f1fc971f917ce02c36ea3c92ba5d49c6` | 4,376 B, `4f7c811d40fdc15327363d1276e0c054ab050b4fbc074fdd2665d42e799e522a` |
+| `apps/gemas` | 35,772 B, `81656ddd00dbfc2bd00ad9bccb014f161ba95ef3e94a45c69e6add8bae408e76` | 35,776 B, `75512b211af236164cac3906493aa326c41c16d396ac51d49334b22db20533fc` |
+| `apps/flappy` | 8,232 B, `e9ded294e70eb9ea22b256fdfb54dfcf410f599da27521d3d01f466e0d6092b0` | 8,232 B, `2f1a1229737aa0ef43af04ebbe565444fb1b561ec5425d244df2042810e81c4d` |
+
+The Phase 3.5 binaries can be rebuilt from commit `7baee202` if they are ever
+needed. The other 111 are intact, checked against the recorded hashes on
+2026-12-22: the 110 app and watchface binaries in their `build/` folders are
+unchanged, and the loader-test module `globtest`, which only exists during a
+test build, is kept in the record itself with its recorded hash. The full
+rebuild waits, as above.
 
 ## 8. Security changes
 
@@ -473,7 +490,9 @@ seen) is printed every 10 s.
 Moved to [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md): backup checks,
 the exact files, hashes and offsets, the flash command, QIO and the DIO
 fallback, the expected console output, the acceptance checklist, the stop
-conditions and the restoration. **None of it is authorised yet.**
+conditions and the restoration. The flash of the bring-up image was
+authorised and carried out on 2026-12-22; anything beyond it needs its own
+approval.
 
 The recovery procedure itself is unchanged:
 [RECOVERY.md](RECOVERY.md#5-restoration-proposed-not-executed). The
@@ -505,12 +524,15 @@ These come after it, each with its own approval:
 
 | Item | Why it is open | Resolved by |
 | --- | --- | --- |
-| Panel orientation (MADCTL 0x00), RGB order, column and row offset | from the datasheet and Waveshare's code, not seen | step 5 |
-| Corner radius and the touch window | set to 0 and the full panel, provisionally | steps 5 and 6 |
-| FT3168 power modes and its auto-sleep | the inherited auto-sleep fix is for a CST820 at 0x15 and skips itself here | step 6, then light-sleep tests |
+| ~~Panel orientation (MADCTL 0x00), RGB order, column and row offset~~ | **resolved 2026-12-22**: colours, corners (red top-left with USB-C at the bottom) and the grid are right (owner, with photos) | step 5 |
+| Corner radius | still 0; not measured in the first session (the content 12 px from the edges is visible) | a photo or a test pattern |
+| ~~Touch window~~ | **resolved 2026-12-22**: touch reaches x 4–239 and y 1–535, the whole panel, with no axis swap or mirroring | step 6 |
+| Touch accuracy | finger presses read up to 29 px from the edge targets and 14 px from the middle one; not established at ±5 px | a stylus, or targets away from the edges |
+| FT3168 power modes and its auto-sleep | the inherited auto-sleep fix is for a CST820 at 0x15 and skips itself here. In the first session a read fails every 3.4–3.45 s, touched or not, and some presses were missed: possibly a power-mode change | the chip's power-mode register; reads on the INT line; light-sleep tests |
 | External pull-ups on I2C and SD | unconfirmed; internal pull-ups are on as a backup | steps 3, 8 and 9; a meter later |
 | Panel TE and SDO wiring on V2 | electrically unknown; TE is never enabled, the panel never read | stays a rule until the schematic or a meter settles it |
-| QIO on this XMC flash under PocketOS's bootloader | the factory app runs QIO; ours not yet seen | step 2 |
+| ~~QIO on this XMC flash under PocketOS's bootloader~~ | **resolved 2026-12-22**: the application logs `flash io: qio`. The bootloader's own line cannot be captured over USB | step 2 |
+| IMU axis directions | not mapped: the position test was skipped. On the stand, Y reads −0.94 g with USB-C down | a position test |
 | Panel at 40 MHz, SD at 20 MHz, with both active | not yet measured | step 9 and the stress tests |
 | IMU INT1 on GPIO45 | the edge is not tested; nothing uses it yet | a later motion test |
 | SAR-ADC entropy at boot | follows ESP-IDF's documented conditions; not measured | stays a design assumption |

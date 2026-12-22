@@ -51,7 +51,7 @@ Still open:
 - the cell's datasheet;
 - a second copy of the backup.
 
-### Phase 4.2 (4.2a and 4.2b done; 4.2c first flash proposed)
+### Phase 4.2 (4.2a, 4.2b and the 4.2c first flash done)
 
 The detailed plan is [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md).
 Each step that touches the board needs the owner's approval:
@@ -81,11 +81,14 @@ Each step that touches the board needs the owner's approval:
    - the softAP only with a password from a true-random seed; the device
      link off; USB host mode hidden; every flashing path checked by
      `tools/check_flash.py`.
-4. **Get the owner's approval for the first flash** (Phase 4.2c). The
-   procedure, with the exact files, hashes and offsets, is
-   [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md). The factory backup and
-   its restore procedure are ready; a second physical copy of the backup is
-   a precondition.
+4. **The first flash** (Phase 4.2c): **done 2026-12-22**, with the owner's
+   approval. The bring-up image was flashed and run.
+   - Pass: boot in QIO, I2C, the IMU chip, the display, and the touch
+     mapping and range.
+   - Open: the touch read errors and accuracy, the IMU axes, the corner
+     radius, the card and deep sleep.
+   - Results: [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22).
+   - The owner waived the second physical copy of the backup.
 5. **First hardware validation:**
    - booting without a card;
    - mounting the card with the display running;

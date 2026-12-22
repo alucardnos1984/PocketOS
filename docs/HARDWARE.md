@@ -663,8 +663,18 @@ flashed onto it, even as a test**:
 
 ### Adaptation requirements (Phase 4.2 and later)
 
-Items 1–7 are implemented in Phase 4.2b (source and offline builds only;
-see [PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)).
+Items 1–7 are implemented in Phase 4.2b
+([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)).
+The board-layer code for items 2–4 and the battery ADC has run on the
+board in the bring-up image (Phase 4.2c, 2026-12-22,
+[PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)). It confirmed:
+- the panel orientation: red top-left with USB-C at the bottom, MADCTL
+  0x00, RGB order;
+- the touch range: 0–239 by 0–535, no axis swap;
+- the I2C addresses 0x38 and 0x6B;
+- QIO flash.
+
+The card (item 5) is not yet tested on the board.
 One limit found on the way: no line tells the ESP32 whether a battery is
 connected, so the firmware is told by `CONFIG_AOS_BOARD_BATTERY_FITTED`
 (default no).

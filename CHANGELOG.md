@@ -57,6 +57,24 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
   - Physical hardware validation: **none**. Nothing has been flashed; the first flash of the bring-up image awaits approval.
 - No PocketOS firmware release is published.
 
+### Phase 4.2c first flash — 2026-12-22 (branch `migration/esp-idf-6.1`, not merged into main)
+
+- **First PocketOS code on the board.** The bring-up image (`e3c17add`) was flashed to the Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2 with the owner's approval.
+  - Four regions only: bootloader, partition table, OTA selector and app.
+  - Each was hash-verified; a read-only `verify-flash` then matched all four.
+  - No chip erase, no eFuse or security change; the battery stayed disconnected.
+- **Results.** It boots in QIO and ran for about an hour without a reset.
+  - I2C finds only the touch and IMU chips; the QMI8658 answers with |a| ≈ 0.97 g at rest.
+  - Display: colours, orientation (red top-left with USB-C at the bottom), colour bars, grid and brightness ramp are correct.
+  - Touch: the axes and the full 240 × 536 range are right.
+  - Battery pin: stable; the reading is the charger's output, not a battery voltage.
+  - With no card, the card step is skipped safely.
+- **Open.**
+  - The FT3168 fails a read every ~3.4 s; some presses were missed.
+  - Touch accuracy, the IMU axis directions, the corner radius, the card tests and deep sleep are not yet measured.
+  - Details: [docs/PHASE42C-FIRST-FLASH.md](docs/PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22).
+- The full PocketOS firmware has not been flashed. No firmware release is published.
+
 ---
 
 # Historical upstream changelog — AmoledOS
