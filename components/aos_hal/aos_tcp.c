@@ -41,7 +41,7 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 
-#include "mbedtls/md5.h"
+#include "psa/crypto.h"       /* Mbed TLS 4 (ESP-IDF 6): mbedtls/md5.h is gone */
 
 #define AOS_TCP_SLOTS 4
 
@@ -197,7 +197,15 @@ void aos_hal_tcp_close(int handle)
 void aos_hal_md5_hex(const void *data, size_t len, char out[33])
 {
     unsigned char sum[16];
-    mbedtls_md5(data, len, sum);
+    size_t got = 0;
+    if (psa_crypto_init() != PSA_SUCCESS ||
+        psa_hash_compute(PSA_ALG_MD5, data, len, sum, sizeof sum, &got) != PSA_SUCCESS ||
+        got != sizeof sum) {
+        /* No digest: an empty string, never stale or uninitialised bytes. A
+         * Digest response built from it simply fails authentication. */
+        out[0] = '\0';
+        return;
+    }
     static const char hex[] = "0123456789abcdef";
     for (int i = 0; i < 16; i++) {
         out[2 * i]     = hex[sum[i] >> 4];

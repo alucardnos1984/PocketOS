@@ -37,7 +37,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "mbedtls/sha256.h"
+#include "psa/crypto.h"       /* Mbed TLS 4 (ESP-IDF 6): hashes go through PSA */
 
 #define LINK_MAGIC          "AOSL"
 #define LINK_PROTO          1
@@ -242,7 +242,10 @@ static void send_beacon(void)
 
 /* ---- the partner ---------------------------------------------------------- */
 
-static void derive_lmk(const uint8_t a[6], const uint8_t b[6], uint32_t na, uint32_t nb, uint8_t out[16])
+/* false when the hash could not be computed: the caller must not install a key
+ * then. The bytes hashed, and so the key, are the same as with the legacy
+ * mbedtls_sha256() this replaced, so existing pairings keep working. */
+static bool derive_lmk(const uint8_t a[6], const uint8_t b[6], uint32_t na, uint32_t nb, uint8_t out[16])
 {
     uint8_t material[6 + 6 + 4 + 8];
     const uint8_t *lo = memcmp(a, b, 6) < 0 ? a : b;
@@ -253,8 +256,16 @@ static void derive_lmk(const uint8_t a[6], const uint8_t b[6], uint32_t na, uint
     memcpy(material + 12, &mix, 4);
     memcpy(material + 16, LINK_PMK, 8);
     uint8_t digest[32];
-    mbedtls_sha256(material, sizeof material, digest, 0);
+    size_t got = 0;
+    if (psa_crypto_init() != PSA_SUCCESS ||
+        psa_hash_compute(PSA_ALG_SHA_256, material, sizeof material,
+                         digest, sizeof digest, &got) != PSA_SUCCESS ||
+        got != sizeof digest) {
+        memset(out, 0, 16);
+        return false;
+    }
     memcpy(out, digest, 16);
+    return true;
 }
 
 static void partner_save(void)
@@ -308,6 +319,10 @@ static void send_confirm(uint8_t type)
 
 static void pair_with(const uint8_t mac[6], const char *name, uint32_t their_nonce)
 {
+    uint8_t lmk[16];
+    if (!derive_lmk(s_stats.own_mac, mac, s_my_nonce, their_nonce, lmk)) {
+        return;                     /* no key, no pairing: the old partner stays */
+    }
     if (s_partner.valid && memcmp(s_partner.mac, mac, 6) != 0) {
         aos_link_raw_set_partner(s_partner.mac, NULL);
     }
@@ -315,7 +330,7 @@ static void pair_with(const uint8_t mac[6], const char *name, uint32_t their_non
     s_partner.valid = true;
     memcpy(s_partner.mac, mac, 6);
     snprintf(s_partner.name, sizeof s_partner.name, "%s", name);
-    derive_lmk(s_stats.own_mac, mac, s_my_nonce, their_nonce, s_partner.lmk);
+    memcpy(s_partner.lmk, lmk, sizeof lmk);
     aos_link_raw_set_partner(s_partner.mac, s_partner.lmk);
     partner_save();
     reliable_reset();
@@ -1091,12 +1106,17 @@ void aos_hal_link_bulk_receiver(bool on)
  * with a key both sides derive from nothing but the MACs. */
 void aos_hal_link_set_partner_test(const uint8_t mac[6])
 {
+    uint8_t lmk[16];
     aos_link_lock();
+    if (!derive_lmk(s_stats.own_mac, mac, 0, 0, lmk)) {
+        aos_link_unlock();
+        return;
+    }
     memset(&s_partner, 0, sizeof s_partner);
     s_partner.valid = true;
     memcpy(s_partner.mac, mac, 6);
     snprintf(s_partner.name, sizeof s_partner.name, "test");
-    derive_lmk(s_stats.own_mac, mac, 0, 0, s_partner.lmk);
+    memcpy(s_partner.lmk, lmk, sizeof lmk);
     aos_link_raw_set_partner(s_partner.mac, s_partner.lmk);
     reliable_reset();
     aos_link_unlock();

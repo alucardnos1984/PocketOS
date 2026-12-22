@@ -28,7 +28,10 @@
 #include "esp_heap_caps.h"
 #include "esp_intr_alloc.h"
 #include "esp_flash.h"
-#include "spi_flash_chip_driver.h"
+/* IDF 6 moved the chip-driver headers to esp_flash_chips/ (semi-public, not a
+ * stable API). Only this read-only diagnostic uses it: driver name and suspend
+ * capability have no public esp_flash.h accessor. */
+#include "esp_flash_chips/spi_flash_chip_driver.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "aos_dynapp.h"

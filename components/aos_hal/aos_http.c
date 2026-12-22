@@ -70,11 +70,23 @@
 #include <sys/select.h>
 #include <sys/time.h>
 
+#include "mbedtls/build_info.h"
 #include "mbedtls/ssl.h"
-#include "mbedtls/entropy.h"
-#include "mbedtls/ctr_drbg.h"
 #include "mbedtls/x509_crt.h"
 #include "mbedtls/net_sockets.h"
+#include "psa/crypto.h"
+
+/* Mbed TLS 4 (ESP-IDF 6) removed the per-connection RNG: TLS draws from the
+ * PSA random generator, which needs psa_crypto_init() and nothing else
+ * (mbedtls_ssl_conf_rng(), entropy.h and ctr_drbg.h no longer exist). Mbed TLS
+ * 3.x, still what a desktop simulator may link, requires the old
+ * entropy + CTR-DRBG pair. That RNG wiring is the only thing this guard
+ * selects; verification, trust store and session handling are common code. */
+#if MBEDTLS_VERSION_MAJOR < 4
+  #define AOS_TLS_LEGACY_RNG 1
+  #include "mbedtls/entropy.h"
+  #include "mbedtls/ctr_drbg.h"
+#endif
 
 /* RAM audit: the http task's stack stays in internal RAM. Moving it to PSRAM
  * was tried (E1b) and crashed the board the moment Clima asked for the
@@ -152,8 +164,10 @@ typedef struct {
     bool                     tls;
     mbedtls_ssl_context      ssl;
     mbedtls_ssl_config       conf;
+#ifdef AOS_TLS_LEGACY_RNG
     mbedtls_entropy_context  ent;
     mbedtls_ctr_drbg_context drbg;
+#endif
     mbedtls_x509_crt         ca;     /* only used by the simulator; see trust_attach */
 } conn_t;
 
@@ -337,8 +351,10 @@ static void conn_close(conn_t *c)
         mbedtls_ssl_close_notify(&c->ssl);
         mbedtls_ssl_free(&c->ssl);
         mbedtls_ssl_config_free(&c->conf);
+#ifdef AOS_TLS_LEGACY_RNG
         mbedtls_ctr_drbg_free(&c->drbg);
         mbedtls_entropy_free(&c->ent);
+#endif
         mbedtls_x509_crt_free(&c->ca);
         c->tls = false;
     }
@@ -364,6 +380,13 @@ static int conn_open(conn_t *c, const char *host, int port, bool tls)
         return AOS_HTTP_ERR_SIN_HORA;
     }
 
+    /* Mbed TLS 4 requires PSA to be initialised before the config, the
+     * certificate parse or the handshake. ESP-IDF already does it at startup;
+     * the call is idempotent and covers the simulator and host harnesses. */
+    if (tls && psa_crypto_init() != PSA_SUCCESS) {
+        return AOS_HTTP_ERR_TLS;
+    }
+
     int fd = tcp_connect(host, port);
     if (fd < 0) {
         return fd;                      /* already an AOS_HTTP_ERR_* */
@@ -375,13 +398,20 @@ static int conn_open(conn_t *c, const char *host, int port, bool tls)
 
     mbedtls_ssl_init(&c->ssl);
     mbedtls_ssl_config_init(&c->conf);
+#ifdef AOS_TLS_LEGACY_RNG
     mbedtls_entropy_init(&c->ent);
     mbedtls_ctr_drbg_init(&c->drbg);
+#endif
     c->tls = true;
 
+#ifdef AOS_TLS_LEGACY_RNG
     if (mbedtls_ctr_drbg_seed(&c->drbg, mbedtls_entropy_func, &c->ent,
-                              (const unsigned char *)"aos", 3) != 0 ||
-        mbedtls_ssl_config_defaults(&c->conf, MBEDTLS_SSL_IS_CLIENT,
+                              (const unsigned char *)"aos", 3) != 0) {
+        conn_close(c);
+        return AOS_HTTP_ERR_TLS;
+    }
+#endif
+    if (mbedtls_ssl_config_defaults(&c->conf, MBEDTLS_SSL_IS_CLIENT,
                                     MBEDTLS_SSL_TRANSPORT_STREAM,
                                     MBEDTLS_SSL_PRESET_DEFAULT) != 0) {
         conn_close(c);
@@ -392,7 +422,9 @@ static int conn_open(conn_t *c, const char *host, int port, bool tls)
      * connection does not go out. A TLS that accepts any certificate gives the
      * same feeling of security with none of the properties. */
     mbedtls_ssl_conf_authmode(&c->conf, MBEDTLS_SSL_VERIFY_REQUIRED);
+#ifdef AOS_TLS_LEGACY_RNG
     mbedtls_ssl_conf_rng(&c->conf, mbedtls_ctr_drbg_random, &c->drbg);
+#endif
 
     if (!trust_attach(c)) {
         conn_close(c);

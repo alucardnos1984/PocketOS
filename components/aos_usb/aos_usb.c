@@ -33,7 +33,8 @@
 #include "esp_intr_alloc.h"
 #include "esp_rom_sys.h"
 #include "esp_attr.h"
-#include "esp_rom_uart.h"
+#include "esp_rom_serial_output.h"   /* esp_rom_output_putc(); esp_rom_uart.h is deprecated in IDF 6 */
+#include "esp_stdio.h"               /* ESP_VFS_DEV_CONSOLE, formerly from esp_vfs_console.h */
 #include "soc/usb_dwc_struct.h"
 #include "soc/usb_wrap_struct.h"
 #include "soc/rtc_cntl_struct.h"
@@ -59,7 +60,6 @@
 #include "tinyusb_default_config.h"
 #include "tinyusb_cdc_acm.h"
 #include "vfs_tinyusb.h"
-#include "esp_vfs_console.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include "aos_usb.h"

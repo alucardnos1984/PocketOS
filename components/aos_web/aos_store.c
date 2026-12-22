@@ -61,7 +61,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "mbedtls/sha256.h"
+#include "psa/crypto.h"       /* Mbed TLS 4 (ESP-IDF 6): SHA-256 goes through PSA */
 
 #define TAG "store"
 
@@ -374,7 +374,8 @@ static void finish(bool ok, const char *fmt, ...)
 
 typedef struct {
     FILE                  *f;
-    mbedtls_sha256_context sha;
+    psa_hash_operation_t   sha;
+    bool                   hash_failed;     /* any PSA step failed: nothing can be verified */
     bool                   write_failed;
 } sink_t;
 
@@ -383,7 +384,9 @@ AOS_BSS_PSRAM static sink_t s_sink;
 static bool file_sink(void *ctx, const uint8_t *data, size_t len)
 {
     sink_t *k = ctx;
-    mbedtls_sha256_update(&k->sha, data, len);
+    if (!k->hash_failed && psa_hash_update(&k->sha, data, len) != PSA_SUCCESS) {
+        k->hash_failed = true;
+    }
     if (fwrite(data, 1, len, k->f) != len) {
         k->write_failed = true;
         return false;
@@ -411,8 +414,9 @@ static const char *fetch_into(const char *url, const char *path, uint32_t size,
     if (!k->f) {
         return "could not create the file";
     }
-    mbedtls_sha256_init(&k->sha);
-    mbedtls_sha256_starts(&k->sha, 0);
+    k->sha = psa_hash_operation_init();
+    k->hash_failed = psa_crypto_init() != PSA_SUCCESS ||
+                     psa_hash_setup(&k->sha, PSA_ALG_SHA_256) != PSA_SUCCESS;
     aos_fetch_t *f = &s_dl;
     memset(f, 0, sizeof *f);
     f->url = url;
@@ -428,8 +432,13 @@ static const char *fetch_into(const char *url, const char *path, uint32_t size,
     s_fetching = false;
     unlock();
     unsigned char sum[32];
-    mbedtls_sha256_finish(&k->sha, sum);
-    mbedtls_sha256_free(&k->sha);
+    size_t sum_len = 0;
+    if (k->hash_failed ||
+        psa_hash_finish(&k->sha, sum, sizeof sum, &sum_len) != PSA_SUCCESS ||
+        sum_len != sizeof sum) {
+        k->hash_failed = true;
+    }
+    psa_hash_abort(&k->sha);        /* releases it on every path; harmless after finish */
     bool closed = fclose(k->f) == 0;
     static char why[120];
     if (rc < 200 || rc >= 300) {
@@ -440,6 +449,10 @@ static const char *fetch_into(const char *url, const char *path, uint32_t size,
     if (k->write_failed || !closed) {
         remove(part);
         return "could not write the file (full?)";
+    }
+    if (sha && k->hash_failed) {
+        remove(part);
+        return "could not compute its hash, so it is not installed";
     }
     if (sha) {
         char hex[65];
@@ -503,26 +516,32 @@ static bool hash_file(const char *path, char hex[65], uint32_t *size)
         return false;
     }
     char *buf = BIG(8192);
-    mbedtls_sha256_context *c = BIG(sizeof *c);
+    psa_hash_operation_t *c = BIG(sizeof *c);
     if (!buf || !c) {
         free(buf);
         free(c);
         fclose(f);
         return false;
     }
-    mbedtls_sha256_init(c);
-    mbedtls_sha256_starts(c, 0);
+    *c = psa_hash_operation_init();
+    bool ok = psa_crypto_init() == PSA_SUCCESS &&
+              psa_hash_setup(c, PSA_ALG_SHA_256) == PSA_SUCCESS;
     size_t n, total = 0;
-    while ((n = fread(buf, 1, 8192, f)) > 0) {
-        mbedtls_sha256_update(c, (unsigned char *)buf, n);
+    while (ok && (n = fread(buf, 1, 8192, f)) > 0) {
+        ok = psa_hash_update(c, (const uint8_t *)buf, n) == PSA_SUCCESS;
         total += n;
     }
     unsigned char sum[32];
-    mbedtls_sha256_finish(c, sum);
-    mbedtls_sha256_free(c);
+    size_t sum_len = 0;
+    ok = ok && psa_hash_finish(c, sum, sizeof sum, &sum_len) == PSA_SUCCESS &&
+         sum_len == sizeof sum;
+    psa_hash_abort(c);              /* releases it on every path; harmless after finish */
     free(c);
     free(buf);
     fclose(f);
+    if (!ok) {
+        return false;               /* the caller treats it as "not verified" */
+    }
     hex_of(sum, hex);
     *size = (uint32_t)total;
     return true;

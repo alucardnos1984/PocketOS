@@ -35,7 +35,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "mbedtls/sha256.h"
+#include "psa/crypto.h"       /* Mbed TLS 4 (ESP-IDF 6): SHA-256 goes through PSA */
 
 #ifdef AOS_SIM
   #include <pthread.h>
@@ -475,7 +475,8 @@ static void job_check(void)
 }
 
 typedef struct {
-    mbedtls_sha256_context sha;
+    psa_hash_operation_t   sha;
+    bool                   hash_failed;     /* any PSA step failed: the image is not verifiable */
     bool                   flash_failed;
 } sink_t;
 
@@ -485,7 +486,9 @@ AOS_BSS_PSRAM static aos_fetch_t s_dl;
 static bool ota_sink(void *ctx, const uint8_t *data, size_t len)
 {
     sink_t *k = ctx;
-    mbedtls_sha256_update(&k->sha, data, len);
+    if (!k->hash_failed && psa_hash_update(&k->sha, data, len) != PSA_SUCCESS) {
+        k->hash_failed = true;      /* checked after the download: never installed */
+    }
     if (!aos_hal_ota_write(data, len)) {
         k->flash_failed = true;     /* write() aborted already */
         return false;
@@ -524,8 +527,9 @@ static void job_install(void)
     aos_fetch_t *f = &s_dl;
     memset(k, 0, sizeof *k);
     memset(f, 0, sizeof *f);
-    mbedtls_sha256_init(&k->sha);
-    mbedtls_sha256_starts(&k->sha, 0);
+    k->sha = psa_hash_operation_init();
+    k->hash_failed = psa_crypto_init() != PSA_SUCCESS ||
+                     psa_hash_setup(&k->sha, PSA_ALG_SHA_256) != PSA_SUCCESS;
     f->url = o->url;
     f->sink = ota_sink;
     f->ctx = k;
@@ -539,8 +543,14 @@ static void job_install(void)
     int rc = aos_fetch_get(f);
     uint32_t got = f->got;
     unsigned char sum[32];
-    mbedtls_sha256_finish(&k->sha, sum);
-    mbedtls_sha256_free(&k->sha);
+    size_t sum_len = 0;
+    if (k->hash_failed ||
+        psa_hash_finish(&k->sha, sum, sizeof sum, &sum_len) != PSA_SUCCESS ||
+        sum_len != sizeof sum) {
+        k->hash_failed = true;
+    }
+    psa_hash_abort(&k->sha);        /* releases it on every path; harmless after finish */
+    bool hash_failed = k->hash_failed;
     bool flash_failed = k->flash_failed;
     char host[sizeof f->host];
     snprintf(host, sizeof host, "%s", f->host);
@@ -562,6 +572,11 @@ static void job_install(void)
     if (got != o->size) {
         aos_hal_ota_abort();
         fail(AOS_UPD_E_DAMAGED, "image: %u B and not the %u published", (unsigned)got, (unsigned)o->size);
+        return;
+    }
+    if (hash_failed) {
+        aos_hal_ota_abort();
+        fail(AOS_UPD_E_OTHER, "image: its SHA-256 could not be computed, so it is not installed");
         return;
     }
     char hex[65];

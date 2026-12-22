@@ -4803,7 +4803,9 @@ bool aos_hal_ftm_measure(const uint8_t mac[6], uint8_t channel, uint8_t frames)
         .channel = channel,
         .frm_count = frames ? frames : 16,
         .burst_period = 2,
-        .use_get_report_api = true,
+        /* ESP-IDF 6 removed .use_get_report_api: the get-report flow it
+         * selected is now the only one. The WIFI_EVENT_FTM_REPORT handler
+         * keeps releasing the driver's report with esp_wifi_ftm_get_report(). */
     };
     memcpy(cfg.resp_mac, mac, 6);
     if (esp_wifi_ftm_initiate_session(&cfg) != ESP_OK) {
