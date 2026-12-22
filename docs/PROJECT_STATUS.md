@@ -1,0 +1,143 @@
+# Project status
+
+PocketOS is a fork of AmoledOS (charliejgallo/ESP32S3_AmoledOS) being moved to
+ESP-IDF 6.1.1 and, after that, ported to the **Waveshare
+ESP32-S3-Touch-AMOLED-1.91-M** (SKU 28871). This page is the current state of
+that work: what is done, what is verified and how, and what must not be done
+yet. It is kept in the repository so that nothing essential lives only in a
+person's notes or an assistant's memory.
+
+Last updated: 2026-12-22, Phase 3.5.
+
+## Targets
+
+| | |
+| --- | --- |
+| Framework | ESP-IDF **v6.1.1**, target `esp32s3` |
+| Compiler | GCC 15.2.0 (`esp-15.2.0_20251204`) |
+| C library | Newlib (selected in `sdkconfig.defaults`; ESP-IDF 6 defaults to Picolibc) |
+| Crypto | Mbed TLS 4.1.1 / PSA Crypto |
+| Branch | `migration/esp-idf-6.1` (nothing committed yet; see "Rules") |
+| Hardware (port target) | ESP32-S3, 16 MB flash, 8 MB octal PSRAM, microSD ≥ 8 GB, 1000 mAh LiPo |
+
+The code still describes the board AmoledOS was written for
+([HARDWARE.md](HARDWARE.md), the Waveshare 1.8"). No pin, panel or power
+assumption has been changed for the 1.91-M yet.
+
+## Phases
+
+| Phase | Scope | State |
+| --- | --- | --- |
+| 1 | Dependencies and build system for ESP-IDF 6.1.1 | done |
+| 2 | Mbed TLS 4 / PSA (HTTPS, OTA and Store hashing, link keys, MD5), removed Wi-Fi FTM field, IDF 6 header moves | done; firmware builds |
+| — | Move the working copy to a path without spaces | done (see below) |
+| 3 | Dynamic module ABI and module build migration | done, reviewed — [MODULE-ABI.md](MODULE-ABI.md), [PHASE3-MODULE-REPORT.md](PHASE3-MODULE-REPORT.md) |
+| 3.5 | Stabilization and independence: build compatibility identifier, PSRAM atomics, inherited defects, loader pin, Store/OTA off and repointed, SPI bus-lock patch, app inventory | in review — [PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md), [APP_INVENTORY.md](APP_INVENTORY.md), [DISTRIBUTION.md](DISTRIBUTION.md) |
+| 4 | Waveshare 1.91-M hardware port | **not started**; waits for the Phase 3.5 review |
+
+### Why the path must not contain spaces
+
+`espressif/esp_audio_codec` passes its library directory to the linker without
+quotes, so a checkout under a path with a space fails to link
+(`cannot find …/lib/esp32s3`). The working copy was moved to a path without
+spaces; nothing in the repository was patched around it. An upstream report
+is drafted and **not filed**. The build scripts refuse a path with spaces.
+
+## Building
+
+* Firmware on Windows: `tools/build_firmware.ps1` (activates the given ESP-IDF
+  for its own process; changes nothing global).
+* Modules on Windows: `tools/build_apps.ps1`; macOS/Linux: `tools/build_apps.sh`.
+  Both need the firmware built first. See [MODULE-ABI.md](MODULE-ABI.md).
+* Everything else: [BUILDING.md](BUILDING.md).
+
+Machine-specific locations (the ESP-IDF, tools and Python paths of the
+development workstation) are recorded in the untracked
+`docs/internal/ESP_IDF_6_MIGRATION_PROGRESS.md`, not here.
+
+## Verified, and how
+
+| What | How | Kind |
+| --- | --- | --- |
+| Firmware builds | official build, exit 0, the same three warnings as before | static |
+| Firmware fits | `amoledos.bin` 0x43DF40 (4.45 MB) in a 5 MB OTA slot, about 15 % free; bootloader 35 % free | static |
+| Internal RAM | DIRAM 42.05 % used at link time (+208 B against Phase 3); IRAM 100 % as before | static |
+| Symbol table | 2,987 symbols (Phase 3: 2,978, plus the eight atomic libcalls and `aos_update_enabled`); regenerating from the build gives a byte-identical table; all defined in the ELF | static |
+| Build compatibility identifier | firmware `PCOMPAT1-8abb21c3bac8a5c7805fae7f9f76947c`; `tools/tests` 11/11; the firmware's reader in Espressif's QEMU (ESP32-S3) 21/21 (4 real modules accepted; a Phase 3 module refused as legacy; a module of another build refused as a mismatch; 15 altered or synthetic files) | static, emulator |
+| Modules | all 115 (74 apps, 40 watchfaces, 1 loader test) rebuilt and checked against this firmware: **115/115 pass** every check, including the identifier and the atomics check; each grew by the 96–100 B identifier section only ([PHASE35-STABILIZATION-REPORT.md](PHASE35-STABILIZATION-REPORT.md)) | static |
+| PSRAM atomics | no `S32C1I` left in DOOM, Game Boy, NES; the libcalls run from IRAM with an internal-RAM lock | static |
+| Upstream independence | no upstream repository, release or manifest name in the firmware image; OTA download, Store install and portal firmware upload compiled off; `esp_ota_begin()` not linked | static |
+| SPI bus-lock fix | ESP-IDF commit a16c0037 applied to a build-local copy, version- and hash-checked; ESP-IDF installation unchanged | static |
+| Firmware reproducible (Phase 3) | a clean build into a fresh directory gives the same image apart from the compile time in the app descriptor and the hashes over it | static |
+| TLS, OTA, Store, link (Phase 2) | code review of the PSA changes: certificate verification unchanged, hash failures refuse the image | static |
+
+**Nothing has been run on a board.** Every result above is a build or
+inspection result; none shows that the firmware boots or that a module runs.
+
+## Open risks
+
+| Risk | Where | Note |
+| --- | --- | --- |
+| Nothing has run on hardware | everything | the identifier gate, the atomics change and the SPI fix are verified statically and in the emulator only |
+| No firmware authenticity | images and catalogues are not signed; no secure boot | every firmware install path (OTA download, portal upload, rollback to the other slot) is off by default until a design exists ([DISTRIBUTION.md](DISTRIBUTION.md)); serial flashing is unrestricted |
+| Display adaptation | all modules | laid out for 368 × 448; the target is 240 × 536 ([APP_INVENTORY.md](APP_INVENTORY.md)) |
+| Audio hardware unconfirmed | target board | the published specification lists no speaker or microphone |
+| ESP-IDF upgrade | `tools/idf-patches` | the SPI patch refuses any version but 6.1.1, on purpose; drop it once the fix is released |
+| GCC 15 code-generation changes reach modules | `project_so()` flags | `{0}` unions, `malloc` DCE; ESP-IDF restores the old behaviour for the firmware only |
+| Upstream branding outside the firmware | `site/`, Pages workflow, `map_pack.py` User-Agent | installs nothing; listed in DISTRIBUTION.md |
+| Remaining firmware warnings | `aos_hal_esp32.c` (deprecated `esp_sleep_get_wakeup_cause`), `aos_app_settings.c` (two unused functions) | harmless at build time |
+| Untested tooling | `tools/build_apps.sh`, `tools/update_harness.c` | no macOS/Linux host and no host C compiler here |
+
+Resolved in Phase 3.5: atomics on PSRAM, the Store and updater pointing at
+upstream, the ESP-IDF SPI patch, the two inherited module build defects, and
+the loader version mismatch between firmware and modules.
+
+## Storage architecture (constraint for later phases)
+
+Not implemented in Phase 3; recorded so later work preserves it.
+
+| Where | What |
+| --- | --- |
+| Flash (16 MB) | core OS, drivers, LVGL, essential services, the app loader, recovery, OTA |
+| microSD (≥ 8 GB) | apps, games, watchfaces, emulators, ROMs, assets, media, themes, saves |
+
+* Dynamic loading is mandatory: applications are modules on the card, not
+  linked into the firmware.
+* The OS must boot and offer recovery and settings **without a card**.
+  Statically the code already tolerates it — the card mount result is kept as
+  a flag, built-in apps (Settings among them) are registered regardless, and
+  the chosen watchface is mounted from the flash partition — but it has not
+  been tried on hardware.
+* Today's layout (`partitions.csv`): two 5 MB OTA slots, a 5 MB `storage`
+  partition (installed watchfaces), 512 KB core dump; about 384 KB of the
+  16 MB is unallocated. There is no separate recovery image. A recovery
+  partition is a later, approved change to the partition table, not part of
+  Phase 3.
+
+## Rules for this work
+
+* Do not flash, erase or otherwise modify the physical board; do not change
+  partitions on the device, eFuses, flash encryption or secure boot; do not
+  assume GPIO mappings; do not connect the battery without confirming
+  polarity.
+* Before the first flash: identify the exact hardware, back up the full 16 MB
+  flash, verify the backup reads back, document recovery, and get explicit
+  approval.
+* No commit, push, history rewrite or branch deletion without approval. No
+  external bug report without approval.
+* Do not modify the global ESP-IDF or Python installation to fix application
+  code.
+* Never disable certificate verification or authentication, or add an insecure
+  fallback, to make something build.
+* Do not remove the loader or link apps statically to make the firmware
+  compile; do not mass-update dependencies or remove features to silence
+  errors.
+* Keep machine-specific paths and settings out of tracked files.
+* The pre-migration copy of the repository and its backup are kept untouched.
+
+## Next
+
+Review Phase 3.5. Then, each step with approval: commit the migration branch
+and reconcile it with `main`'s documentation commits by an ordinary merge;
+start the hardware port by identifying the board and backing up its flash,
+not by flashing.

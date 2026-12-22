@@ -8,7 +8,7 @@ other.
 
 | For | Install |
 | --- | --- |
-| Firmware | ESP-IDF **v5.5** (`~/esp/esp-idf`) |
+| Firmware | ESP-IDF **v6.1.1** (GCC 15.2), in a checkout path **without spaces** (see [PROJECT_STATUS.md](PROJECT_STATUS.md)) |
 | Simulator | `brew install sdl2 cmake` |
 | Fonts | `brew install node && npm install -g lv_font_conv` (only to regenerate) |
 
@@ -18,6 +18,14 @@ other.
 source ~/esp/esp-idf/export.sh
 idf.py set-target esp32s3
 idf.py build
+```
+
+On Windows, `tools/build_firmware.ps1` does the same for one PowerShell
+process, activating the ESP-IDF you name instead of relying on a global one:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build_firmware.ps1 `
+    -IdfPath <esp-idf> -ToolsPath <IDF_TOOLS_PATH> -PythonEnvPath <python venv>
 ```
 
 **The symbol table needs two passes.** Dynamic apps resolve LVGL, the HAL and
@@ -30,13 +38,19 @@ python3 tools/gen_symbols.py    # writes components/aos_dynapp/aos_symbols.c
 idf.py build                    # second pass, now with the table
 ```
 
+The firmware's configure step also prints its **build compatibility
+identifier** (`PocketOS build compatibility identifier: PCOMPAT1-…`) and writes
+it to `build/aos_compat.json`. Every module must be built against it
+([MODULE-ABI.md](MODULE-ABI.md)). After `gen_symbols.py` changes the table, the
+second pass reconfigures and the identifier changes with it.
+
 Flash and monitor:
 
 ```bash
 idf.py -p /dev/cu.usbmodem* flash monitor
 ```
 
-The firmware is ~3.0 MB in a 5 MB partition.
+The firmware is ~4.45 MB in a 5 MB partition (ESP-IDF 6.1.1, about 15 % left).
 
 **The build carries the RAM audit's levers, on by default.** `sdkconfig.defaults`
 holds the configuration measured in [RAM-AUDIT.md](RAM-AUDIT.md) — the apps'
@@ -65,12 +79,42 @@ the old configuration without a word. (`idf.py fullclean` does not remove it.)
 
 ## Patches to ESP-IDF
 
-`tools/idf-patches/` holds fixes the firmware needs and upstream has not
-shipped. `./tools/idf-patches/apply.sh` applies them to `$IDF_PATH` (or
-`~/esp/esp-idf`), once; `--check` only says which are in. Today there is
-one: `spi_bus_lock.c` reading `acquiring_dev` twice in the SPI interrupt
-([espressif/esp-idf#18527](https://github.com/espressif/esp-idf/issues/18527)),
-a NULL dereference now and then with the radio up and the panel flushing.
+The ESP-IDF installation is never modified. `tools/idf-patches/idf_patches.cmake`,
+included by the top-level `CMakeLists.txt` after `project()`, builds a patched
+copy of the affected file in the build directory and swaps it into the
+component's library in place of the original. Today there is one:
+
+**0001 `spi_bus_lock.c`** (`esp_hw_support`). In `bg_exit_core()` the SPI
+interrupt reads the volatile `lock->acquiring_dev` several times, and after a
+reschedule it resumes whatever the field holds instead of the device the
+scheduler chose. Another core can clear the field between the reads, and then
+`resume_dev_in_isr(NULL)` crashes (LoadProhibited at 0x0;
+[espressif/esp-idf#18527](https://github.com/espressif/esp-idf/issues/18527)).
+Upstream fixed it on master in commit `a16c0037`, which is not in v6.1.1. The
+patch is exactly that commit.
+
+`tools/idf-patches/spi_bus_lock.py` does the work, and any failure stops the
+configure step with the reason:
+
+1. It refuses any ESP-IDF but 6.1.1. For another version, check whether
+   `a16c0037` is in it: if it is, remove the include; if not, port the patch.
+2. It refuses an installed `spi_bus_lock.c` whose SHA-256 is not the pristine
+   v6.1.1 file (`fc0d43dc…`), for instance one patched by the old `apply.sh`.
+   Restore such a file with `git checkout -- components/esp_hw_support/spi_bus_lock.c`
+   in the ESP-IDF tree.
+3. It applies three hunks, each of which must match exactly once.
+4. It requires the result to be upstream's fixed file byte for byte
+   (`f440987d…`), plus a two-line header (`39d66307…`).
+5. It writes `build/idf_patches/spi_bus_lock.c` only when the content
+   changes, so it is idempotent.
+
+The copy keeps the name `spi_bus_lock.c`, so the archive member and any linker
+fragment still match. Its placement depends on attributes and the
+configuration, as before: with this `sdkconfig` the bus-lock interrupt
+functions are in flash, before and after. `tools/idf-patches/apply.sh` no
+longer patches anything and only reports whether the tree is pristine.
+`0001-….patch` is the same change as a diff, for reading.
+
 The firmware also keeps every user of the panel's SPI on one core, so it does
 not crash without the patch; the patch closes the bug in the driver as well.
 
@@ -218,6 +262,18 @@ In practice, use the script — it does three things that are easy to forget:
 ./tools/build_apps.sh gemas      # just one
 ```
 
+On Windows:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build_apps.ps1 `
+    -IdfPath <esp-idf> -ToolsPath <IDF_TOOLS_PATH> -PythonEnvPath <venv> [-Modules gemas] [-IncludeTests]
+```
+
+It builds every module even when one fails, adds the loader tests of
+`tools/so_tests` with `-IncludeTests`, and writes a compatibility matrix to
+`build/module-report` (`modules.json`, `.csv`, `.md`). Both scripts need the
+firmware built first and share the same helpers, so they check the same
+things.
 1. It deletes `build/so_objs` first. `project_so()` declares its objects with
    `DEPENDS` on the `.c` alone, so a change in `aos_app.h` does *not* trigger a
    rebuild: `idf.py so` relinks a stale object and announces "Build Shared
@@ -226,15 +282,29 @@ In practice, use the script — it does three things that are easy to forget:
 3. It checks that every undefined symbol is in the firmware's table — otherwise
    the app fails only when it is loaded on the board.
 
-It also derives each app's LVGL configuration from the firmware's. That is not
-tidiness: `lv_global_t` has fields under `#if` guards, so a mismatched config
-makes every inline LVGL function the app compiles write into the wrong field —
-silent corruption that neither heap poisoning nor a stack watchpoint detects.
+(2) and (3), and the relocation types, the C library, embedded local paths,
+the build compatibility identifier and the absence of hardware atomics, are
+checked by `tools/check_module.py`; [MODULE-ABI.md](MODULE-ABI.md) lists them
+all. Each module's own `build/aos_compat.json` holds the inputs of its
+identifier; `python tools/compat_id.py diff apps/x/build/aos_compat.json
+build/aos_compat.json` says what differs when a module and the firmware
+disagree.
 
-The `.so` compiles with `-Os -ffunction-sections -fdata-sections`, set by hand
-in `components/elf_loader/elf_loader.cmake` (the copy in `managed_components`
-is not the one used: `apps/common.cmake` puts ours first on the module path,
-and an app's own `sdkconfig` optimisation level does not reach these flags).
+It also derives each app's LVGL and C library configuration from the
+firmware's (`tools/module_sync.py`). That is not tidiness: `lv_global_t` has
+fields under `#if` guards, so a mismatched config makes every inline LVGL
+function the app compiles write into the wrong field — silent corruption that
+neither heap poisoning nor a stack watchpoint detects. The C library is the
+same story with `struct _reent` and `FILE`: ESP-IDF 6 defaults new projects to
+Picolibc while the firmware uses Newlib.
+
+The `.so` compiles with `AOS_MODULE_CODEGEN_FLAGS` (`-fPIC -Os
+-ffunction-sections -fdata-sections -mdisable-hardware-atomics`), defined in
+`components/elf_loader/aos_module_contract.cmake` and part of the identifier.
+The loader that `project_so()` comes from is the repository's
+`components/elf_loader`: every module manifest pins it with `override_path`,
+and `apps/common.cmake` puts it first on the module path. An app's own
+`sdkconfig` optimisation level does not reach these flags.
 Its `.text` runs from PSRAM through the MMU since the RAM audit, so an app is
 no longer refused for its size; `-Os` stays because the code is fetched
 through a 16 KB instruction cache and a small `.text` misses it less.
@@ -250,6 +320,13 @@ The firmware loads the `.so` files once at startup, so the script restarts the
 board when it finishes.
 
 ## Updating the firmware over WiFi
+
+> **PocketOS:** off by default. The firmware refuses `/api/ota` (HTTP 403)
+> unless it was built with `CONFIG_POCKETOS_WEB_FW_UPLOAD_ENABLE`, and the
+> watch's own update needs `CONFIG_POCKETOS_OTA_ENABLE`: an image is checked
+> for integrity, not authenticity ([DISTRIBUTION.md](DISTRIBUTION.md)). For a
+> development board, enable the upload in your own `sdkconfig` only, or flash
+> over the cable. What follows is how it works when enabled.
 
 Since v0.1.2 the firmware goes over the network too, so the cable is only
 needed the first time:

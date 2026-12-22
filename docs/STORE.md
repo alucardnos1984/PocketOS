@@ -1,5 +1,10 @@
 # The Store
 
+> **PocketOS:** refreshing the catalogue and installing are off in this build
+> until official PocketOS releases exist (`CONFIG_POCKETOS_STORE_ENABLE`); see
+> [DISTRIBUTION.md](DISTRIBUTION.md). Every `.so` is also checked for this
+> firmware's build compatibility identifier ([MODULE-ABI.md](MODULE-ABI.md)).
+
 From v0.18.0 the portal has a **Store** page (`http://<watch>.local/tienda`,
 under Apps in the side menu): the apps and watchfaces of the latest published
 release, with their icons, pictures and a line about each, and a button that
@@ -44,7 +49,7 @@ The page decides what an install is: it sends the watch, for each file, where
 it goes, its size, its SHA-256 and its address. The watch does not take the
 page's word for it:
 
-- **Only the release's addresses**: `https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/download/…`,
+- **Only the release's addresses**: `https://github.com/alucardnos1984/PocketOS/releases/download/…`,
   or the test source's host while one is set (below).
 - **Only where a piece may go**: `apps/<name>.so|.html|.pak[.N]` on the card,
   `faces/face_<x>.so|.html` in the flash, `lang/<xx>/<id>.lang` on the card.
@@ -79,14 +84,14 @@ python3 tools/gen_store.py --release v0.18.0 --apps <apps.zip unzipped> --lang <
 gh release upload v0.18.0 build/store/*
 ```
 
-`build/store` is flat, the way a release keeps its files: `amoledos-store.json`
+`build/store` is flat, the way a release keeps its files: `pocketos-store.json`
 and one file per piece — `clima.so`, `clima.html`, `monsterhop.pak.1`,
 `face_agua.so`, `lang-en-aos.clima.lang` (two languages share a name, so the
 language goes in front). For v0.17.0's apps that is 168 files, 32.7 MB, and a
 catalogue of 63 KB.
 
 ```json
-{"schema":1,"release":"v0.18.0","date":"…","abi":2,"repo":"charliejgallo/ESP32S3_AmoledOS",
+{"schema":1,"release":"v0.18.0","date":"…","abi":2,"repo":"alucardnos1984/PocketOS",
  "cats":[{"id":"juegos","name":{"es":"Juegos","en":"Games","de":"Spiele"}}, …],
  "items":[{"kind":"app","id":"demo.golf","file":"golf","cat":"juegos",
            "name":{"es":"Golf","en":"Golf","de":"Golf"},"about":{"es":"…","en":"…","de":"…"},
@@ -117,9 +122,9 @@ update the firmware first, and the buttons are off.
 
 ```bash
 python3 tools/gen_store.py --release v0.18.0-test --apps … --lang … --out /tmp/store \
-    --base http://<mac>:18395/ --pictures https://raw.githubusercontent.com/charliejgallo/ESP32S3_AmoledOS/main/docs/img/
+    --base http://<mac>:18395/ --pictures https://raw.githubusercontent.com/alucardnos1984/PocketOS/main/docs/img/
 (cd /tmp/store && python3 -m http.server 18395)
-curl -X POST http://<watch>/api/store --data-urlencode "fuente=http://<mac>:18395/amoledos-store.json" -d accion=refrescar
+curl -X POST http://<watch>/api/store --data-urlencode "fuente=http://<mac>:18395/pocketos-store.json" -d accion=refrescar
 curl -X POST http://<watch>/api/store -d fuente=           # back to the official one
 ```
 

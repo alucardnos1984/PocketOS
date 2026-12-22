@@ -1,5 +1,9 @@
 # Updating from the watch
 
+> **PocketOS:** downloading updates is off in this build until official PocketOS
+> releases exist (`CONFIG_POCKETOS_OTA_ENABLE`). See [DISTRIBUTION.md](DISTRIBUTION.md).
+> The addresses below are PocketOS's own; none of the files exists yet.
+
 From v0.18.0 the watch updates its own firmware: **Settings → System →
 Update**. It reads a small file that every release carries, says whether the
 release is newer than what runs, and downloads and installs it when asked. No
@@ -7,7 +11,9 @@ computer, no cable, no portal.
 
 The portal's way (`tools/install_fw.sh`, or the image dropped on its front
 page) is still there and is what a build of your own goes in by
-([BUILDING.md](BUILDING.md)).
+([BUILDING.md](BUILDING.md)). In PocketOS it is off by default as well
+(`CONFIG_POCKETOS_WEB_FW_UPLOAD_ENABLE`), and so is going back to the other
+slot while no install path is on ([DISTRIBUTION.md](DISTRIBUTION.md)).
 
 ## Using it
 
@@ -33,7 +39,7 @@ the apps of ABI 2, so they keep working until the Store updates them.
 ## What keeps it safe
 
 - **Only the latest published release.** The watch asks for
-  `releases/latest/download/amoledos-update.json`, which GitHub answers with
+  `releases/latest/download/pocketos-update.json`, which GitHub answers with
   the newest release that is neither a draft nor a pre-release.
 - **The image is the one published.** The manifest gives its size and its
   SHA-256; the image is hashed as it arrives, and the watch points the
@@ -52,7 +58,7 @@ the apps of ABI 2, so they keep working until the Store updates them.
 
 ## What a release carries
 
-`amoledos-update.json`, beside `amoledos.bin`, written by
+`pocketos-update.json`, beside `amoledos.bin`, written by
 `tools/gen_update.py` from the very `amoledos.bin` that is uploaded:
 
 ```json
@@ -61,7 +67,7 @@ the apps of ABI 2, so they keep working until the Store updates them.
  "ver": "v0.18.0",
  "date": "2026-11-26",
  "abi": 2,
- "url": "https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/download/v0.18.0/amoledos.bin",
+ "url": "https://github.com/alucardnos1984/PocketOS/releases/download/v0.18.0/amoledos.bin",
  "size": 4102432,
  "sha256": "…",
  "notes_es": "…", "notes_en": "…", "notes_de": "…"
@@ -86,7 +92,7 @@ does, redirects included; or any folder with a manifest from
 `python3 -m http.server`. The watch is pointed at it from the portal:
 
 ```bash
-curl -X POST http://<watch>/api/update --data-urlencode "fuente=http://<mac>:18394/amoledos-update.json" -d accion=buscar
+curl -X POST http://<watch>/api/update --data-urlencode "fuente=http://<mac>:18394/pocketos-update.json" -d accion=buscar
 curl http://<watch>/api/update
 curl -X POST http://<watch>/api/update -d accion=instalar
 curl -X POST http://<watch>/api/update -d accion=reiniciar
@@ -95,7 +101,9 @@ curl -X POST http://<watch>/api/update -d fuente=          # back to the officia
 
 While a test source is set, the page says so in yellow, and only then may
 the image come over plain `http://`. `tools/update_harness.c` runs the same
-code on the Mac against GitHub and against the test server (26 cases).
+code on the Mac against GitHub and against the test server (26 cases). It is
+built with `-DCONFIG_POCKETOS_OTA_ENABLE=1` (see its header), since downloading
+is off by default.
 
 ## From the portal
 
