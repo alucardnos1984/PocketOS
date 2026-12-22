@@ -143,6 +143,21 @@ EXTRA_SYMBOLS = [
     # app can say where its heap goes, which is the only way an interpreter
     # fits without eating the scarce RAM.
     "heap_caps_malloc", "heap_caps_realloc", "heap_caps_free",
+    # --------------------------------------------------------------------
+    # The 32-bit atomics (Phase 3.5, docs/MODULE-ABI.md "Atomics in PSRAM").
+    # A module keeps its data in PSRAM, where the S3's S32C1I instruction is
+    # not safe, so modules are compiled -mdisable-hardware-atomics like the
+    # firmware (CONFIG_STDATOMIC_S32C1I_SPIRAM_WORKAROUND). gcc then turns
+    # every 4-byte read-modify-write into one of these calls, which esp_libc
+    # implements in IRAM: S32C1I for an internal address, a spinlock for an
+    # external one. Plain 4-byte loads and stores stay inline. Only the
+    # 4-byte family is lent: it is what the modules use, and an 8-, 2- or
+    # 1-byte atomic shows up as a missing symbol in check_module.py instead
+    # of a crash.
+    "__atomic_compare_exchange_4", "__atomic_exchange_4",
+    "__atomic_fetch_add_4", "__atomic_fetch_sub_4",
+    "__atomic_fetch_and_4", "__atomic_fetch_or_4",
+    "__atomic_fetch_xor_4", "__atomic_fetch_nand_4",
 ]
 
 # Symbols that are never exported: internals of the compiler, of the linker or

@@ -3,8 +3,8 @@
  *
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_ble
- * Mas 122 funciones de libc/libm agregadas a mano.
- * Total: 2978 simbolos.
+ * Mas 130 funciones de libc/libm agregadas a mano.
+ * Total: 2986 simbolos.
  */
 
 #include <stddef.h>
@@ -14,6 +14,14 @@
 #pragma GCC diagnostic ignored "-Wbuiltin-declaration-mismatch"
 extern int LODEPNG_VERSION_STRING;
 extern int __addsf3;
+extern int __atomic_compare_exchange_4;
+extern int __atomic_exchange_4;
+extern int __atomic_fetch_add_4;
+extern int __atomic_fetch_and_4;
+extern int __atomic_fetch_nand_4;
+extern int __atomic_fetch_or_4;
+extern int __atomic_fetch_sub_4;
+extern int __atomic_fetch_xor_4;
 extern int __bswapsi2;
 extern int __divdi3;
 extern int __divsf3;
@@ -2995,6 +3003,14 @@ extern int vsnprintf;
 const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(LODEPNG_VERSION_STRING),
     ESP_ELFSYM_EXPORT(__addsf3),
+    ESP_ELFSYM_EXPORT(__atomic_compare_exchange_4),
+    ESP_ELFSYM_EXPORT(__atomic_exchange_4),
+    ESP_ELFSYM_EXPORT(__atomic_fetch_add_4),
+    ESP_ELFSYM_EXPORT(__atomic_fetch_and_4),
+    ESP_ELFSYM_EXPORT(__atomic_fetch_nand_4),
+    ESP_ELFSYM_EXPORT(__atomic_fetch_or_4),
+    ESP_ELFSYM_EXPORT(__atomic_fetch_sub_4),
+    ESP_ELFSYM_EXPORT(__atomic_fetch_xor_4),
     ESP_ELFSYM_EXPORT(__bswapsi2),
     ESP_ELFSYM_EXPORT(__divdi3),
     ESP_ELFSYM_EXPORT(__divsf3),

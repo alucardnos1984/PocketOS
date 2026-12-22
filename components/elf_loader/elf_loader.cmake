@@ -127,7 +127,8 @@ macro(project_so project_name)
         # carga mas rapido, asi que la bandera se queda.
         #
         # PocketOS (Phase 3.5): the code generation flags now come from
-        # aos_module_contract.cmake, which feeds them into the build
+        # aos_module_contract.cmake, which also adds -mdisable-hardware-atomics
+        # (module data is in PSRAM) and feeds them into the build
         # compatibility identifier the firmware checks before loading.
         set(so_compile_flags -c
                              ${AOS_MODULE_CODEGEN_FLAGS}

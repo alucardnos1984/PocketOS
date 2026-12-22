@@ -13,11 +13,17 @@
 #                                link them
 #   -Os -ffunction-sections
 #   -fdata-sections              size, and --gc-sections (elf_loader.cmake)
+#   -mdisable-hardware-atomics   module data lives in PSRAM, where the S3's
+#                                S32C1I instruction is unsafe; atomics become
+#                                calls into the firmware's esp_libc, as they
+#                                are for the firmware itself
+#                                (CONFIG_STDATOMIC_S32C1I_SPIRAM_WORKAROUND)
 set(AOS_MODULE_CODEGEN_FLAGS
     -fPIC
     -Os
     -ffunction-sections
-    -fdata-sections)
+    -fdata-sections
+    -mdisable-hardware-atomics)
 
 # Bump when the loader's behaviour changes in a way the version and relocation
 # set do not show (a fix to how a section is mapped, for instance). It makes
