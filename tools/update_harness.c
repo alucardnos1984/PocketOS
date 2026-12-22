@@ -182,7 +182,7 @@ case3:
         s = wait_job(60);
         aos_update_status(&st);
         /* the file served, to compare */
-        snprintf(url, sizeof url, "%s/good/amoledos.bin", base);
+        snprintf(url, sizeof url, "%s/good/pocketos.bin", base);
         char *img = NULL;
         uint32_t ilen = 0;
         aos_fetch_text(url, 8u << 20, &img, &ilen, NULL);

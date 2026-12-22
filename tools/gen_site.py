@@ -524,7 +524,7 @@ def firmware(fw_dir, out, version):
     dst = os.path.join(out, "firmware")
     os.makedirs(dst, exist_ok=True)
     parts = []
-    # "--flash_mode dio ... 0x0 bootloader/bootloader.bin 0x20000 amoledos.bin ..."
+    # "--flash_mode dio ... 0x0 bootloader/bootloader.bin 0x20000 pocketos.bin ..."
     for off, rel in zip(args, args[1:]):
         if not re.fullmatch(r"0x[0-9a-fA-F]+", off):
             continue

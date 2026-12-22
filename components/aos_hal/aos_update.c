@@ -5,7 +5,7 @@
  * The manifest is one flat JSON object, written by tools/gen_update.py:
  *
  *   {"schema":1,"ver":"v0.18.0","date":"2026-11-26","abi":2,
- *    "url":"https://github.com/<owner>/<repo>/releases/download/v0.18.0/amoledos.bin",
+ *    "url":"https://github.com/<owner>/<repo>/releases/download/v0.18.0/pocketos.bin",
  *    "size":4081536,"sha256":"<64 hex>",
  *    "notes_es":"...","notes_en":"...","notes_de":"..."}
  *

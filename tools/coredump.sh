@@ -2,9 +2,9 @@
 #
 # The last panic, decoded on the Mac.
 #
-#   ./tools/coredump.sh [host]                 charlie.local by default
+#   ./tools/coredump.sh [host]                 pocketos.local by default
 #   ERASE=1 ./tools/coredump.sh ...            and forgets it on the watch afterwards
-#   ELF=path/to/amoledos.elf ./tools/...       that ELF, whatever its sha (at your risk)
+#   ELF=path/to/pocketos.elf ./tools/...       that ELF, whatever its sha (at your risk)
 #
 # Downloads the core dump the watch keeps in flash (GET /api/coredump) and
 # decodes it -the tasks, the registers, the backtraces- against the ELF of THE
@@ -14,11 +14,11 @@
 # stays in flash through any number of restarts until it is erased, and read
 # against the wrong ELF an old dump looks like a new bug pointing at the wrong
 # lines. A firmware installed from a release has its ELF in that release
-# (amoledos.elf.xz): the script looks for it with gh and keeps it only if its
+# (pocketos.elf.xz): the script looks for it with gh and keeps it only if its
 # sha is the dump's. With no ELF of that sha anywhere it stops and says so.
 set -e
 ROOT=${0:a:h:h}
-HOST=${1:-charlie.local}
+HOST=${1:-pocketos.local}
 B="http://$HOST"
 # Off a trusted network the watch's API wants its token (docs/SECURITY.md):
 # AOS_TOKEN=<token> from the portal's Settings, sent with every request.
@@ -56,12 +56,12 @@ elif elfs=($ROOT/build/elf/$sha*.elf(N)) && (( ${#elfs} == 1 )); then
     # by prefix: a dump from a firmware built before the 16-character sha carries 9
     elf=$elfs[1]
     echo "== the firmware that crashed: ${elf#$ROOT/}"
-elif [[ -f $ROOT/build/amoledos.elf && $(shasum -a 256 $ROOT/build/amoledos.elf | cut -c1-${#sha}) == $sha ]]; then
-    elf=$ROOT/build/amoledos.elf
-    echo "== the firmware that crashed: build/amoledos.elf (the one built last)"
+elif [[ -f $ROOT/build/pocketos.elf && $(shasum -a 256 $ROOT/build/pocketos.elf | cut -c1-${#sha}) == $sha ]]; then
+    elf=$ROOT/build/pocketos.elf
+    echo "== the firmware that crashed: build/pocketos.elf (the one built last)"
 elif [[ $ver =~ '^v[0-9]+\.[0-9]+\.[0-9]+$' ]] && command -v gh > /dev/null &&
-     gh release download $ver --repo ${POCKETOS_REPO:-alucardnos1984/PocketOS} -p amoledos.elf.xz -D $tmp > /dev/null 2>&1 &&
-     xz -dc $tmp/amoledos.elf.xz > $tmp/fw.elf &&
+     gh release download $ver --repo ${POCKETOS_REPO:-alucardnos1984/PocketOS} -p pocketos.elf.xz -D $tmp > /dev/null 2>&1 &&
+     xz -dc $tmp/pocketos.elf.xz > $tmp/fw.elf &&
      [[ $(shasum -a 256 $tmp/fw.elf | cut -c1-${#sha}) == $sha ]]; then
     # a released firmware: its ELF goes with the release (from v0.14.0 on)
     mkdir -p $ROOT/build/elf

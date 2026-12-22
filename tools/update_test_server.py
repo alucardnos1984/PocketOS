@@ -3,7 +3,7 @@
 A release, as the watch's updater sees it, served from this machine.
 
     python3 tools/update_test_server.py --port 18393
-    python3 tools/update_test_server.py --port 18393 --bin build/amoledos.bin --ver v0.18.0-prueba
+    python3 tools/update_test_server.py --port 18393 --bin build/pocketos.bin --ver v0.18.0-prueba
 
 It serves two manifests, each in the shape tools/gen_update.py writes:
 
@@ -11,8 +11,8 @@ It serves two manifests, each in the shape tools/gen_update.py writes:
     /bad/pocketos-update.json    the same image with a SHA-256 that is not its
 
 and the image itself behind two redirects, the way GitHub serves a release's
-file: /dl/amoledos.bin -> 302 to /redir/amoledos.bin (a path) -> 302 to an
-absolute address -> /files/amoledos.bin. Without --bin the image is 300 KB of
+file: /dl/pocketos.bin -> 302 to /redir/pocketos.bin (a path) -> 302 to an
+absolute address -> /files/pocketos.bin. Without --bin the image is 300 KB of
 pseudo-random bytes (enough for tools/update_harness.c; the watch would refuse
 it at its first write, which is its own check).
 
@@ -27,7 +27,7 @@ import argparse, hashlib, http.server, json, os, random, socketserver
 ap = argparse.ArgumentParser()
 ap.add_argument('--port', type=int, default=18393)
 ap.add_argument('--bind', default='0.0.0.0')
-ap.add_argument('--bin', help='the image to offer (build/amoledos.bin)')
+ap.add_argument('--bin', help='the image to offer (build/pocketos.bin)')
 ap.add_argument('--ver', default='v99.0.0', help='the version the manifest says')
 ap.add_argument('--abi', type=int, default=2)
 args = ap.parse_args()
@@ -43,7 +43,7 @@ SHA = hashlib.sha256(IMAGE).hexdigest()
 def manifest(base, good):
     return json.dumps({
         'schema': 1, 'ver': args.ver, 'date': '2026-11-25', 'abi': args.abi,
-        'url': base + '/dl/amoledos.bin', 'size': len(IMAGE),
+        'url': base + '/dl/pocketos.bin', 'size': len(IMAGE),
         'sha256': SHA if good else '0' * 64,
         'notes_es': 'Prueba en español: ñandú, café.\nSegunda línea.',
         'notes_en': 'A test, in English.',
@@ -71,11 +71,11 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.send(200, manifest(base, True), 'application/json')
         if p == '/bad/pocketos-update.json':
             return self.send(200, manifest(base, False), 'application/json')
-        if p == '/dl/amoledos.bin':
-            return self.send(302, loc='/redir/amoledos.bin')
-        if p == '/redir/amoledos.bin':
-            return self.send(302, loc=base + '/files/amoledos.bin')
-        if p in ('/files/amoledos.bin', '/good/amoledos.bin'):
+        if p == '/dl/pocketos.bin':
+            return self.send(302, loc='/redir/pocketos.bin')
+        if p == '/redir/pocketos.bin':
+            return self.send(302, loc=base + '/files/pocketos.bin')
+        if p in ('/files/pocketos.bin', '/good/pocketos.bin'):
             return self.send(200, IMAGE)
         return self.send(404, b'not here', 'text/plain')
 

@@ -3,9 +3,9 @@
 # Pushes the firmware to the board over wifi, without the cable.
 #
 #   ./tools/install_fw.sh 192.168.1.116
-#   ./tools/install_fw.sh amoledos.local build/amoledos.bin
+#   ./tools/install_fw.sh pocketos.local build/pocketos.bin
 #
-# It sends build/amoledos.bin -the app on its own, NOT the merged image- to
+# It sends build/pocketos.bin -the app on its own, NOT the merged image- to
 # POST /api/ota, which writes it into the idle slot and points the bootloader
 # at it. Then it asks for the restart and waits for the board to come back.
 #
@@ -17,7 +17,7 @@
 #
 #   - It does not touch NVS. Your wifi, your language, your watchface and the
 #     apps' data survive, which is the whole difference against flashing
-#     amoledos-full.bin over USB.
+#     the full flash set over USB.
 #   - It does not touch the .so files on the card. If the ABI changed, run
 #     ./tools/install_apps.sh afterwards; the loader refuses mismatched apps
 #     and says so in the log.
@@ -32,9 +32,12 @@ curl() { command curl ${AOS_TOKEN:+-H} ${AOS_TOKEN:+"Authorization: Bearer $AOS_
 set -e
 ROOT=${0:a:h:h}
 HOST=${1:?usage: install_fw.sh <ip-or-name> [image.bin]}
-BIN=${2:-$ROOT/build/amoledos.bin}
+BIN=${2:-$ROOT/build/pocketos.bin}
 
 [[ -f $BIN ]] || { echo "$BIN is missing - run 'idf.py build' first"; exit 1; }
+# Only a PocketOS application image for this tree's board (the 1.91-M V2):
+# never an AmoledOS image, the bring-up image or a merged image.
+python3 $ROOT/tools/check_flash.py image $BIN --project pocketos || exit 1
 
 size=$(wc -c < $BIN | tr -d ' ')
 echo "== $(basename $BIN), $size B -> $HOST =="
@@ -42,7 +45,7 @@ echo "== $(basename $BIN), $size B -> $HOST =="
 # Resolve the host to an IP and poll THAT afterwards, not the name.
 #
 # mDNS goes quiet while the board reboots and macOS caches the failure, so
-# "amoledos.local" can stay unresolvable for over a minute after the portal is
+# "pocketos.local" can stay unresolvable for over a minute after the portal is
 # already answering. The first run of this script reported a timeout for a
 # board that had been up for 5 seconds. The address does not change across a
 # reboot -it is the same DHCP lease- so asking curl what it connected to is

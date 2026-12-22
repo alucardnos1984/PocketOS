@@ -6,18 +6,18 @@ Writes pocketos-update.json, the file the watch reads to update itself
     python3 tools/gen_update.py --ver v0.18.0 --notes-dir notes/ --out build/pocketos-update.json
     python3 tools/gen_update.py --ver v0.18.0 --notes-es "..." --notes-en "..." --notes-de "..."
 
-It goes up to the release as one more asset, beside amoledos.bin: the watch
+It goes up to the release as one more asset, beside pocketos.bin: the watch
 asks for .../releases/latest/download/pocketos-update.json, so only the latest
 PUBLISHED release is ever offered, never a draft or a pre-release.
 
 What it says:
 
     ver      the tag. The watch offers it when it is newer than what runs.
-    url      where amoledos.bin is: the release's own address of the asset,
+    url      where pocketos.bin is: the release's own address of the asset,
              with the tag in it, so a later release does not change what an
              earlier manifest points at.
     size, sha256
-             of that amoledos.bin. The watch hashes the image as it arrives
+             of that pocketos.bin. The watch hashes the image as it arrives
              and sets it to boot only when both match.
     abi      AOS_ABI_VERSION of this firmware (components/aos_ui/include/
              aos_app.h). When it is not the running one's, the watch warns
@@ -27,8 +27,9 @@ What it says:
              watch's language (English when its language has none). Keep
              them short: the watch keeps 640 bytes of each.
 
-The image must be the app alone (build/amoledos.bin), the one /api/ota eats,
-not amoledos-full.bin.
+The image must be the app alone (build/pocketos.bin), the one /api/ota eats,
+not a merged image. It must be a PocketOS image for this tree's board:
+tools/check_flash.py checks that before anything is written.
 """
 import argparse
 import datetime
@@ -39,6 +40,8 @@ import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "tools"))
+import check_flash  # noqa: E402
 NOTES_MAX = 640
 
 
@@ -53,7 +56,7 @@ def abi_version():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ver", required=True, help="the release's tag, v0.18.0")
-    ap.add_argument("--bin", default=os.path.join(REPO, "build", "amoledos.bin"))
+    ap.add_argument("--bin", default=os.path.join(REPO, "build", "pocketos.bin"))
     ap.add_argument("--repo", default="alucardnos1984/PocketOS")
     ap.add_argument("--url", help="the image's address, when it is not the release's asset")
     ap.add_argument("--date", default=datetime.date.today().isoformat())
@@ -65,9 +68,12 @@ def main():
 
     if not re.match(r"^v\d+\.\d+\.\d+", a.ver):
         sys.exit("--ver must be a tag like v0.18.0")
-    img = open(a.bin, "rb").read()
-    if img[:1] != b"\xe9":
-        sys.exit("%s is not an ESP app image (amoledos.bin, not the merged one)" % a.bin)
+    try:
+        check_flash.check_app_image(a.bin, "pocketos")
+    except check_flash.CheckError as e:
+        sys.exit("refusing to describe this image: %s" % e)
+    with open(a.bin, "rb") as f:
+        img = f.read()
 
     notes = {}
     for code in ("es", "en", "de"):
@@ -84,7 +90,7 @@ def main():
         "ver": a.ver,
         "date": a.date,
         "abi": abi_version(),
-        "url": a.url or "https://github.com/%s/releases/download/%s/amoledos.bin" % (a.repo, a.ver),
+        "url": a.url or "https://github.com/%s/releases/download/%s/pocketos.bin" % (a.repo, a.ver),
         "size": len(img),
         "sha256": hashlib.sha256(img).hexdigest(),
     }

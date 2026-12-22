@@ -2824,7 +2824,7 @@ static esp_err_t coredump_test_handler(httpd_req_t *req)
 /* GET /api/coredump: the last core dump, raw (ELF), straight from the
  * coredump partition. For the panics that happen with the USB port on the
  * OTG side, where no console can print them. Decode on the Mac with
- * espcoredump.py info_corefile --core <file> --core-format elf build/amoledos.elf.
+ * espcoredump.py info_corefile --core <file> --core-format elf build/pocketos.elf.
  * ?erase=1 clears it. */
 /* The ELF sha the dump carries in its notes (type 8266: the core dump's
  * version, then the app ELF's sha as text), read straight from the
