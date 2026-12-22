@@ -1,7 +1,7 @@
 /*
  * AmoledOS - The firmware's next version, from the watch itself.
  *
- * Each release carries a small file, amoledos-update.json, that says which
+ * Each release carries a small file, pocketos-update.json, that says which
  * version it is and where its image is, with its size and its SHA-256
  * (tools/gen_update.py writes it). This reads the one of the latest
  * PUBLISHED release, says whether it is newer than the firmware running, and
@@ -24,9 +24,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* The latest published release's: a draft or a pre-release reaches nobody. */
+#include "aos_distribution.h"
+
+/* The latest published PocketOS release's: a draft or a pre-release reaches
+ * nobody. PocketOS has published none yet, and downloading is off until it
+ * does (CONFIG_POCKETOS_OTA_ENABLE, docs/DISTRIBUTION.md): this firmware
+ * never reads the upstream AmoledOS releases. */
 #define AOS_UPDATE_URL_DEFAULT \
-    "https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/latest/download/amoledos-update.json"
+    AOS_RELEASES_URL "latest/download/" AOS_UPDATE_MANIFEST_NAME
 
 typedef enum {
     AOS_UPD_IDLE = 0,
@@ -42,7 +47,7 @@ typedef enum {
     AOS_UPD_E_OTHER,
     AOS_UPD_E_NO_NETWORK,   /* the watch is not on a network */
     AOS_UPD_E_NETWORK,      /* could not download: cut, refused, silent */
-    AOS_UPD_E_NOT_THERE,    /* the release has no amoledos-update.json (404) */
+    AOS_UPD_E_NOT_THERE,    /* the release has no pocketos-update.json (404) */
     AOS_UPD_E_CLOCK,        /* no time yet: a certificate cannot be checked */
     AOS_UPD_E_SERVER,       /* the server's certificate does not verify */
     AOS_UPD_E_MANIFEST,     /* the manifest does not read */
@@ -51,6 +56,7 @@ typedef enum {
     AOS_UPD_E_FLASH,        /* the idle slot could not be written */
     AOS_UPD_E_CANCELLED,
     AOS_UPD_E_MEMORY,
+    AOS_UPD_E_DISABLED,     /* downloading updates is off in this build */
 } aos_upd_err_t;
 
 typedef struct {
@@ -71,6 +77,11 @@ typedef struct {
 } aos_update_status_t;
 
 void aos_update_status(aos_update_status_t *out);
+
+/* Whether this build may download updates at all (CONFIG_POCKETOS_OTA_ENABLE).
+ * When it may not, check and install fail at once with AOS_UPD_E_DISABLED
+ * and nothing is fetched, whatever source is saved. */
+bool aos_update_enabled(void);
 
 /* Fetch the manifest. false when a job is running already. */
 bool aos_update_check(void);

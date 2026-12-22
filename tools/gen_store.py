@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Builds the Store's catalogue, amoledos-store.json, and the release files it
-points at (docs/STORE.md).
+Builds the Store's catalogue, pocketos-store.json, and the release files it
+points at (docs/STORE.md, docs/DISTRIBUTION.md).
 
     python3 tools/gen_store.py --release v0.18.0 --apps <apps.zip, unzipped> \
         --lang <lang.zip, unzipped> --out build/store
@@ -10,7 +10,7 @@ What goes into --out is what is uploaded to the release, flat, the way GitHub
 keeps a release's files: one file per piece, so the watch downloads, hashes
 and puts each one in place by itself.
 
-    amoledos-store.json      the catalogue
+    pocketos-store.json      the catalogue
     clima.so, clima.html     an app and its page in the portal
     golf.pak, monsterhop.pak.1 ...   its packs, in the parts the card keeps
     face_agua.so ...         a watchface
@@ -28,6 +28,12 @@ Where each piece comes from:
     sim/sim_fs/lang/{en,de}/_sistema.lang   the names in English and German
     --apps, --lang           the files themselves: the same apps.zip and
                              lang.zip the release carries
+
+Every .so must carry the build compatibility identifier of the firmware it
+is published for (--compat, that firmware's build/aos_compat.json): its entry
+says it ("compat"), and so does the catalogue ("compat" at the top). A module
+without one, or with another, stops the catalogue: the watch would refuse to
+install it anyway (docs/MODULE-ABI.md).
 
 --base is where the watch will find the files: the release's own address by
 default. For a test, any http:// address that serves --out
@@ -47,6 +53,8 @@ import sys
 import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import compat_id  # noqa: E402
 SIM = os.path.join(REPO, "sim", "build", "amoledos_sim")
 
 
@@ -96,11 +104,14 @@ def main():
     ap.add_argument("--apps", required=True, help="apps.zip unzipped: the .so, .html and .pak, and faces/")
     ap.add_argument("--lang", required=True, help="lang.zip unzipped: en/, de/")
     ap.add_argument("--out", default=os.path.join(REPO, "build", "store"))
-    ap.add_argument("--repo", default="charliejgallo/ESP32S3_AmoledOS")
+    ap.add_argument("--repo", default="alucardnos1984/PocketOS")
+    ap.add_argument("--compat", default=os.path.join(REPO, "build", "aos_compat.json"),
+                    help="the firmware's build/aos_compat.json: the identifier every .so must carry")
     ap.add_argument("--base", help="where the files are; the release's address by default")
     ap.add_argument("--pictures", help="where docs/img is read from; raw.githubusercontent at the tag by default")
     a = ap.parse_args()
 
+    firmware_compat = json.load(open(a.compat, encoding="utf-8"))["id"]
     base = a.base or "https://github.com/%s/releases/download/%s/" % (a.repo, a.release)
     if not base.endswith("/"):
         base += "/"
@@ -115,8 +126,16 @@ def main():
 
     def piece(local, dest, asset):
         """Copies a file into --out under its release name; its entry."""
+        entry = {"dest": dest, "url": base + asset, "size": os.path.getsize(local), "sha256": sha256(local)}
+        if asset.endswith(".so"):
+            status, ident = compat_id.module_identifier(local)
+            if status != "ok" or ident != firmware_compat:
+                sys.exit("%s: %s; the firmware is %s. Rebuild it (tools/build_apps.ps1 or .sh)." % (
+                    local, "no compatibility identifier (a legacy build)" if status == "missing"
+                    else "identifier %s" % ident, firmware_compat))
+            entry["compat"] = ident
         shutil.copyfile(local, os.path.join(a.out, asset))
-        return {"dest": dest, "url": base + asset, "size": os.path.getsize(local), "sha256": sha256(local)}
+        return entry
 
     def langs(item_id):
         out = []
@@ -186,17 +205,18 @@ def main():
         "release": a.release,
         "date": datetime.date.today().isoformat(),
         "abi": abi_version(),
+        "compat": firmware_compat,
         "repo": a.repo,
         "cats": src["cats"],
         "items": items,
     }
-    with open(os.path.join(a.out, "amoledos-store.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(a.out, "pocketos-store.json"), "w", encoding="utf-8") as f:
         json.dump(cat, f, ensure_ascii=False, separators=(",", ":"))
     total = sum(i["size"] for i in items)
     print("%s: %d apps, %d watchfaces, %d files, %.1f MB; catalogue %d KB" % (
         a.out, sum(i["kind"] == "app" for i in items), sum(i["kind"] == "face" for i in items),
         sum(len(i["files"]) for i in items), total / 1e6,
-        os.path.getsize(os.path.join(a.out, "amoledos-store.json")) // 1024))
+        os.path.getsize(os.path.join(a.out, "pocketos-store.json")) // 1024))
     if missing:
         print("left out: " + ", ".join(missing))
     if loose:

@@ -1,8 +1,12 @@
 /*
  * AmoledOS - The Store's side on the watch (docs/STORE.md).
  *
- * The catalogue, amoledos-store.json, is a file of the latest published
- * release; tools/gen_store.py writes it. The browser cannot read a release's
+ * The catalogue, pocketos-store.json, is a file of the latest published
+ * PocketOS release; tools/gen_store.py writes it. PocketOS has published
+ * none yet, so fetching it and installing from it are off in this build
+ * (CONFIG_POCKETOS_STORE_ENABLE, docs/DISTRIBUTION.md); checking and removing
+ * what is on the card are not. Nothing here reads the upstream AmoledOS
+ * releases, and there is no fallback to them. The browser cannot read a release's
  * files (GitHub sends them without CORS), so the watch fetches it, keeps it
  * on the card, and the portal's /tienda page reads it from here and draws the
  * shop. The page also decides what an install is: it sends the watch the
@@ -43,6 +47,7 @@
 #include "aos_hal.h"
 #include "aos_fetch.h"
 #include "aos_dynapp.h"
+#include "aos_distribution.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -65,9 +70,10 @@
 
 #define TAG "store"
 
-#define REPO_RELEASES   "https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/"
-#define URL_DEFAULT     REPO_RELEASES "latest/download/amoledos-store.json"
+#define REPO_RELEASES   AOS_RELEASES_URL        /* aos_distribution.h: PocketOS's own */
+#define URL_DEFAULT     REPO_RELEASES "latest/download/" AOS_STORE_CATALOGUE_NAME
 #define FILES_OFFICIAL  REPO_RELEASES "download/"
+#define OFF_REASON      "la tienda esta apagada en esta version hasta que haya versiones oficiales de PocketOS"
 #define PREF_SOURCE     "store_url"
 #define CATALOG_MAX     (1024 * 1024)
 #define PIECE_MAX       (16u * 1024 * 1024)
@@ -464,6 +470,21 @@ static const char *fetch_into(const char *url, const char *path, uint32_t size,
             return why;
         }
     }
+    /* An executable module is put in place only when it was built for this
+     * firmware (docs/MODULE-ABI.md). The SHA-256 says it is the published
+     * file; this says the published file can run here. A catalogue entry
+     * without the identifier is a legacy build and is refused, not let
+     * through because its hash matches. */
+    size_t n = strlen(path);
+    if (n > 3 && strcmp(path + n - 3, ".so") == 0) {
+        char found[72];
+        aos_compat_t c = aos_dynapp_compat_check_file(part, found, sizeof found);
+        if (c != AOS_COMPAT_OK) {
+            remove(part);
+            snprintf(why, sizeof why, "%s", aos_dynapp_compat_reason(c));
+            return why;
+        }
+    }
     remove(path);
     if (rename(part, path) != 0) {
         remove(part);
@@ -729,6 +750,12 @@ static void job_task(void *arg)
 /* Starts a job; with the lock held, s_job already set. */
 static bool start(job_t j)
 {
+    /* The handlers refuse first and say why; this is so that no other way in
+     * can start a download while the Store is off. */
+    if (!AOS_STORE_ENABLED && (j == J_REFRESH || j == J_INSTALL)) {
+        s_job = J_NONE;
+        return false;
+    }
     s_cancel = false;
     s_index = 0;
     bool ok = xTaskCreate(job_task, "aos_store", STACK, (void *)(intptr_t)j, 3, NULL) == pdPASS;
@@ -815,7 +842,8 @@ esp_err_t aos_store_get_handler(httpd_req_t *req)
             age = now > st.st_mtime ? (long)(now - st.st_mtime) : 0;
         }
     }
-    char *out = BIG(1024);
+    /* the worst case of every field at its longest is about 1.2 KB */
+    char *out = BIG(1536);
     if (!out) {
         return fail_reply(req, 400, "sin memoria");
     }
@@ -825,18 +853,20 @@ esp_err_t aos_store_get_handler(httpd_req_t *req)
     uint32_t got = s_fetching ? s_dl.got : 0, total = s_fetching ? s_dl.total : 0;
     const char *piece = (s_job == J_INSTALL || s_job == J_VERIFY) && s_index < s_count
                         ? s_pieces[s_index].dest : "";
-    snprintf(out, 1024,
+    snprintf(out, 1536,
              "{\"sd\":%s,\"busy\":%s,\"job\":\"%s\",\"item\":\"%s\",\"piece\":\"%s\",\"index\":%d,"
              "\"count\":%d,\"got\":%u,\"total\":%u,\"jobs_done\":%u,\"last_ok\":%s,\"last\":\"%s\","
              "\"last_job\":\"%s\",\"last_item\":\"%s\",\"restart\":%s,\"verified\":%d,\"adopted\":%d,"
              "\"catalog\":%s,\"catalog_bytes\":%ld,\"catalog_age_s\":%ld,\"custom_source\":%s,"
-             "\"source\":\"%s\",\"abi_here\":%d,\"abi_min\":%d,\"running\":\"%s\"}",
+             "\"source\":\"%s\",\"abi_here\":%d,\"abi_min\":%d,\"running\":\"%s\",\"enabled\":%s,"
+             "\"compat\":\"%s\"}",
              sd ? "true" : "false", s_job ? "true" : "false",
              s_job == J_REFRESH ? "refresh" : s_job == J_INSTALL ? "install" : s_job == J_VERIFY ? "verify" : "",
              s_job ? s_item : "", piece, s_index, s_count, (unsigned)got, (unsigned)total,
              (unsigned)s_jobs_done, s_last_ok ? "true" : "false", s_last, s_last_job, s_last_item,
              s_restart ? "true" : "false", s_verified, s_adopted, have ? "true" : "false", size, age,
-             s_source[0] ? "true" : "false", src, AOS_STORE_ABI, AOS_ABI_MIN, aos_hal_firmware_version());
+             s_source[0] ? "true" : "false", src, AOS_STORE_ABI, AOS_ABI_MIN, aos_hal_firmware_version(),
+             AOS_STORE_ENABLED ? "true" : "false", aos_dynapp_compat_id());
     unlock();
     esp_err_t r = reply(req, 200, out);
     free(out);
@@ -927,6 +957,9 @@ esp_err_t aos_store_post_handler(httpd_req_t *req)
         ESP_LOGI(TAG, "source: %s", fuente[0] ? fuente : "the official one");
     }
     if (!strcmp(accion, "refrescar")) {
+        if (!AOS_STORE_ENABLED) {
+            return fail_reply(req, 409, OFF_REASON);
+        }
         if (!aos_hal_path_sd_root()) {
             return fail_reply(req, 409, "sin tarjeta");
         }
@@ -1008,6 +1041,9 @@ static const char *parse_pieces(char *b, bool urls)
 /* POST /api/store/install (install) and /api/store/verify (verify). */
 static esp_err_t job_handler(httpd_req_t *req, job_t j)
 {
+    if (j == J_INSTALL && !AOS_STORE_ENABLED) {
+        return fail_reply(req, 409, OFF_REASON);
+    }
     if (!aos_hal_path_sd_root()) {
         return fail_reply(req, 409, "sin tarjeta");
     }

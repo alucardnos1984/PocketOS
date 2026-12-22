@@ -888,22 +888,23 @@ static esp_err_t update_get_handler(httpd_req_t *req)
     char why[160], src[600];
     json_escape(why, sizeof(why), u.why);
     json_escape(src, sizeof(src), aos_update_source());
-    char *out = malloc(1400);
+    char *out = malloc(1536);
     if (!out) {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "sin memoria");
         return ESP_FAIL;
     }
-    snprintf(out, 1400,
+    snprintf(out, 1536,
              "{\"running\":\"%s\",\"slot\":\"%s\",\"trial\":%s,\"state\":\"%s\",\"error\":%d,"
              "\"why\":\"%s\",\"checked\":%s,\"checked_ago_s\":%u,\"newer\":%s,\"ver\":\"%s\","
              "\"date\":\"%s\",\"size\":%u,\"abi\":%d,\"abi_here\":%d,\"got\":%u,\"total\":%u,"
-             "\"previous\":\"%s\",\"custom_source\":%s,\"source\":\"%s\"}",
+             "\"previous\":\"%s\",\"custom_source\":%s,\"source\":\"%s\",\"enabled\":%s}",
              aos_hal_firmware_version(), aos_hal_ota_running_slot(),
              aos_hal_ota_pending_verify() ? "true" : "false",
              UPD_STATE[u.state], (int)u.err, why, u.checked ? "true" : "false",
              (unsigned)u.checked_ago_s, u.newer ? "true" : "false", u.ver, u.date,
              (unsigned)u.size, u.abi, AOS_ABI_VERSION, (unsigned)u.got, (unsigned)u.total,
-             u.previous, u.custom_source ? "true" : "false", src);
+             u.previous, u.custom_source ? "true" : "false", src,
+             aos_update_enabled() ? "true" : "false");
     httpd_resp_set_type(req, "application/json");
     esp_err_t r = httpd_resp_sendstr(req, out);
     free(out);
@@ -936,7 +937,12 @@ static esp_err_t update_post_handler(httpd_req_t *req)
     }
     bool restart = false;
     if (ok && accion[0]) {
-        if (strcmp(accion, "buscar") == 0) {
+        if ((strcmp(accion, "buscar") == 0 || strcmp(accion, "instalar") == 0) &&
+            !aos_update_enabled()) {
+            /* nothing is fetched: CONFIG_POCKETOS_OTA_ENABLE, docs/DISTRIBUTION.md */
+            ok = false;
+            err = "las actualizaciones por internet estan apagadas en esta version hasta que haya versiones oficiales de PocketOS";
+        } else if (strcmp(accion, "buscar") == 0) {
             ok = aos_update_check();
             err = "esta ocupado, o sin red";
         } else if (strcmp(accion, "instalar") == 0) {

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Writes amoledos-update.json, the file the watch reads to update itself
+Writes pocketos-update.json, the file the watch reads to update itself
 (Settings -> Update, components/aos_hal/aos_update.c).
 
-    python3 tools/gen_update.py --ver v0.18.0 --notes-dir notes/ --out build/amoledos-update.json
+    python3 tools/gen_update.py --ver v0.18.0 --notes-dir notes/ --out build/pocketos-update.json
     python3 tools/gen_update.py --ver v0.18.0 --notes-es "..." --notes-en "..." --notes-de "..."
 
 It goes up to the release as one more asset, beside amoledos.bin: the watch
-asks for .../releases/latest/download/amoledos-update.json, so only the latest
+asks for .../releases/latest/download/pocketos-update.json, so only the latest
 PUBLISHED release is ever offered, never a draft or a pre-release.
 
 What it says:
@@ -54,13 +54,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ver", required=True, help="the release's tag, v0.18.0")
     ap.add_argument("--bin", default=os.path.join(REPO, "build", "amoledos.bin"))
-    ap.add_argument("--repo", default="charliejgallo/ESP32S3_AmoledOS")
+    ap.add_argument("--repo", default="alucardnos1984/PocketOS")
     ap.add_argument("--url", help="the image's address, when it is not the release's asset")
     ap.add_argument("--date", default=datetime.date.today().isoformat())
     ap.add_argument("--notes-dir", help="a folder with es.txt, en.txt and de.txt")
     for code in ("es", "en", "de"):
         ap.add_argument("--notes-" + code, default="")
-    ap.add_argument("--out", default=os.path.join(REPO, "build", "amoledos-update.json"))
+    ap.add_argument("--out", default=os.path.join(REPO, "build", "pocketos-update.json"))
     a = ap.parse_args()
 
     if not re.match(r"^v\d+\.\d+\.\d+", a.ver):

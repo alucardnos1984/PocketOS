@@ -60,7 +60,7 @@ elif [[ -f $ROOT/build/amoledos.elf && $(shasum -a 256 $ROOT/build/amoledos.elf 
     elf=$ROOT/build/amoledos.elf
     echo "== the firmware that crashed: build/amoledos.elf (the one built last)"
 elif [[ $ver =~ '^v[0-9]+\.[0-9]+\.[0-9]+$' ]] && command -v gh > /dev/null &&
-     gh release download $ver --repo charliejgallo/ESP32S3_AmoledOS -p amoledos.elf.xz -D $tmp > /dev/null 2>&1 &&
+     gh release download $ver --repo ${POCKETOS_REPO:-alucardnos1984/PocketOS} -p amoledos.elf.xz -D $tmp > /dev/null 2>&1 &&
      xz -dc $tmp/amoledos.elf.xz > $tmp/fw.elf &&
      [[ $(shasum -a 256 $tmp/fw.elf | cut -c1-${#sha}) == $sha ]]; then
     # a released firmware: its ELF goes with the release (from v0.14.0 on)

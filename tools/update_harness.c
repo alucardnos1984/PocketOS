@@ -5,14 +5,18 @@
  * What it checks:
  *   1. aos_update_newer() against the versions git describe gives.
  *   2. aos_fetch_get() through GitHub's two redirects, to a file of the
- *      latest release (it needs the internet).
+ *      latest PocketOS release (it needs the internet). Skipped, saying so,
+ *      while PocketOS has published no release (docs/DISTRIBUTION.md).
  *   3. aos_update_check() + aos_update_install() against a manifest served by
  *      tools/update_test_server.py, with the OTA's three calls stubbed here:
  *      what reaches the "flash" is compared with the file served. A damaged
  *      image (wrong hash) must be refused and never "set to boot".
  *
  * Build and run (from the repository):
- *     cc -DAOS_SIM -I components/aos_hal/include -I components/aos_hal \
+ * Downloading is off unless CONFIG_POCKETOS_OTA_ENABLE is set
+ * (aos_distribution.h), so the bench sets it:
+ *     cc -DAOS_SIM -DCONFIG_POCKETOS_OTA_ENABLE=1 \
+ *        -I components/aos_hal/include -I components/aos_hal \
  *        -I $(brew --prefix mbedtls)/include \
  *        tools/update_harness.c components/aos_hal/aos_http.c \
  *        components/aos_hal/aos_fetch.c components/aos_hal/aos_update.c \
@@ -27,6 +31,8 @@
 #include <unistd.h>
 #include <stdbool.h>
 #include <sys/time.h>
+
+#include "aos_distribution.h"
 
 #include "aos_hal.h"
 #include "aos_fetch.h"
@@ -126,23 +132,28 @@ int main(int argc, char **argv)
     printf("2. GitHub's redirects\n");
     {
         size_t n = 0;
-        aos_fetch_t f = { .url = "https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/latest/download/flash_args.txt",
+        aos_fetch_t f = { .url = AOS_RELEASES_URL "latest/download/flash_args.txt",
                           .sink = sink_count, .ctx = &n };
         uint64_t t0 = aos_hal_uptime_ms();
         int rc = aos_fetch_get(&f);
+        if (rc == 404) {
+            printf("(2. skipped: %s has no published release yet)\n", AOS_RELEASES_URL);
+            goto case3;
+        }
         char d[160];
         snprintf(d, sizeof d, "rc %d, %zu B of %u, %d redirects, from %s, %u ms", rc, n,
                  (unsigned)f.total, f.redirects, f.host, (unsigned)(aos_hal_uptime_ms() - t0));
         ok("latest/download/flash_args.txt", rc == 200 && n == f.total && n > 0 && f.redirects == 2, d);
 
         char *body = NULL;
-        rc = aos_fetch_text("https://github.com/charliejgallo/ESP32S3_AmoledOS/releases/latest/download/no-such-file.json",
+        rc = aos_fetch_text(AOS_RELEASES_URL "latest/download/no-such-file.json",
                             4096, &body, NULL, NULL);
         snprintf(d, sizeof d, "rc %d (%s)", rc, aos_fetch_reason(rc));
         ok("a file the release does not have: 404", rc == 404 && !body, d);
         free(body);
     }
 
+case3:
     if (argc < 2) {
         printf("(3. skipped: pass the test server's address)\n");
     } else {
@@ -151,7 +162,7 @@ int main(int argc, char **argv)
         aos_update_status_t st;
 
         printf("3. check and install against %s\n", base);
-        snprintf(url, sizeof url, "%s/good/amoledos-update.json", base);
+        snprintf(url, sizeof url, "%s/good/pocketos-update.json", base);
         ok("set the source", aos_update_set_source(url), NULL);
         ok("check starts", aos_update_check(), NULL);
         aos_upd_state_t s = wait_job(20);
@@ -185,7 +196,7 @@ int main(int argc, char **argv)
         /* a damaged image: the hash in the manifest is not the file's. A new
          * process state is needed to leave READY: go through the source. */
         printf("   damaged image\n");
-        snprintf(url, sizeof url, "%s/bad/amoledos-update.json", base);
+        snprintf(url, sizeof url, "%s/bad/pocketos-update.json", base);
         aos_update_set_source(url);
         extern void aos_update_test_reset(void);
         aos_update_test_reset();
@@ -202,7 +213,7 @@ int main(int argc, char **argv)
         printf("   up to date\n");
         g_version = "v99.0.0";
         aos_update_test_reset();
-        snprintf(url, sizeof url, "%s/good/amoledos-update.json", base);
+        snprintf(url, sizeof url, "%s/good/pocketos-update.json", base);
         aos_update_set_source(url);
         aos_update_check();
         wait_job(20);

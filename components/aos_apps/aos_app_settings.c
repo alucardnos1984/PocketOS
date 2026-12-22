@@ -3277,6 +3277,7 @@ static const char *update_error_text(aos_upd_err_t e)
     case AOS_UPD_E_FLASH:      return _("No se pudo escribir la memoria del reloj");
     case AOS_UPD_E_CANCELLED:  return _("Cancelado: el reloj sigue como estaba");
     case AOS_UPD_E_MEMORY:     return _("Sin memoria para descargar");
+    case AOS_UPD_E_DISABLED:   return _("Las actualizaciones por internet están apagadas hasta que haya versiones oficiales de PocketOS");
     default:                   return _("No se pudo descargar: probá de nuevo");
     }
 }
@@ -3480,7 +3481,11 @@ static void build_update(lv_obj_t *p)
 
     aos_update_status_t u;
     aos_update_status(&u);
-    if (u.custom_source) {
+    if (!aos_update_enabled()) {
+        /* CONFIG_POCKETOS_OTA_ENABLE is off: nothing is fetched, a saved
+         * test source included (docs/DISTRIBUTION.md) */
+        lv_obj_set_style_text_color(note(p, update_error_text(AOS_UPD_E_DISABLED)), AOS_C_YELLOW, 0);
+    } else if (u.custom_source) {
         snprintf(buf, sizeof(buf), _("Fuente de prueba: %s"), u.source_host);
         lv_obj_set_style_text_color(note(p, buf), AOS_C_YELLOW, 0);
     }
@@ -3490,7 +3495,8 @@ static void build_update(lv_obj_t *p)
 
     /* A look on opening, unless one was had a while ago: one TLS handshake,
      * a couple of seconds, and a small file. */
-    if ((!u.checked || u.checked_ago_s > 3600) && u.state != AOS_UPD_CHECKING &&
+    if (aos_update_enabled() &&
+        (!u.checked || u.checked_ago_s > 3600) && u.state != AOS_UPD_CHECKING &&
         u.state != AOS_UPD_DOWNLOADING && u.state != AOS_UPD_READY &&
         aos_hal_net_state() == AOS_NET_CONNECTED) {
         aos_update_check();

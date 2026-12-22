@@ -7,8 +7,8 @@ A release, as the watch's updater sees it, served from this machine.
 
 It serves two manifests, each in the shape tools/gen_update.py writes:
 
-    /good/amoledos-update.json   the image, its size and its real SHA-256
-    /bad/amoledos-update.json    the same image with a SHA-256 that is not its
+    /good/pocketos-update.json   the image, its size and its real SHA-256
+    /bad/pocketos-update.json    the same image with a SHA-256 that is not its
 
 and the image itself behind two redirects, the way GitHub serves a release's
 file: /dl/amoledos.bin -> 302 to /redir/amoledos.bin (a path) -> 302 to an
@@ -20,7 +20,7 @@ The addresses in a manifest are built from the Host the request came with,
 so the same server answers the Mac (127.0.0.1) and the watch (the Mac's IP).
 On the watch: Settings' source, or
 
-    curl -X POST http://<watch>/api/update -d '{"source":"http://<mac>:18393/good/amoledos-update.json"}'
+    curl -X POST http://<watch>/api/update -d '{"source":"http://<mac>:18393/good/pocketos-update.json"}'
 """
 import argparse, hashlib, http.server, json, os, random, socketserver
 
@@ -67,9 +67,9 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         base = 'http://' + (self.headers.get('Host') or '127.0.0.1:%d' % args.port)
         p = self.path
-        if p == '/good/amoledos-update.json':
+        if p == '/good/pocketos-update.json':
             return self.send(200, manifest(base, True), 'application/json')
-        if p == '/bad/amoledos-update.json':
+        if p == '/bad/pocketos-update.json':
             return self.send(200, manifest(base, False), 'application/json')
         if p == '/dl/amoledos.bin':
             return self.send(302, loc='/redir/amoledos.bin')

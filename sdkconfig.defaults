@@ -478,3 +478,10 @@ CONFIG_APP_RETRIEVE_LEN_ELF_SHA=16
 # flash write and starved CPU 1 into the task watchdog (2026-12-09, two
 # uploads in a row on v0.20.0; aos_hal_esp32.c, housekeeping_task).
 CONFIG_I2C_ISR_IRAM_SAFE=y
+
+# PocketOS distribution (docs/DISTRIBUTION.md): no firmware update or Store
+# download until official PocketOS releases exist. Explicit here so that a
+# change of the Kconfig default cannot turn them on by itself.
+CONFIG_POCKETOS_RELEASES_URL="https://github.com/alucardnos1984/PocketOS/releases/"
+# CONFIG_POCKETOS_OTA_ENABLE is not set
+# CONFIG_POCKETOS_STORE_ENABLE is not set

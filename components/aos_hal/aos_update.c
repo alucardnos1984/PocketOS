@@ -627,8 +627,19 @@ static void job_task(void *arg)
 }
 #endif
 
+bool aos_update_enabled(void)
+{
+    return AOS_OTA_ENABLED;
+}
+
 static bool start(job_t j)
 {
+    /* Before anything else, so that neither the official address nor a saved
+     * test source is ever fetched while downloading is off. */
+    if (!AOS_OTA_ENABLED) {
+        fail(AOS_UPD_E_DISABLED, "downloading updates is off in this build (CONFIG_POCKETOS_OTA_ENABLE)");
+        return false;
+    }
     if (aos_hal_net_state() != AOS_NET_CONNECTED) {
         fail(AOS_UPD_E_NO_NETWORK, "the watch is not on a network");
         return false;

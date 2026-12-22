@@ -1,0 +1,37 @@
+menu "PocketOS distribution"
+
+    config POCKETOS_RELEASES_URL
+        string "Base address of the PocketOS releases"
+        default "https://github.com/alucardnos1984/PocketOS/releases/"
+        help
+            The releases the firmware update and the Store read from, ending
+            in a slash. The update manifest is
+            <base>latest/download/pocketos-update.json and the Store catalogue
+            <base>latest/download/pocketos-store.json; Store pieces must come
+            from <base>download/. Neither file exists until official PocketOS
+            releases are published (docs/DISTRIBUTION.md). Must be https://.
+
+    config POCKETOS_OTA_ENABLE
+        bool "Download firmware updates from the releases"
+        default n
+        help
+            Lets Settings -> Update and the portal's /api/update fetch the
+            update manifest and download an image into the idle OTA slot.
+            Off until official PocketOS releases exist: with it off nothing is
+            fetched, whatever source was saved. Installing an image by hand
+            through the portal (POST /api/ota) and going back to the previous
+            slot do not depend on it.
+
+    config POCKETOS_STORE_ENABLE
+        bool "Download and install modules from the Store"
+        default n
+        help
+            Lets the portal's Store refresh its catalogue and install apps,
+            faces and language packs from it. Off until official PocketOS
+            releases exist: with it off nothing is fetched, whatever source
+            was saved. Checking what is on the card against a catalogue
+            already there, and removing an installed piece, do not depend on
+            it. An executable module is installed only when its build
+            compatibility identifier is this firmware's either way.
+
+endmenu
