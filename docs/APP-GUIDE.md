@@ -953,6 +953,8 @@ AOS_SIM_VIEW=demo.my_app ./build/amoledos_sim
 | `AOS_SIM_SHOT=out.ppm` | dump the screen after 1.5 s and exit; `tools/ppm2png.py` turns it into a PNG |
 | `AOS_SIM_LAYOUT=2000` | report every text's box and its drift from the centre |
 | `AOS_SIM_BEEP_LOG=1` | print the beeps instead of playing them |
+| `AOS_SIM_BATTERY=<percent>` | a battery at that level instead of USB power (docs/POWER.md) |
+| `AOS_SIM_NO_CARD=1` | no microSD: the card root is NULL, as on a board without one |
 
 Keys: `ESC` back, `m` menu, `h` clock, `1`-`9` open app N, `a` dimmed, `w`
 faces, `i` posture, **space = the physical button**. Tilt comes from the mouse

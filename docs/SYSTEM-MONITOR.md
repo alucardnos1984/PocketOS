@@ -71,4 +71,5 @@ open. The charts gain one point a minute, from the HAL's last hour.
 | Opened from About, Back returns to About | simulator | correct |
 | Battery % instead of USB Powered | simulator (`AOS_SIM_BATTERY`) | correct |
 | Flash and firmware partition | simulator | "not available", as designed |
+| No card (`AOS_SIM_NO_CARD=1`) | simulator | "Card: no card" |
 | Flash size, firmware partition, the chip's temperature, no PMU rows on the 1.91-M | **board** | **not tested** |

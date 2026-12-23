@@ -596,9 +596,17 @@ const char *aos_hal_path_icons(void)  { return "sim_fs/icons";  }
 const char *aos_hal_path_menu(void)   { return "sim_fs/menu.txt"; }
 const char *aos_hal_path_recordings(void) { return "sim_fs/recordings"; }
 const char *aos_hal_path_scans(void)  { return "sim_fs/redes";  }
-const char *aos_hal_path_sd_root(void) { return "sim_fs"; }
+/* AOS_SIM_NO_CARD=1: the card is missing, as the board reports it (root
+ * NULL, not present), to check that everything copes. The other paths still
+ * point into sim_fs, as the board's point at a mount point that is empty. */
+static bool sim_no_card(void)
+{
+    const char *e = getenv("AOS_SIM_NO_CARD");
+    return e && e[0] == '1';
+}
+const char *aos_hal_path_sd_root(void) { return sim_no_card() ? NULL : "sim_fs"; }
 
-bool aos_hal_sd_present(void) { return true; }
+bool aos_hal_sd_present(void) { return !sim_no_card(); }
 /* USB (docs/USB.md): the simulator switches at once and its keyboard is
  * always ready in KEYS mode, so the screens can be drawn and clicked. */
 static aos_hal_usb_mode_t s_usb_mode = AOS_HAL_USB_CONSOLE;
@@ -651,6 +659,9 @@ bool aos_hal_flash_fs_usage(uint32_t *total_bytes, uint32_t *used_bytes)
 
 bool aos_hal_sd_usage(uint64_t *total_bytes, uint64_t *free_bytes)
 {
+    if (sim_no_card()) {
+        return false;
+    }
     if (total_bytes) *total_bytes = 32ULL * 1024 * 1024 * 1024;
     if (free_bytes)  *free_bytes  = 21ULL * 1024 * 1024 * 1024;
     return true;

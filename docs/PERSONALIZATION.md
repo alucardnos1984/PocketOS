@@ -114,6 +114,7 @@ because lit pixels cost power on AMOLED.
 | Full-screen BMP on the lock screen, small BMP centred on home | simulator | correct |
 | Clock colour and the 12-hour clock on the lock screen | simulator | correct |
 | Dimmed: no wallpaper, grey text | simulator | correct |
+| No card (`AOS_SIM_NO_CARD=1`): lock and home black, the choice kept and shown in red as "no card" | simulator | correct |
 | Fallback to Minimal when a design does not mount | code review | Minimal is tried first |
 | JPEG and full-screen PNG wallpapers; PSRAM use; speed of the first decode | **board** | **not tested** |
 | Wallpapers from a physical microSD; card removed and reinserted | **board** | **not tested** (no microSD tests in this stage) |
