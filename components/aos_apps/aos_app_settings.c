@@ -1822,7 +1822,7 @@ static const char *sub_title(int kind)
     case SUB_MENU:    return _("Menu");
     case SUB_TIME:    return _("Hora");
     case SUB_LANG:    return _("Idioma");
-    case SUB_ENERGY:  return _("Batería");
+    case SUB_ENERGY:  return _("Alimentación");
     case SUB_TOUCH:   return _("Tactil");
     case SUB_UPDATE:  return _("Actualizar");
     case SUB_ABOUT:   return _("Acerca de PocketOS");
@@ -2334,10 +2334,17 @@ static void values_refresh(void)
         }
     }
 
-    /* The charge and, on battery, how long it has left: "66 % · 1h 35m". */
+    /* The charge and, on battery, how long it has left: "66 % · 1h 35m".
+     * On USB with no battery, what the status bar says (aos_shell_power.c):
+     * "USB Powered", never a percentage read off the charger's output. */
     aos_battery_t b;
     aos_power_info_t pi;
-    if (aos_hal_battery_read(&b) && b.percent >= 0) {
+    aos_shell_power_t pw;
+    aos_shell_power_get(&pw);
+    if (pw.kind == AOS_SHELL_POWER_USB) {
+        aos_shell_power_text(&pw, buf, sizeof(buf));
+        set_value(SUB_ENERGY, buf);
+    } else if (aos_hal_battery_read(&b) && b.percent >= 0) {
         char left[16];
         if (b.charging) {
             snprintf(buf, sizeof(buf), "%d %%  " LV_SYMBOL_CHARGE, b.percent);
@@ -3256,9 +3263,55 @@ static void energy_refresh(void)
     }
 }
 
+/* No battery configured (the 1.91-M as delivered): there is no charge to
+ * show, and the battery pin reads the charger's output, so no reading, no
+ * history and no battery statistics. What there is, is said plainly. */
+static void build_energy_usb(lv_obj_t *p)
+{
+    lv_obj_t *c = padded_card(p, 6);
+    lv_obj_t *top = lv_obj_create(c);
+    lv_obj_remove_style_all(top);
+    lv_obj_set_size(top, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(top, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(top, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(top, 10, 0);
+    lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
+    aos_label(top, LV_SYMBOL_USB, aos_font_title, AOS_C_TEAL);
+    lv_obj_t *name = aos_label(top, _("Corriente USB"), aos_font_body, AOS_C_TEXT);
+    lv_obj_set_flex_grow(name, 1);
+    lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_WRAP);
+    aos_make_decorative(top);
+    lv_obj_t *l = aos_label(c, _("Sin batería configurada. La placa funciona por USB; "
+                                 "no se muestra un porcentaje porque sin batería no hay carga que medir."),
+                            aos_font_small, AOS_C_DIM);
+    lv_obj_set_width(l, lv_pct(100));
+    lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
+
+    caption(p, _("AHORRO"));
+    lv_obj_t *c2 = card(p);
+    /* without the "turns itself on below 20 %": there is no charge */
+    switch_row2(c2, _("Ahorro de energia"),
+                _("CPU a 80 MHz y wifi dormida con la pantalla apagada"),
+                aos_hal_power_saving_enabled(), power_saving_cb);
+    switch_row2(c2, _("Apagar el panel a fondo"),
+                _("la pantalla en reposo profundo al apagarse; despierta en una decima"),
+                aos_hal_panel_sleep_enabled(), panel_sleep_cb);
+    switch_row2(c2, _("Dormir el chip"),
+                _("con la pantalla apagada el procesador duerme entre avisos"),
+                aos_hal_light_sleep_enabled(), light_sleep_cb);
+    /* "Reposo profundo de noche" acts only on battery: not offered here. */
+}
+
 static void build_energy(lv_obj_t *p)
 {
     stats_ui_t *st = &s_set.st;
+    aos_shell_power_t pw;
+    aos_shell_power_get(&pw);
+    aos_power_info_t fit;
+    if (pw.kind == AOS_SHELL_POWER_USB && !(aos_hal_power_info(&fit) && fit.battery_present)) {
+        build_energy_usb(p);
+        return;
+    }
 
     /* The charge: the number, where it is going, and a bar in its colour. */
     lv_obj_t *c = padded_card(p, 10);
@@ -3377,7 +3430,12 @@ static void build_about(lv_obj_t *p)
         lv_obj_t *c4 = card(p);
         lv_obj_set_style_pad_all(c4, 14, 0);
         lv_obj_set_style_pad_row(c4, 6, 0);
-        aos_label(c4, _("Esferas (memoria interna)"), aos_font_small, AOS_C_TEXT);
+        /* "Watchfaces (internal memory)" ran 30 px past the 240 px panel.
+         * The partition is the internal storage; what it holds says the
+         * line under the bar. */
+        lv_obj_t *head = aos_label(c4, _("Memoria interna"), aos_font_small, AOS_C_TEXT);
+        lv_obj_set_width(head, lv_pct(100));
+        lv_label_set_long_mode(head, LV_LABEL_LONG_MODE_WRAP);
         lv_obj_t *bar = lv_bar_create(c4);
         lv_obj_set_size(bar, lv_pct(100), 8);
         lv_bar_set_range(bar, 0, 1000);
@@ -3399,7 +3457,7 @@ static void build_about(lv_obj_t *p)
         }
         snprintf(buf, sizeof(buf), _("%.1f de %.1f MB  ·  %d esferas instaladas"),
                  (double)f_used / 1e6, (double)f_total / 1e6, modules);
-        /* German runs past the card: it wraps */
+        /* a long translation would run past the card: it wraps */
         lv_obj_t *line = aos_label(c4, buf, aos_font_small, AOS_C_DIM);
         lv_obj_set_width(line, lv_pct(100));
         lv_label_set_long_mode(line, LV_LABEL_LONG_MODE_WRAP);
@@ -3948,8 +4006,20 @@ static void open_sub(int kind, bool animate)
                           LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(hdr, 6, 0);
     glyph(hdr, AOS_SG_CHEVRON_LEFT, AOS_C_ACCENT);
-    lv_obj_t *t = aos_label(hdr, sub_title(kind), aos_font_title, AOS_C_TEXT);
+    /* One line, always: a title too wide for the title font ("About
+     * PocketOS" is 238 px of the 240 px panel's ~190) wrapped into a second
+     * line that the 44 px header pushed up into the status bar. It takes
+     * the body font instead, and the dots only past that. */
+    const char *title = sub_title(kind);
+    const lv_font_t *tf = aos_font_title;
+    lv_point_t ts;
+    lv_text_get_size(&ts, title, tf, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    if (ts.x > CONTENT_W - 30) {
+        tf = aos_font_body;
+    }
+    lv_obj_t *t = aos_label(hdr, title, tf, AOS_C_TEXT);
     lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_height(t, lv_font_get_line_height(tf));
     lv_obj_set_flex_grow(t, 1);
     aos_make_decorative(hdr);
     lv_obj_add_flag(hdr, LV_OBJ_FLAG_CLICKABLE);

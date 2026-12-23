@@ -145,6 +145,12 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - The German catalogues and dictionaries are gone, along with the Language page.
   - Card modules that have no English catalogue yet still show Spanish inside the module: 62 of them. See [docs/I18N.md](docs/I18N.md).
 - **Chess clock in English.** Its name in the launcher and its own screens were in Spanish.
+- **Screens fitted to the 240 × 536 panel.** Every built-in screen was reviewed in the simulator at the panel's size.
+  - Settings: a sub-page title too wide for the title font (About PocketOS) takes the body font instead of wrapping into the status bar. "Watchfaces (internal memory)" in About is now "Internal storage" and wraps.
+  - The Battery page is now Power. With no battery configured it says "USB Powered" and "No battery configured", with no reading, history chart or battery statistics, and without the battery-only night deep sleep. The first page's Power row says "USB Powered" too.
+  - Calculator, Calendar, World clock, Converter, Pomodoro, Level, Life, PC remote and Rubber duck were laid out for a 368 px screen and ran off the 240 px panel. Each has a narrow layout now; wider screens keep the old one.
+  - The Level's mode label ("plano", "lateral") was Spanish in English.
+  - Still open: the Diagnostics page (it becomes the System Monitor) and the Menu page (it goes with the category launcher).
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 

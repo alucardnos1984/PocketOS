@@ -14,6 +14,12 @@
 #include "aos_lang_embedded.h"
 
 static const char blob_en__sistema_lang[] =
+    "lateral\tside\n"
+    "plano\tflat\n"
+    "CPU a 80 MHz y wifi dormida con la pantalla apagada\tCPU at 80 MHz and Wi-Fi asleep with the screen off\n"
+    "Sin batería configurada. La placa funciona por USB; no se muestra un porcentaje porque sin batería no hay carga que medir.\tNo battery configured. The board runs from USB, so there is no charge level to show.\n"
+    "Memoria interna\tInternal storage\n"
+    "Alimentación\tPower\n"
     "Jardín zen\tZen garden\n"
     "Terminal\tTerminal\n"
     "Sismógrafo\tSeismograph\n"

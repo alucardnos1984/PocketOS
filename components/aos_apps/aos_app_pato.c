@@ -55,6 +55,13 @@
 #define PATO_MOUSE_CHUNK   120     /* a report clamps at +-127                 */
 #define PATO_TICK_MS       10      /* the runner's period                      */
 
+/* PocketOS: on the 240 px panel the USB status line runs to two lines, so the
+ * switch button and the list start lower, and the confirm buttons share the
+ * width instead of being 150 px each. */
+#define PATO_NARROW        (AOS_SCREEN_W < 300)
+#define PATO_SWITCH_Y      (PATO_NARROW ? 82 : 58)
+#define PATO_LIST_Y        (PATO_SWITCH_Y + 52)
+
 typedef enum {
     ST_STRING, ST_KEY, ST_DELAY, ST_MOUSE, ST_SCROLL, ST_CLICK,
 } step_kind_t;
@@ -583,7 +590,7 @@ static void poll_cb(lv_timer_t *timer)
         lv_obj_align(s_pato.list, LV_ALIGN_TOP_MID, 0, 64);
     } else {
         lv_obj_remove_flag(s_pato.switch_btn, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_align(s_pato.list, LV_ALIGN_TOP_MID, 0, 110);
+        lv_obj_align(s_pato.list, LV_ALIGN_TOP_MID, 0, PATO_LIST_Y);
     }
 
     /* Re-read the folder about every two seconds, but only while the list is
@@ -637,19 +644,21 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     s_pato.status = lv_label_create(s_pato.list_box);
     lv_obj_set_style_text_font(s_pato.status, aos_font_small, 0);
     lv_label_set_text(s_pato.status, "");
+    lv_obj_set_width(s_pato.status, lv_pct(100));
+    lv_label_set_long_mode(s_pato.status, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_align(s_pato.status, LV_ALIGN_TOP_LEFT, 0, 34);
 
     s_pato.switch_btn = aos_button(s_pato.list_box, _("Pasar a Teclado"),
                                    AOS_C_ACCENT, switch_cb, NULL);
     lv_obj_set_size(s_pato.switch_btn, lv_pct(100), 42);
-    lv_obj_align(s_pato.switch_btn, LV_ALIGN_TOP_MID, 0, 58);
+    lv_obj_align(s_pato.switch_btn, LV_ALIGN_TOP_MID, 0, PATO_SWITCH_Y);
     lv_obj_add_flag(s_pato.switch_btn, LV_OBJ_FLAG_HIDDEN);
 
     s_pato.list = lv_obj_create(s_pato.list_box);
     lv_obj_remove_style_all(s_pato.list);
     lv_obj_set_style_bg_opa(s_pato.list, LV_OPA_TRANSP, 0);
     lv_obj_set_size(s_pato.list, lv_pct(100), 300);
-    lv_obj_align(s_pato.list, LV_ALIGN_TOP_MID, 0, 110);
+    lv_obj_align(s_pato.list, LV_ALIGN_TOP_MID, 0, PATO_LIST_Y);
     lv_obj_set_flex_flow(s_pato.list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(s_pato.list, 8, 0);
     lv_obj_set_style_pad_right(s_pato.list, 6, 0);
@@ -691,12 +700,12 @@ static void *create(aos_app_t *self, lv_obj_t *root)
 
     lv_obj_t *cancel = aos_button(s_pato.confirm_box, _("Cancelar"), AOS_C_CARD2,
                                   confirm_cancel_cb, NULL);
-    lv_obj_set_size(cancel, 150, 52);
+    lv_obj_set_size(cancel, PATO_NARROW ? lv_pct(48) : 150, 52);
     lv_obj_align(cancel, LV_ALIGN_TOP_LEFT, 0, 268);
 
     s_pato.cf_run_btn = aos_button(s_pato.confirm_box, _("Ejecutar"), AOS_C_GREEN,
                                    confirm_run_cb, NULL);
-    lv_obj_set_size(s_pato.cf_run_btn, 150, 52);
+    lv_obj_set_size(s_pato.cf_run_btn, PATO_NARROW ? lv_pct(48) : 150, 52);
     lv_obj_align(s_pato.cf_run_btn, LV_ALIGN_TOP_RIGHT, 0, 268);
 
     /* --- the run face --- */

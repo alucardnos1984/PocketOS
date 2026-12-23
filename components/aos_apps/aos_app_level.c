@@ -23,8 +23,11 @@
 
 #define FLAT_THRESHOLD_G    0.72f   /* |az| above this = face up               */
 #define LEVEL_TOLERANCE_DEG 0.6f    /* within this it counts as level          */
-#define DISC_R              108     /* usable radius of the flat mode's circle */
-#define TUBE_W              300
+/* PocketOS: on the 240 px panel the 260 px disc and the 300 px tube ran past
+ * the sides and the two buttons overlapped; narrower there. */
+#define LEVEL_NARROW        (AOS_SCREEN_W < 300)
+#define DISC_R              (LEVEL_NARROW ? 88 : 108) /* usable radius of the flat mode's circle */
+#define TUBE_W              (LEVEL_NARROW ? AOS_SCREEN_W - 20 : 300)
 #define TUBE_H              64
 #define BUBBLE_D            44
 #define DEG_FULL_SCALE      12.0f   /* degrees corresponding to full scale     */
@@ -112,11 +115,11 @@ static void show_mode(bool flat)
     if (flat) {
         lv_obj_remove_flag(s_level.flat_view, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(s_level.side_view, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(s_level.mode_label, "plano");
+        lv_label_set_text(s_level.mode_label, _("plano"));
     } else {
         lv_obj_add_flag(s_level.flat_view, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(s_level.side_view, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(s_level.mode_label, "lateral");
+        lv_label_set_text(s_level.mode_label, _("lateral"));
     }
 }
 
@@ -241,7 +244,8 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     s_level.flat_bubble = make_bubble(s_level.disc);
     lv_obj_center(s_level.flat_bubble);
 
-    s_level.flat_readout = aos_label_boxed(s_level.flat_view, "", aos_font_body,
+    s_level.flat_readout = aos_label_boxed(s_level.flat_view, "",
+                                           LEVEL_NARROW ? aos_font_small : aos_font_body,
                                            AOS_C_TEXT, AOS_SCREEN_W, 30);
     /* The reading drops into the strip the touch panel cannot reach: it is
      * text and nobody touches it. The buttons keep the last live pixels. */
@@ -279,20 +283,20 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_obj_center(s_level.side_bubble);
 
     /* --- common --- */
-    s_level.mode_label = aos_label_boxed(page, "plano", aos_font_small,
+    s_level.mode_label = aos_label_boxed(page, _("plano"), aos_font_small,
                                          AOS_C_DIM, AOS_SCREEN_W, 20);
     lv_obj_align(s_level.mode_label, LV_ALIGN_BOTTOM_MID, 0, -4);
 
     lv_obj_t *zero = aos_button(page, _("Cero"), AOS_C_ACCENT, zero_cb, NULL);
-    lv_obj_set_size(zero, 120, 40);
+    lv_obj_set_size(zero, LEVEL_NARROW ? 100 : 120, 40);
     /* -62 and not -4: with a height of 40 px they end up at y 346..386, inside
      * the touch ceiling (AOS_TOUCH_Y_MAX). They were at 404..443 and did not
      * respond. */
-    lv_obj_align(zero, LV_ALIGN_BOTTOM_LEFT, 30, -62);
+    lv_obj_align(zero, LV_ALIGN_BOTTOM_LEFT, LEVEL_NARROW ? 14 : 30, -62);
 
     lv_obj_t *reset = aos_button(page, _("Reset"), AOS_C_CARD2, reset_cb, NULL);
-    lv_obj_set_size(reset, 120, 40);
-    lv_obj_align(reset, LV_ALIGN_BOTTOM_RIGHT, -30, -62);
+    lv_obj_set_size(reset, LEVEL_NARROW ? 100 : 120, 40);
+    lv_obj_align(reset, LV_ALIGN_BOTTOM_RIGHT, LEVEL_NARROW ? -14 : -30, -62);
 
     s_level.primed = false;
     s_level.flat = true;

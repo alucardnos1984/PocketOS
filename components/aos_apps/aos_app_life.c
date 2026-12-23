@@ -38,8 +38,13 @@
  * 92 x 4 = 368, the exact width of the screen. 92 rows x 4 = 368 of height
  * leave 80 px for the bar, which is exactly what one line of text plus a row
  * of buttons needs. */
-#define W           92
-#define H           92
+/* PocketOS: the 368 px canvas ran 128 px past the 240x536 panel. There the
+ * grid is 60 x 110 at the same 4 px a cell: 240 x 440, the full width, and
+ * the tall screen's height under the bar. The rules do not care about the
+ * size; the toroidal edges just come sooner. */
+#define LIFE_NARROW (AOS_SCREEN_W < 300)
+#define W           (LIFE_NARROW ? AOS_SCREEN_W / 4 : 92)
+#define H           (LIFE_NARROW ? 110 : 92)
 #define SCALE       4
 #define DW          (W * SCALE)
 #define DH          (H * SCALE)
@@ -508,7 +513,8 @@ static lv_obj_t *bar_button(lv_obj_t *parent, const char *text, int slot,
      * margin. That margin is needed: the watch's glass has rounded corners
      * with a 38 px radius and at this height they are already eating the first
      * few pixels on each side. */
-    const int32_t w = 58, gap = 11;
+    /* PocketOS: 5 x 40 with 6 between on the 240 px panel */
+    const int32_t w = AOS_SCREEN_W < 300 ? 40 : 58, gap = AOS_SCREEN_W < 300 ? 6 : 11;
     const int32_t x0 = (AOS_SCREEN_W - (5 * w + 4 * gap)) / 2;
 
     lv_obj_t *btn = lv_obj_create(parent);

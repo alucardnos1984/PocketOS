@@ -33,6 +33,15 @@
 
 #define MAX_SEL     8
 
+/* PocketOS: the rows were 336 px, for the 368 px screen; on the 240 px panel
+ * they ran 50 px past each side. There they take the width less 8 px a side,
+ * the time here goes under its label and date, and a city's time box
+ * narrows; a long city name gets the dots rather than run under its time. */
+#define WC_NARROW   (AOS_SCREEN_W < 300)
+#define ROW_W       (WC_NARROW ? AOS_SCREEN_W - 16 : 336)
+#define TIME_W      (WC_NARROW ? 84 : 108)
+#define NAME_X      (WC_NARROW ? 26 : 32)
+
 typedef struct {
     const char *name;
     const char *tz;
@@ -366,7 +375,7 @@ static void build_list(lv_obj_t *parent)
     /* Header: the time here, which is what the others are compared against. */
     lv_obj_t *head = lv_obj_create(v);
     lv_obj_remove_style_all(head);
-    lv_obj_set_size(head, 336, 76);
+    lv_obj_set_size(head, ROW_W, WC_NARROW ? 84 : 76);
     lv_obj_remove_flag(head, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(head, LV_OBJ_FLAG_CLICKABLE);
 
@@ -374,11 +383,19 @@ static void build_list(lv_obj_t *parent)
     lv_obj_align(here, LV_ALIGN_TOP_LEFT, 6, 4);
 
     s_wc.lbl_local_date = aos_label(head, "", aos_font_small, AOS_C_DIM);
-    lv_obj_align(s_wc.lbl_local_date, LV_ALIGN_BOTTOM_LEFT, 6, -6);
+    if (WC_NARROW) {
+        lv_obj_align(s_wc.lbl_local_date, LV_ALIGN_TOP_RIGHT, -6, 4);
+    } else {
+        lv_obj_align(s_wc.lbl_local_date, LV_ALIGN_BOTTOM_LEFT, 6, -6);
+    }
 
     s_wc.lbl_local_time = aos_label_boxed(head, "--:--", aos_font_huge,
-                                          AOS_C_TEXT, 200, 56);
-    lv_obj_align(s_wc.lbl_local_time, LV_ALIGN_RIGHT_MID, -6, 0);
+                                          AOS_C_TEXT, WC_NARROW ? ROW_W : 200, 56);
+    if (WC_NARROW) {
+        lv_obj_align(s_wc.lbl_local_time, LV_ALIGN_BOTTOM_MID, 0, 0);
+    } else {
+        lv_obj_align(s_wc.lbl_local_time, LV_ALIGN_RIGHT_MID, -6, 0);
+    }
 
     /* The eight rows are created once and filled in; the spare ones are
      * hidden. Rebuilding them on every refresh is what costs 111 ms on the
@@ -386,7 +403,7 @@ static void build_list(lv_obj_t *parent)
     for (int i = 0; i < MAX_SEL; i++) {
         lv_obj_t *row = lv_obj_create(v);
         lv_obj_remove_style_all(row);
-        lv_obj_set_size(row, 336, 58);
+        lv_obj_set_size(row, ROW_W, 58);
         lv_obj_set_style_radius(row, 18, 0);
         lv_obj_set_style_bg_color(row, AOS_C_CARD, 0);
         lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
@@ -399,16 +416,19 @@ static void build_list(lv_obj_t *parent)
         lv_obj_set_size(dot, 10, 10);
         lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
-        lv_obj_align(dot, LV_ALIGN_LEFT_MID, 14, -12);
+        lv_obj_align(dot, LV_ALIGN_LEFT_MID, NAME_X - 18, -12);
 
         lv_obj_t *name = aos_label(row, "", aos_font_body, AOS_C_TEXT);
-        lv_obj_align(name, LV_ALIGN_LEFT_MID, 32, -12);
+        lv_obj_set_size(name, ROW_W - NAME_X - TIME_W - 16,
+                        lv_font_get_line_height(aos_font_body));
+        lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_align(name, LV_ALIGN_LEFT_MID, NAME_X, -12);
 
         lv_obj_t *sub = aos_label(row, "", aos_font_small, AOS_C_DIM);
-        lv_obj_align(sub, LV_ALIGN_LEFT_MID, 32, 14);
+        lv_obj_align(sub, LV_ALIGN_LEFT_MID, NAME_X, 14);
 
         lv_obj_t *hhmm = aos_label_boxed(row, "--:--", aos_font_title,
-                                         AOS_C_TEXT, 108, 34);
+                                         AOS_C_TEXT, TIME_W, 34);
         lv_obj_align(hhmm, LV_ALIGN_RIGHT_MID, -10, 0);
 
         s_wc.row[i]      = row;
@@ -419,7 +439,7 @@ static void build_list(lv_obj_t *parent)
     }
 
     s_wc.lbl_empty = aos_label_boxed(v, _("sin ciudades"), aos_font_body,
-                                     AOS_C_DIM, 300, 40);
+                                     AOS_C_DIM, ROW_W, 40);
     lv_obj_add_flag(s_wc.lbl_empty, LV_OBJ_FLAG_HIDDEN);
 
     lv_obj_t *btn = aos_button(v, _("Ciudades"), AOS_C_CARD2, open_pick_cb, NULL);
@@ -447,7 +467,7 @@ static void build_pick(void)
     for (int i = 0; i < CITY_COUNT; i++) {
         lv_obj_t *row = lv_obj_create(v);
         lv_obj_remove_style_all(row);
-        lv_obj_set_size(row, 336, 46);
+        lv_obj_set_size(row, ROW_W, 46);
         lv_obj_set_style_radius(row, 14, 0);
         lv_obj_set_style_bg_color(row, AOS_C_CARD, 0);
         lv_obj_set_style_bg_opa(row, LV_OPA_40, 0);

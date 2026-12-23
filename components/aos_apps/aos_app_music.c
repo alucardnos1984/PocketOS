@@ -540,6 +540,9 @@ static void build_list(void)
         }
         lv_obj_t *empty = aos_label(s_music.list_view, msg, aos_font_body, AOS_C_DIM);
         lv_obj_set_style_text_align(empty, LV_TEXT_ALIGN_CENTER, 0);
+        /* the line ran past the 240 px panel unwrapped */
+        lv_obj_set_width(empty, lv_pct(100));
+        lv_label_set_long_mode(empty, LV_LABEL_LONG_MODE_WRAP);
     }
     lv_obj_scroll_to_y(s_music.list_view, 0, LV_ANIM_OFF);
     refresh(NULL);

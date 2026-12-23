@@ -51,6 +51,14 @@ static const preset_t PRESETS[] = {
 /* Focuses to complete before the long break. */
 #define SET_LEN         4
 
+/* PocketOS: on the 240 px panel the third preset started at 248, past the
+ * screen, and the three 112 px buttons overlapped. There the presets are
+ * 70 px with 8 between, and Pause gets a row of its own over Skip and Stop. */
+#define POMO_NARROW     (AOS_SCREEN_W < 300)
+#define CHIP_W          (POMO_NARROW ? 70 : 104)
+#define CHIP_GAP        (POMO_NARROW ? 8 : 12)
+#define CHIP_X0         ((AOS_SCREEN_W - (3 * CHIP_W + 2 * CHIP_GAP)) / 2)
+
 typedef struct {
     /* --- state, survives destroy() --- */
     phase_t  phase;
@@ -368,8 +376,8 @@ static void build_idle(lv_obj_t *parent)
     for (int i = 0; i < PRESET_COUNT; i++) {
         lv_obj_t *chip = aos_button(v, PRESETS[i].name, AOS_C_CARD2, chip_cb,
                                     (void *)(intptr_t)i);
-        lv_obj_set_size(chip, 104, 56);
-        lv_obj_set_pos(chip, 16 + i * 116, 104);
+        lv_obj_set_size(chip, CHIP_W, 56);
+        lv_obj_set_pos(chip, CHIP_X0 + i * (CHIP_W + CHIP_GAP), 104);
         s_pomo.chip[i] = chip;
     }
 
@@ -432,17 +440,25 @@ static void build_run(lv_obj_t *parent)
     lv_obj_align(s_pomo.lbl_today, LV_ALIGN_TOP_MID, 0, 304);
 
     s_pomo.btn_pause = aos_button(v, _("Pausa"), AOS_C_ORANGE, pause_cb, NULL);
-    lv_obj_set_size(s_pomo.btn_pause, 112, 58);
-    lv_obj_align(s_pomo.btn_pause, LV_ALIGN_BOTTOM_LEFT, 12, -26);
     s_pomo.lbl_pause = lv_obj_get_child(s_pomo.btn_pause, 0);
-
     lv_obj_t *skip = aos_button(v, _("Saltar"), AOS_C_CARD2, skip_cb, NULL);
-    lv_obj_set_size(skip, 112, 58);
-    lv_obj_align(skip, LV_ALIGN_BOTTOM_MID, 0, -26);
-
     lv_obj_t *stop = aos_button(v, _("Parar"), AOS_C_CARD2, stop_cb, NULL);
-    lv_obj_set_size(stop, 112, 58);
-    lv_obj_align(stop, LV_ALIGN_BOTTOM_RIGHT, -12, -26);
+    if (POMO_NARROW) {
+        const int32_t half = (AOS_SCREEN_W - 24 - 8) / 2;
+        lv_obj_set_size(s_pomo.btn_pause, AOS_SCREEN_W - 24, 54);
+        lv_obj_align(s_pomo.btn_pause, LV_ALIGN_BOTTOM_MID, 0, -90);
+        lv_obj_set_size(skip, half, 54);
+        lv_obj_align(skip, LV_ALIGN_BOTTOM_LEFT, 12, -26);
+        lv_obj_set_size(stop, half, 54);
+        lv_obj_align(stop, LV_ALIGN_BOTTOM_RIGHT, -12, -26);
+    } else {
+        lv_obj_set_size(s_pomo.btn_pause, 112, 58);
+        lv_obj_align(s_pomo.btn_pause, LV_ALIGN_BOTTOM_LEFT, 12, -26);
+        lv_obj_set_size(skip, 112, 58);
+        lv_obj_align(skip, LV_ALIGN_BOTTOM_MID, 0, -26);
+        lv_obj_set_size(stop, 112, 58);
+        lv_obj_align(stop, LV_ALIGN_BOTTOM_RIGHT, -12, -26);
+    }
 }
 
 /* -------------------------------------------------------------------------- */

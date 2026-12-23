@@ -114,6 +114,14 @@ static void enable_cb(lv_event_t *event)
     }
 }
 
+/* PocketOS: the faces were placed by hand for the 368 px screen (x up to 376)
+ * and ran off the 240 px panel. There each face has its own placement,
+ * taller and narrower: NW(narrow, wide) picks one. */
+#define PC_NARROW   (AOS_SCREEN_W < 300)
+#define NW(n, w)    (PC_NARROW ? (n) : (w))
+#define FACE_H      NW(400, 320)
+#define FACE_Y      NW(64, 44)     /* narrow: the status line may take two lines */
+
 static lv_obj_t *key_button(lv_obj_t *parent, const char *text, lv_color_t color,
                             const char *key, int x, int y, int w, int h)
 {
@@ -493,7 +501,7 @@ static lv_obj_t *mouse_switch(lv_obj_t *parent, const char *text, const char *ke
 {
     lv_obj_t *row = lv_obj_create(parent);
     lv_obj_remove_style_all(row);
-    lv_obj_set_size(row, 100, 36);
+    lv_obj_set_size(row, NW(108, 100), 36);
     lv_obj_align(row, LV_ALIGN_TOP_LEFT, x, y);
     lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_t *lbl = aos_label(row, text, aos_font_small, AOS_C_TEXT);
@@ -562,76 +570,82 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     s_pc.self = self;
     lv_obj_t *page = aos_page(root);
 
-    s_pc.status = aos_label_boxed(page, "", aos_font_small, AOS_C_DIM, AOS_SCREEN_W, 22);
-    lv_obj_align(s_pc.status, LV_ALIGN_TOP_MID, 0, 14);
+    s_pc.status = aos_label_boxed(page, "", aos_font_small, AOS_C_DIM,
+                                  AOS_SCREEN_W - NW(16, 0), NW(42, 22));
+    lv_obj_align(s_pc.status, LV_ALIGN_TOP_MID, 0, NW(10, 14));
 
     /* --- the pad: six rows of 46 px, the last one ending at y 360, under
      * the touch ceiling (AOS_TOUCH_Y_MAX, 390). --- */
     s_pc.pad = lv_obj_create(page);
     lv_obj_remove_style_all(s_pc.pad);
-    lv_obj_set_size(s_pc.pad, lv_pct(100), 320);
-    lv_obj_align(s_pc.pad, LV_ALIGN_TOP_MID, 0, 44);
+    lv_obj_set_size(s_pc.pad, lv_pct(100), FACE_H);
+    lv_obj_align(s_pc.pad, LV_ALIGN_TOP_MID, 0, FACE_Y);
     lv_obj_remove_flag(s_pc.pad, LV_OBJ_FLAG_SCROLLABLE);
 
     /* music */
-    key_button(s_pc.pad, LV_SYMBOL_PREV,  AOS_C_CARD2,  "prev",  30, 0, 74, 46);
-    key_button(s_pc.pad, LV_SYMBOL_PLAY,  AOS_C_ACCENT, "play", 138, 0, 92, 46);
-    key_button(s_pc.pad, LV_SYMBOL_NEXT,  AOS_C_CARD2,  "next", 264, 0, 74, 46);
-    key_button(s_pc.pad, LV_SYMBOL_VOLUME_MID, AOS_C_CARD2, "voldown", 30, 54, 110, 46);
-    key_button(s_pc.pad, LV_SYMBOL_MUTE,       AOS_C_CARD2, "mute",   146, 59, 76, 36);
-    key_button(s_pc.pad, LV_SYMBOL_VOLUME_MAX, AOS_C_CARD2, "volup", 228, 54, 110, 46);
+    /* narrow: rows of three 70 px keys from x 8, the slide keys in halves,
+     * "Black screen" and "cmd + tab" a row each; rows every 54 px */
+    key_button(s_pc.pad, LV_SYMBOL_PREV,  AOS_C_CARD2,  "prev", NW(8, 30),   0, NW(70, 74), 46);
+    key_button(s_pc.pad, LV_SYMBOL_PLAY,  AOS_C_ACCENT, "play", NW(85, 138), 0, NW(70, 92), 46);
+    key_button(s_pc.pad, LV_SYMBOL_NEXT,  AOS_C_CARD2,  "next", NW(162, 264), 0, NW(70, 74), 46);
+    key_button(s_pc.pad, LV_SYMBOL_VOLUME_MID, AOS_C_CARD2, "voldown", NW(8, 30), 54, NW(70, 110), 46);
+    key_button(s_pc.pad, LV_SYMBOL_MUTE,       AOS_C_CARD2, "mute",  NW(85, 146), 59, NW(70, 76), 36);
+    key_button(s_pc.pad, LV_SYMBOL_VOLUME_MAX, AOS_C_CARD2, "volup", NW(162, 228), 54, NW(70, 110), 46);
 
     /* slides: page up / page down move Keynote and PowerPoint; "b" blanks */
-    key_button(s_pc.pad, LV_SYMBOL_LEFT,  AOS_C_CARD2, "pgup",  30, 108, 150, 46);
-    key_button(s_pc.pad, LV_SYMBOL_RIGHT, AOS_C_CARD2, "pgdn", 188, 108, 150, 46);
-    key_button(s_pc.pad, _("Pantalla negra"), AOS_C_CARD2, "b",       30, 162, 150, 46);
-    key_button(s_pc.pad, "cmd + tab",         AOS_C_CARD2, "cmd+tab", 188, 162, 150, 46);
+    key_button(s_pc.pad, LV_SYMBOL_LEFT,  AOS_C_CARD2, "pgup", NW(8, 30),    108, NW(108, 150), 46);
+    key_button(s_pc.pad, LV_SYMBOL_RIGHT, AOS_C_CARD2, "pgdn", NW(124, 188), 108, NW(108, 150), 46);
+    key_button(s_pc.pad, _("Pantalla negra"), AOS_C_CARD2, "b", NW(8, 30), 162, NW(224, 150), 46);
+    key_button(s_pc.pad, "cmd + tab", AOS_C_CARD2, "cmd+tab", NW(8, 188), NW(216, 162), NW(224, 150), 46);
 
     /* the three keys every dialog wants */
-    key_button(s_pc.pad, "esc",     AOS_C_CARD2, "esc",    30, 216, 96, 46);
-    key_button(s_pc.pad, _("espacio"), AOS_C_CARD2, "space", 136, 216, 96, 46);
-    key_button(s_pc.pad, LV_SYMBOL_OK, AOS_C_ACCENT, "enter", 242, 216, 96, 46);
+    key_button(s_pc.pad, "esc",     AOS_C_CARD2, "esc",    NW(8, 30),    NW(270, 216), NW(70, 96), 46);
+    key_button(s_pc.pad, _("espacio"), AOS_C_CARD2, "space", NW(85, 136), NW(270, 216), NW(70, 96), 46);
+    key_button(s_pc.pad, LV_SYMBOL_OK, AOS_C_ACCENT, "enter", NW(162, 242), NW(270, 216), NW(70, 96), 46);
 
     /* the other three faces */
     lv_obj_t *mouse_btn = aos_button(s_pc.pad, "Mouse", AOS_C_CARD2, mouse_open_cb, NULL);
-    lv_obj_set_size(mouse_btn, 96, 46);
-    lv_obj_align(mouse_btn, LV_ALIGN_TOP_LEFT, 30, 270);
+    lv_obj_set_size(mouse_btn, NW(70, 96), 46);
+    lv_obj_align(mouse_btn, LV_ALIGN_TOP_LEFT, NW(8, 30), NW(324, 270));
     lv_obj_t *midi_btn = aos_button(s_pc.pad, "MIDI", AOS_C_CARD2, midi_open_cb, NULL);
-    lv_obj_set_size(midi_btn, 96, 46);
-    lv_obj_align(midi_btn, LV_ALIGN_TOP_LEFT, 136, 270);
+    lv_obj_set_size(midi_btn, NW(70, 96), 46);
+    lv_obj_align(midi_btn, LV_ALIGN_TOP_LEFT, NW(85, 136), NW(324, 270));
     lv_obj_t *pad_btn = aos_button(s_pc.pad, "Pad", AOS_C_CARD2, pad_open_cb, NULL);
-    lv_obj_set_size(pad_btn, 96, 46);
-    lv_obj_align(pad_btn, LV_ALIGN_TOP_LEFT, 242, 270);
+    lv_obj_set_size(pad_btn, NW(70, 96), 46);
+    lv_obj_align(pad_btn, LV_ALIGN_TOP_LEFT, NW(162, 242), NW(324, 270));
 
     /* --- the gamepad: the cross left, the four buttons right, the rest below --- */
     s_pc.pad_face = lv_obj_create(page);
     lv_obj_remove_style_all(s_pc.pad_face);
-    lv_obj_set_size(s_pc.pad_face, lv_pct(100), 320);
-    lv_obj_align(s_pc.pad_face, LV_ALIGN_TOP_MID, 0, 44);
+    lv_obj_set_size(s_pc.pad_face, lv_pct(100), FACE_H);
+    lv_obj_align(s_pc.pad_face, LV_ALIGN_TOP_MID, 0, FACE_Y);
     lv_obj_remove_flag(s_pc.pad_face, LV_OBJ_FLAG_SCROLLABLE);
     {
         lv_color_t g = AOS_C_CARD2;
-        pad_button(s_pc.pad_face, LV_SYMBOL_UP,    g, 0x100 | PAD_HAT_UP,    72,  0, 52, 52);
-        pad_button(s_pc.pad_face, LV_SYMBOL_LEFT,  g, 0x100 | PAD_HAT_LEFT,  16, 56, 52, 52);
-        pad_button(s_pc.pad_face, LV_SYMBOL_RIGHT, g, 0x100 | PAD_HAT_RIGHT, 128, 56, 52, 52);
-        pad_button(s_pc.pad_face, LV_SYMBOL_DOWN,  g, 0x100 | PAD_HAT_DOWN,  72, 112, 52, 52);
-        pad_button(s_pc.pad_face, "Y", lv_color_hex(0xF2C744), 1u << 4, 268,  0, 52, 52);
-        pad_button(s_pc.pad_face, "X", lv_color_hex(0x3D8BFF), 1u << 3, 212, 56, 52, 52);
-        pad_button(s_pc.pad_face, "B", lv_color_hex(0xE4453A), 1u << 1, 324, 56, 52, 52);
-        pad_button(s_pc.pad_face, "A", lv_color_hex(0x34C759), 1u << 0, 268, 112, 52, 52);
-        pad_button(s_pc.pad_face, "L",  g, 1u << 6,  16, 178, 70, 40);
-        pad_button(s_pc.pad_face, "Sel", g, 1u << 10, 96, 178, 82, 40);
-        pad_button(s_pc.pad_face, "Start", g, 1u << 11, 188, 178, 92, 40);
-        pad_button(s_pc.pad_face, "R",  g, 1u << 7, 290, 178, 70, 40);
+        /* narrow: 40 px buttons, the cross over x 4..128 and the four
+         * buttons over 134..236 */
+        const int d = NW(40, 52);
+        pad_button(s_pc.pad_face, LV_SYMBOL_UP,    g, 0x100 | PAD_HAT_UP,    NW(46, 72),  0, d, d);
+        pad_button(s_pc.pad_face, LV_SYMBOL_LEFT,  g, 0x100 | PAD_HAT_LEFT,  NW(4, 16), NW(44, 56), d, d);
+        pad_button(s_pc.pad_face, LV_SYMBOL_RIGHT, g, 0x100 | PAD_HAT_RIGHT, NW(88, 128), NW(44, 56), d, d);
+        pad_button(s_pc.pad_face, LV_SYMBOL_DOWN,  g, 0x100 | PAD_HAT_DOWN,  NW(46, 72), NW(88, 112), d, d);
+        pad_button(s_pc.pad_face, "Y", lv_color_hex(0xF2C744), 1u << 4, NW(165, 268), 0, d, d);
+        pad_button(s_pc.pad_face, "X", lv_color_hex(0x3D8BFF), 1u << 3, NW(134, 212), NW(44, 56), d, d);
+        pad_button(s_pc.pad_face, "B", lv_color_hex(0xE4453A), 1u << 1, NW(196, 324), NW(44, 56), d, d);
+        pad_button(s_pc.pad_face, "A", lv_color_hex(0x34C759), 1u << 0, NW(165, 268), NW(88, 112), d, d);
+        pad_button(s_pc.pad_face, "L",  g, 1u << 6,  NW(4, 16), NW(146, 178), NW(50, 70), 40);
+        pad_button(s_pc.pad_face, "Sel", g, 1u << 10, NW(58, 96), NW(146, 178), NW(56, 82), 40);
+        pad_button(s_pc.pad_face, "Start", g, 1u << 11, NW(118, 188), NW(146, 178), NW(64, 92), 40);
+        pad_button(s_pc.pad_face, "R",  g, 1u << 7, NW(186, 290), NW(146, 178), NW(50, 70), 40);
     }
     lv_obj_t *center = aos_button(s_pc.pad_face, _("Centrar"), AOS_C_CARD2, pad_center_cb, NULL);
-    lv_obj_set_size(center, 96, 44);
-    lv_obj_align(center, LV_ALIGN_TOP_LEFT, 16, 236);
+    lv_obj_set_size(center, NW(108, 96), 44);
+    lv_obj_align(center, LV_ALIGN_TOP_LEFT, NW(8, 16), NW(200, 236));
     {
         lv_obj_t *row = lv_obj_create(s_pc.pad_face);
         lv_obj_remove_style_all(row);
-        lv_obj_set_size(row, 110, 44);
-        lv_obj_align(row, LV_ALIGN_TOP_LEFT, 122, 236);
+        lv_obj_set_size(row, NW(100, 110), 44);
+        lv_obj_align(row, LV_ALIGN_TOP_LEFT, NW(128, 122), NW(200, 236));
         lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_t *lbl = aos_label(row, _("Inclinar"), aos_font_small, AOS_C_TEXT);
         lv_obj_align(lbl, LV_ALIGN_LEFT_MID, 0, 0);
@@ -642,8 +656,8 @@ static void *create(aos_app_t *self, lv_obj_t *root)
         lv_obj_add_event_cb(sw, pad_tilt_cb, LV_EVENT_VALUE_CHANGED, NULL);
     }
     lv_obj_t *pad_back = aos_button(s_pc.pad_face, _("Teclas"), AOS_C_ACCENT, pad_close_cb, NULL);
-    lv_obj_set_size(pad_back, 110, 44);
-    lv_obj_align(pad_back, LV_ALIGN_TOP_LEFT, 242, 236);
+    lv_obj_set_size(pad_back, NW(224, 110), 44);
+    lv_obj_align(pad_back, LV_ALIGN_TOP_LEFT, NW(8, 242), NW(252, 236));
     lv_obj_add_flag(s_pc.pad_face, LV_OBJ_FLAG_HIDDEN);
 
     /* --- MIDI: an octave of keys, the octave buttons, the bend switch --- */
@@ -652,8 +666,8 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     s_pc.octave = aos_hal_pref_get_i32("pc_midi_oct", &oct_pref) && oct_pref >= 1 && oct_pref <= 8 ? (int)oct_pref : 5;
     s_pc.midi = lv_obj_create(page);
     lv_obj_remove_style_all(s_pc.midi);
-    lv_obj_set_size(s_pc.midi, lv_pct(100), 320);
-    lv_obj_align(s_pc.midi, LV_ALIGN_TOP_MID, 0, 44);
+    lv_obj_set_size(s_pc.midi, lv_pct(100), FACE_H);
+    lv_obj_align(s_pc.midi, LV_ALIGN_TOP_MID, 0, FACE_Y);
     lv_obj_remove_flag(s_pc.midi, LV_OBJ_FLAG_SCROLLABLE);
     {
         /* Seven white keys of 46 px with 2 px between them, from x 14 to
@@ -662,27 +676,30 @@ static void *create(aos_app_t *self, lv_obj_t *root)
         static const int white[7] = { 0, 2, 4, 5, 7, 9, 11 };
         static const int black[5] = { 1, 3, 6, 8, 10 };
         static const int black_after[5] = { 0, 1, 3, 4, 5 };   /* the white key each one follows */
+        /* narrow: whites of 32 every 33 from x 4, blacks of 20 */
+        const int x0 = NW(4, 14), step = NW(33, 48), ww = NW(32, 46);
+        const int bw = NW(20, 28), boff = NW(22, 32);
         for (int i = 0; i < 7; i++) {
-            midi_key(s_pc.midi, white[i], false, 14 + i * 48, 0, 46, 170);
+            midi_key(s_pc.midi, white[i], false, x0 + i * step, 0, ww, 170);
         }
         for (int i = 0; i < 5; i++) {
-            midi_key(s_pc.midi, black[i], true, 14 + black_after[i] * 48 + 32, 0, 28, 100);
+            midi_key(s_pc.midi, black[i], true, x0 + black_after[i] * step + boff, 0, bw, 100);
         }
     }
     lv_obj_t *oct_down = aos_button(s_pc.midi, LV_SYMBOL_MINUS, AOS_C_CARD2, midi_oct_cb, (void *)(intptr_t)-1);
-    lv_obj_set_size(oct_down, 70, 44);
-    lv_obj_align(oct_down, LV_ALIGN_TOP_LEFT, 30, 184);
-    s_pc.midi_oct = aos_label_boxed(s_pc.midi, "", aos_font_body, AOS_C_TEXT, 60, 44);
-    lv_obj_align(s_pc.midi_oct, LV_ALIGN_TOP_LEFT, 104, 184);
+    lv_obj_set_size(oct_down, NW(64, 70), 44);
+    lv_obj_align(oct_down, LV_ALIGN_TOP_LEFT, NW(8, 30), 184);
+    s_pc.midi_oct = aos_label_boxed(s_pc.midi, "", aos_font_body, AOS_C_TEXT, NW(88, 60), 44);
+    lv_obj_align(s_pc.midi_oct, LV_ALIGN_TOP_LEFT, NW(76, 104), 184);
     midi_oct_label();
     lv_obj_t *oct_up = aos_button(s_pc.midi, LV_SYMBOL_PLUS, AOS_C_CARD2, midi_oct_cb, (void *)(intptr_t)1);
-    lv_obj_set_size(oct_up, 70, 44);
-    lv_obj_align(oct_up, LV_ALIGN_TOP_LEFT, 168, 184);
+    lv_obj_set_size(oct_up, NW(64, 70), 44);
+    lv_obj_align(oct_up, LV_ALIGN_TOP_LEFT, NW(168, 168), 184);
     {
         lv_obj_t *row = lv_obj_create(s_pc.midi);
         lv_obj_remove_style_all(row);
-        lv_obj_set_size(row, 96, 44);
-        lv_obj_align(row, LV_ALIGN_TOP_LEFT, 246, 184);
+        lv_obj_set_size(row, NW(224, 96), 44);
+        lv_obj_align(row, LV_ALIGN_TOP_LEFT, NW(8, 246), NW(236, 184));
         lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_t *lbl = aos_label(row, "Bend", aos_font_small, AOS_C_TEXT);
         lv_obj_align(lbl, LV_ALIGN_LEFT_MID, 0, 0);
@@ -693,8 +710,8 @@ static void *create(aos_app_t *self, lv_obj_t *root)
         lv_obj_add_event_cb(sw, midi_bend_cb, LV_EVENT_VALUE_CHANGED, NULL);
     }
     lv_obj_t *midi_back = aos_button(s_pc.midi, _("Teclas"), AOS_C_ACCENT, midi_close_cb, NULL);
-    lv_obj_set_size(midi_back, 308, 46);
-    lv_obj_align(midi_back, LV_ALIGN_TOP_LEFT, 30, 240);
+    lv_obj_set_size(midi_back, NW(224, 308), 46);
+    lv_obj_align(midi_back, LV_ALIGN_TOP_LEFT, NW(8, 30), NW(290, 240));
     lv_obj_add_flag(s_pc.midi, LV_OBJ_FLAG_HIDDEN);
 
     /* --- the mouse: a touch surface with the switches along the bottom --- */
@@ -706,8 +723,8 @@ static void *create(aos_app_t *self, lv_obj_t *root)
 
     s_pc.mouse = lv_obj_create(page);
     lv_obj_remove_style_all(s_pc.mouse);
-    lv_obj_set_size(s_pc.mouse, lv_pct(100), 320);
-    lv_obj_align(s_pc.mouse, LV_ALIGN_TOP_MID, 0, 44);
+    lv_obj_set_size(s_pc.mouse, lv_pct(100), FACE_H);
+    lv_obj_align(s_pc.mouse, LV_ALIGN_TOP_MID, 0, FACE_Y);
     lv_obj_remove_flag(s_pc.mouse, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t *touch = lv_obj_create(s_pc.mouse);
@@ -728,35 +745,39 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_obj_center(hint);
     aos_make_decorative(hint);      /* the taps belong to the surface, not the text */
 
-    mouse_switch(s_pc.mouse, _("Inv X"), "pc_mouse_invx", s_pc.inv_x, 30, 184);
-    mouse_switch(s_pc.mouse, _("Inv Y"), "pc_mouse_invy", s_pc.inv_y, 134, 184);
-    mouse_switch(s_pc.mouse, _("Ejes"),  "pc_mouse_xy",   s_pc.swap_xy, 238, 184);
+    /* narrow: two switches a row, then the third, then speed and back */
+    mouse_switch(s_pc.mouse, _("Inv X"), "pc_mouse_invx", s_pc.inv_x, NW(8, 30), 184);
+    mouse_switch(s_pc.mouse, _("Inv Y"), "pc_mouse_invy", s_pc.inv_y, NW(124, 134), 184);
+    mouse_switch(s_pc.mouse, _("Ejes"),  "pc_mouse_xy",   s_pc.swap_xy, NW(8, 238), NW(226, 184));
 
     s_pc.mouse_gain = aos_button(s_pc.mouse, "", AOS_C_CARD2, mouse_gain_cb, NULL);
-    lv_obj_set_size(s_pc.mouse_gain, 120, 46);
-    lv_obj_align(s_pc.mouse_gain, LV_ALIGN_TOP_LEFT, 30, 240);
+    lv_obj_set_size(s_pc.mouse_gain, NW(108, 120), 46);
+    lv_obj_align(s_pc.mouse_gain, LV_ALIGN_TOP_LEFT, NW(8, 30), NW(276, 240));
     mouse_gain_label();
     lv_obj_t *back = aos_button(s_pc.mouse, _("Teclas"), AOS_C_ACCENT, mouse_close_cb, NULL);
-    lv_obj_set_size(back, 170, 46);
-    lv_obj_align(back, LV_ALIGN_TOP_LEFT, 168, 240);
+    lv_obj_set_size(back, NW(108, 170), 46);
+    lv_obj_align(back, LV_ALIGN_TOP_LEFT, NW(124, 168), NW(276, 240));
     lv_obj_add_flag(s_pc.mouse, LV_OBJ_FLAG_HIDDEN);
 
     /* --- the other face --- */
     s_pc.off = lv_obj_create(page);
     lv_obj_remove_style_all(s_pc.off);
-    lv_obj_set_size(s_pc.off, lv_pct(100), 320);
-    lv_obj_align(s_pc.off, LV_ALIGN_TOP_MID, 0, 44);
+    lv_obj_set_size(s_pc.off, lv_pct(100), FACE_H);
+    lv_obj_align(s_pc.off, LV_ALIGN_TOP_MID, 0, FACE_Y);
     lv_obj_remove_flag(s_pc.off, LV_OBJ_FLAG_SCROLLABLE);
 
-    s_pc.off_text = aos_label(s_pc.off, "", aos_font_body, AOS_C_TEXT);
-    lv_obj_set_width(s_pc.off_text, AOS_SCREEN_W - 60);
+    s_pc.off_text = aos_label(s_pc.off, "", NW(aos_font_small, aos_font_body), AOS_C_TEXT);
+    lv_obj_set_width(s_pc.off_text, AOS_SCREEN_W - NW(24, 60));
     lv_label_set_long_mode(s_pc.off_text, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_style_text_align(s_pc.off_text, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(s_pc.off_text, LV_ALIGN_TOP_MID, 0, 60);
 
     s_pc.off_button = aos_button(s_pc.off, _("Activar teclado USB"), AOS_C_ACCENT, enable_cb, NULL);
-    lv_obj_set_size(s_pc.off_button, AOS_SCREEN_W - 90, 56);
-    lv_obj_align(s_pc.off_button, LV_ALIGN_TOP_MID, 0, 200);
+    lv_obj_set_size(s_pc.off_button, AOS_SCREEN_W - NW(24, 90), 56);
+    if (PC_NARROW) {
+        lv_obj_set_style_text_font(lv_obj_get_child(s_pc.off_button, 0), aos_font_small, 0);
+    }
+    lv_obj_align(s_pc.off_button, LV_ALIGN_TOP_MID, 0, NW(250, 200));
 
     /* Start on the "off" face; refresh() flips it if the keyboard is ready. */
     lv_obj_add_flag(s_pc.pad, LV_OBJ_FLAG_HIDDEN);

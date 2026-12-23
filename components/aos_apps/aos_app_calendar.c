@@ -38,17 +38,27 @@
  *
  * 7 columns of 48 px is 336, centred that leaves 16 of margin. 6 rows of 46
  * always cover the longest month starting on a Sunday. */
-#define COL_W       48
+/* PocketOS: on the 240 px panel seven columns of 48 ran 48 px past the
+ * screen, Monday and Sunday off either side. There the columns are 32 and the
+ * cells 30, the header arrows hug the edges, and the footer's date line and
+ * the "today" chip stack instead of sharing a row. */
+#define CAL_NARROW  (AOS_SCREEN_W < 300)
+#define COL_W       (CAL_NARROW ? 32 : 48)
 #define ROW_H       46
 #define GRID_X      ((AOS_SCREEN_W - 7 * COL_W) / 2)
 #define GRID_Y      74
-#define CELL_W      44                  /* the touchable cell, with air around it */
+#define CELL_W      (CAL_NARROW ? 30 : 44)  /* the touchable cell, with air around it */
 #define CELL_H      40
 #define HEADER_Y    2
 #define HEADER_H    46
 #define WEEK_Y      50
 #define FOOTER_Y    356
 #define FOOTER_H    30
+#define ARROW_W     (CAL_NARROW ? 40 : 44)
+#define ARROW_L     (CAL_NARROW ? 0 : 8)
+#define ARROW_R     (AOS_SCREEN_W - ARROW_W - ARROW_L)
+#define HDR_X       (CAL_NARROW ? ARROW_W : 60)
+#define HDR_W       (AOS_SCREEN_W - 2 * HDR_X)
 
 #define YEAR_MIN    1970
 #define YEAR_MAX    2099
@@ -479,7 +489,7 @@ static lv_obj_t *arrow(lv_obj_t *parent, const char *sym, int32_t x,
 {
     lv_obj_t *btn = lv_obj_create(parent);
     lv_obj_remove_style_all(btn);
-    lv_obj_set_size(btn, 44, HEADER_H);
+    lv_obj_set_size(btn, ARROW_W, HEADER_H);
     lv_obj_set_pos(btn, x, HEADER_Y);
     lv_obj_set_style_radius(btn, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(btn, AOS_C_CARD, 0);
@@ -504,16 +514,16 @@ static void build_month_view(lv_obj_t *parent)
     lv_obj_remove_flag(v, LV_OBJ_FLAG_CLICKABLE);
     s_cal.month_view = v;
 
-    arrow(v, LV_SYMBOL_LEFT,  8, prev_cb);
-    arrow(v, LV_SYMBOL_RIGHT, AOS_SCREEN_W - 52, next_cb);
+    arrow(v, LV_SYMBOL_LEFT,  ARROW_L, prev_cb);
+    arrow(v, LV_SYMBOL_RIGHT, ARROW_R, next_cb);
 
     /* Month and year in a flex row: the width of the name varies a lot between
      * "Mayo" and "Septiembre" and this way nothing has to be repositioned by
      * hand. */
     lv_obj_t *hdr = lv_obj_create(v);
     lv_obj_remove_style_all(hdr);
-    lv_obj_set_size(hdr, AOS_SCREEN_W - 120, HEADER_H);
-    lv_obj_set_pos(hdr, 60, HEADER_Y);
+    lv_obj_set_size(hdr, HDR_W, HEADER_H);
+    lv_obj_set_pos(hdr, HDR_X, HEADER_Y);
     lv_obj_set_flex_flow(hdr, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(hdr, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
@@ -523,17 +533,22 @@ static void build_month_view(lv_obj_t *parent)
     lv_obj_set_style_bg_opa(hdr, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(hdr, LV_OPA_COVER, LV_STATE_PRESSED);
 
-    s_cal.lbl_month = aos_label(hdr, "", aos_font_title, AOS_C_RED);
+    s_cal.lbl_month = aos_label(hdr, "", CAL_NARROW ? aos_font_body : aos_font_title, AOS_C_RED);
     /* Width ceiling and an ellipsis: the month's name is the longest string on
      * the screen and in another language it can grow quite a bit. Without this
      * it pushes the year out of the row and both run off the header -found by
      * the pseudolocalisation, English did not reach-. Cut with an ellipsis is
      * ugly; overlapping the year is worse. */
-    lv_obj_set_size(s_cal.lbl_month, AOS_SCREEN_W - 200, HEADER_H - 6);
+    /* narrow: the year in the small font takes ~40 px of the header */
+    if (CAL_NARROW) {
+        lv_obj_set_size(s_cal.lbl_month, HDR_W - 48, lv_font_get_line_height(aos_font_body));
+    } else {
+        lv_obj_set_size(s_cal.lbl_month, AOS_SCREEN_W - 200, HEADER_H - 6);
+    }
     lv_label_set_long_mode(s_cal.lbl_month, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_align(s_cal.lbl_month, LV_TEXT_ALIGN_RIGHT, 0);
 
-    s_cal.lbl_year  = aos_label(hdr, "", aos_font_body,  AOS_C_DIM);
+    s_cal.lbl_year  = aos_label(hdr, "", CAL_NARROW ? aos_font_small : aos_font_body, AOS_C_DIM);
     lv_obj_remove_flag(s_cal.lbl_month, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(s_cal.lbl_year,  LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(hdr, LV_OBJ_FLAG_CLICKABLE);
@@ -579,13 +594,22 @@ static void build_month_view(lv_obj_t *parent)
     }
 
     s_cal.lbl_footer = aos_label(v, "", aos_font_small, AOS_C_DIM);
+    if (CAL_NARROW) {
+        lv_obj_set_width(s_cal.lbl_footer, AOS_SCREEN_W - 2 * GRID_X);
+        lv_label_set_long_mode(s_cal.lbl_footer, LV_LABEL_LONG_MODE_WRAP);
+        lv_obj_set_style_text_align(s_cal.lbl_footer, LV_TEXT_ALIGN_CENTER, 0);
+    }
     lv_obj_set_pos(s_cal.lbl_footer, GRID_X, FOOTER_Y + 6);
     lv_obj_remove_flag(s_cal.lbl_footer, LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *chip = lv_obj_create(v);
     lv_obj_remove_style_all(chip);
     lv_obj_set_size(chip, 60, FOOTER_H);
-    lv_obj_set_pos(chip, AOS_SCREEN_W - GRID_X - 60, FOOTER_Y);
+    if (CAL_NARROW) {
+        lv_obj_set_pos(chip, (AOS_SCREEN_W - 60) / 2, FOOTER_Y + 60);
+    } else {
+        lv_obj_set_pos(chip, AOS_SCREEN_W - GRID_X - 60, FOOTER_Y);
+    }
     lv_obj_set_style_radius(chip, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(chip, AOS_C_CARD2, 0);
     lv_obj_set_style_bg_opa(chip, LV_OPA_COVER, 0);
@@ -608,17 +632,18 @@ static void build_year_view(lv_obj_t *parent)
     lv_obj_add_flag(v, LV_OBJ_FLAG_HIDDEN);
     s_cal.year_view = v;
 
-    arrow(v, LV_SYMBOL_LEFT,  8, yv_prev_cb);
-    arrow(v, LV_SYMBOL_RIGHT, AOS_SCREEN_W - 52, yv_next_cb);
+    arrow(v, LV_SYMBOL_LEFT,  ARROW_L, yv_prev_cb);
+    arrow(v, LV_SYMBOL_RIGHT, ARROW_R, yv_next_cb);
 
     s_cal.lbl_yv = aos_label_boxed(v, "", aos_font_title, AOS_C_TEXT,
-                                   AOS_SCREEN_W - 120, HEADER_H);
-    lv_obj_set_pos(s_cal.lbl_yv, 60, HEADER_Y + 8);
+                                   HDR_W, HEADER_H);
+    lv_obj_set_pos(s_cal.lbl_yv, HDR_X, HEADER_Y + 8);
     lv_obj_remove_flag(s_cal.lbl_yv, LV_OBJ_FLAG_CLICKABLE);
 
     /* 3 columns of 100 with 14 of spacing: 328, centred in 368. Four rows of
      * 62 with 10 end at 334, which leaves air for the hint. */
-    const int32_t tw = 100, th = 62, gx = 14, gy = 10;
+    /* narrow: 3 x 70 with 6 between, 222 of the 240 */
+    const int32_t tw = CAL_NARROW ? 70 : 100, th = 62, gx = CAL_NARROW ? 6 : 14, gy = 10;
     const int32_t x0 = (AOS_SCREEN_W - (3 * tw + 2 * gx)) / 2;
     const int32_t y0 = 58;
 

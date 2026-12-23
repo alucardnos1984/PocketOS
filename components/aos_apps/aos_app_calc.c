@@ -24,17 +24,22 @@
  * Sized for 368x448 with the status bar on top: 4 columns of 62 px with 14 of
  * spacing gives 290, centred that leaves 39 of margin on each side. Five rows
  * of 62 with 7 of spacing is 338, and with the display they fit exactly. */
-#define KEY_D           62
-#define KEY_GAP_X       14
-#define KEY_GAP_Y       7
+/* PocketOS: on the 240x536 panel that grid ran 25 px past each side. There
+ * the keys are 52 px with 6 between (226 px), and the grid sits low on the
+ * tall screen, under the display, where the thumb reaches. */
+#define CALC_NARROW     (AOS_SCREEN_W < 300)
+#define KEY_D           (CALC_NARROW ? 52 : 62)
+#define KEY_GAP_X       (CALC_NARROW ? 6 : 14)
+#define KEY_GAP_Y       (CALC_NARROW ? 12 : 7)
 #define GRID_W          (4 * KEY_D + 3 * KEY_GAP_X)
+#define GRID_H          (5 * KEY_D + 4 * KEY_GAP_Y)
 #define GRID_X          ((AOS_SCREEN_W - GRID_W) / 2)
 /* Without the status bar (AOS_APP_FLAG_FULLSCREEN) the grid starts at the top
  * and ends at 82 + 338 = 420, with 28 px of air below. That margin is needed:
  * the watch's rounded bezel eats the last few pixels and with the bar in place
  * the zero row came out clipped. */
-#define GRID_Y          82
-#define DISPLAY_Y       18
+#define GRID_Y          (CALC_NARROW ? AOS_SCREEN_H - GRID_H - 36 : 82)
+#define DISPLAY_Y       (CALC_NARROW ? GRID_Y - 84 : 18)
 
 /* The ET66's palette: the body is black and the keys are told apart by value,
  * not by colour. The only colour is the equals. */
@@ -110,6 +115,17 @@ static void refresh(void)
         snprintf(buf, sizeof(buf), "%s", s_calc.entry);
     } else {
         format_number(s_calc.acc, buf, sizeof(buf));
+    }
+    /* Sixteen digits do not fit the huge font on a narrow screen: the title
+     * font then, rather than a second line over the keys. */
+    const lv_font_t *f = aos_font_huge;
+    lv_point_t sz;
+    lv_text_get_size(&sz, buf, f, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    if (sz.x > GRID_W) {
+        f = aos_font_title;
+    }
+    if (lv_obj_get_style_text_font(s_calc.display, 0) != f) {
+        lv_obj_set_style_text_font(s_calc.display, f, 0);
     }
     lv_label_set_text(s_calc.display, buf);
 }
