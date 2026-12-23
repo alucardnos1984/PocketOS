@@ -24,10 +24,36 @@ in `faces/face_hello`.
 
 <img src="img/face-paisaje-lugares.png" width="760" alt="The landscape's city and beach, three weathers each">
 
+## PocketOS Beta 1.1
+
+- **Minimal is the only face in the firmware** (D-3). It is the lock screen
+  and the fallback whenever a face from the card is missing or refused.
+- **The six inherited faces moved to the card** as optional designs: Digital
+  (`face.digital`), Analog (`face.analog`), Flip (`face.flip`), Binary
+  (`face.binary`), Nixie (`face.nixie`) and Rings (`face.rings`). They were
+  drawn for a 368 x 448 screen. On this one, 240 x 536:
+  - **Analog**: the dial's radius goes from 152 to 112 px. The markers, the
+    hands (8/63, 6/94 and 3/103 px) and the centre (12 px) shrink with it.
+  - **Binary**: 28 px dots, 38 px between columns and 58 px between rows; the
+    grid starts at y 150 and the date sits above it.
+  - **Nixie**: the four tubes stand in two rows of two (92 x 148 px each, a
+    28 px gap between the rows), and the colon dots lie between the rows.
+  - **Rings**: the three rings are 228, 190 and 152 px across, 14 px wide.
+    With no battery to show, the caption gives the steps.
+  - **Digital** and **Flip** already fitted and did not change.
+- **Notification orbit (`face.avisos`) is gone** (D-5). PocketOS does not
+  mirror a phone's notifications, so it only ever drew an empty sky. Git
+  history keeps it.
+- Every face from the card carries its own English, `lang/en/<face id>.lang`
+  ([I18N.md](I18N.md)).
+- A design package on the card ([PACKAGES.md](PACKAGES.md)) can name one of these
+  faces. If the face is not installed, the theme applies the rest and keeps
+  Minimal.
+
 ## The faces from the card
 <img src="img/face-foto-variantes.png" width="760" alt="The photo face: the time at the top, the middle and the bottom, and dimmed with and without the photo">
 
-## The seventeen
+## The faces
 
 | Face | What it shows | What it does |
 | --- | --- | --- |
@@ -60,7 +86,6 @@ in `faces/face_hello`.
 | **Zen garden** (`face.zen`) | the time amid raked sand and stones: a karesansui | The rake's rings go round each stone and round the time, lines, waves, circles or a chequerboard across the rest, lit by a grazing light. **Drag a finger** and a rake follows it, cutting new furrows that fade by themselves over the hours (1 h to a day) until the sand is clean; they are kept in the flash. A quick swipe is still the launcher or the control centre, a finger held still the picker. The sand (light, grey, dark), the pattern, up to five stones placed by touch and how long a furrow lasts on its page, `/face_zen`. Dimmed, the time in grey ([its README](../faces/face_zen/README.md)). |
 | **Network radar** (`face.radar`) | the time at the centre of a sonar whose sweep shows the WiFi networks and the Bluetooth devices around as blips | A blip's distance from the centre is its signal (-35 dBm near the time, -90 at the rim) and its shape what it is: a diamond a network, a dot a phone, a square a computer, a triangle headphones, a ring a watch or a band, a small dot a tag, a small square a sensor; the angle is the address's hash, so a device keeps its place. A blip lights up as the line crosses it and dims over the turn; a new one appears when the line first reaches it, one no longer heard goes out as the line passes. **It scans only lit and in view**: once on waking, then every 1, 2, 5 or 10 minutes while lit, the WiFi (`aos_hal_net_scan_start`, in a task of the firmware's own; v0.23.0 or later) and then 6 s of passive Bluetooth at a quarter duty, never both at once, never turning a radio on, never dimmed; **a tap** looks again. Six colour sets or any three, WiFi, Bluetooth or both and the interval on its page, `/face_radar`; 12 frames a second, or 25. Dimmed, the last blips still in grey and the time ([its README](../faces/face_radar/README.md)). |
 | **Step garden** (`face.jardin`) | a plant in a pot that grows with the day's steps, under the time | A seed at midnight sprouts with the first steps and adds height and leaves as you walk; at the goal (the watch's, from Activity, or one of its own) it flowers, past half again a second flower opens. Still for an hour (by default) in the day's hours it wilts a little, and a few steps bring it back; at night it sleeps under the Moon. At the day's end it goes on a **shelf of the last six days**, kept in the NVS; **a tap** on a pot shows that day's steps, on the plant today's against the goal. A sunflower, a bonsai or a cactus, its colours, the goal, the wilting, the night and a gentle sway (4 fps) on its page, `/face_jardin`. Dimmed, the time in grey and the plant a dim silhouette ([its README](../faces/face_jardin/README.md)). |
-| **Notification orbit** (`face.avisos`) | the time as a sun, and every iPhone notification still on the watch's list a planet going round it | One planet an app, in the app's colour (WhatsApp green, Mail blue, Calendar red...), bigger the more it has, each notification after the first a moon of its own; the planets keep their place and **turn slowly**, the inner ones faster. **The phone's battery is a moon** on the outer track, lit as much as it is full, red under 20 %. With nothing waiting it is a quiet system: the sun, the stars and that moon. **A tap on a planet** says what it is (the app, how many, the latest title), on the moon the battery, on the sun how many there are; it only reads the list, reading and deleting are still the notification centre's. Solar system, neon or minimal, the sun's and the orbits' colours and one colour for every planet on its page, `/face_avisos`; 12 frames a second, 24 with "smoother". Dimmed, the time in grey and a dim dot for each planet ([its README](../faces/face_avisos/README.md)). |
 | **Sky tonight** (`face.cielo`) | the real sky over the watch's place right now, with the time | 840 stars from the Yale Bright Star Catalogue with their brightness and colour, the constellations' lines and names, Mercury, Venus, Mars, Jupiter and Saturn, and the Moon lit from where the Sun is, each where it really is, worked out on the watch from the clock and the Clima app's place with no network (within 0.03 degree of JPL Horizons). The watch has no compass, so it takes you to face the equator; **the tilt is the view**: upright the horizon ahead, flat the zenith, lower an edge to look that way; **a tap on a half** turns 45 degrees that way, kept in the NVS. By day a blue sky with the Sun, at dusk the brightest stars first; the ground hides what is set and carries the cardinal points. Drawn at full resolution into one buffer in PSRAM, only when the view moves or the minute turns, at most 12 frames a second. Lines, names, planets, the colours (the stars' own, white, or all red for the dark) and the field (100 or 150 degrees) on its page, `/face_cielo`. Dimmed, the time in grey and the brightest stars as faint points ([its README](../faces/face_cielo/README.md)). |
 | **World** (`face.mundo`) | a map of the world with the day and the night on it, the time above, two other cities' under it | The night is drawn where it really is: the Sun worked out from the clock with no network (the Moon face's code) and every pixel's Sun height, so the line curves with the season, with a soft twilight and the city lights coming on along it; a small sun where it is overhead, and **your city**, the Clima app's place, a ring at the map's centre (none without a place, and then centred on Greenwich). **The two other cities** are dots in their colours, and under the map their time and how far from yours ("+4 h", "tomorrow"): each carries its own POSIX TZ rule from the page, summer time included, and the watch's time zone is never touched. The coasts, the land's colours and the lights are Natural Earth's (public domain), 45 KB in the `.so`. Realistic, minimal (a grid of dots) or neon, the sea's, the land's, the lights' and your ring's colours, the centre and the cities (70 on a list, or any with its rule) on its page, `/face_mundo`. Redrawn once a minute, no frames. Dimmed, no map, the times in grey ([its README](../faces/face_mundo/README.md)). |
 | **Touch glow** (`face.glow`) | the time alone on black, and neon traces wherever a finger touches or drags | **Touch or drag a finger** and a neon trace lights under it, a white-hot core in a soft halo, that fades by itself like a mark a UV lamp leaves on photoreactive paper: quickly at first, then lingering dim until only the time is left. A stroke that sets off sideways is the face's at once; one that sets off up or down waits 120 ms, so the launcher and the control centre still open with a quick swipe; a finger held still is the picker. The neon (green, cyan, blue, violet, magenta, red, orange, or a rainbow that turns with time), the width and how long a trace lasts (5 s to 5 min) on its page, `/face_glow`; up to 25 frames a second while something glows, nothing at all once it is black. Dimmed, the time in grey ([its README](../faces/face_glow/README.md)). |
@@ -211,24 +236,6 @@ wheels are drawn again only in their own box when they step; everything in
 the tourbillon's aperture turns about one point and is a polar texture
 (rows are radii, columns angles), so a frame recomposes only the aperture's
 120x120 box with lookups.
-
-### Notification orbit's file, and what it reads
-
-<img src="img/face-avisos-estilos.png" width="760" alt="Notification orbit: solar system, neon and minimal">
-
-Notification orbit's settings are `face_avisos.cfg` beside the face,
-`key=value` lines written by its page: `estilo` (`realista`, `neon`,
-`minimal`), `sol` and `orbitas` (`#RRGGBB`, none for the style's own),
-`planetas` (`app` or `uno`) and `uno` (`#RRGGBB`), `luna`, `fecha` and
-`fluida` (`1` for 24 frames a second, counted from the next mount); the face
-reads it when it is made, when the screen lights and every 10 s while it is
-lit. It keeps no preference. It reads the notification centre's list
-(`aos_hal_notif_count`, `aos_hal_notif_at`) and the phone's battery
-(`aos_hal_bt_phone_battery`) once a second lit and once a minute dimmed, and
-never takes a notification off the list. The stars, the sun and the orbits
-are drawn once into a buffer in PSRAM; a frame redraws only the bodies that
-moved half a scene pixel, in their old and new boxes, so a still system
-draws nothing.
 
 ### Sky tonight's file, and where it looks
 
