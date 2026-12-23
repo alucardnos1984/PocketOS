@@ -77,24 +77,24 @@
           viv_off: "pantalla apagada", viv_ap: "modo AP", viv_prueba: "a prueba",
           viv_reintenta: "Sin conexi\u00f3n con el reloj \u00b7 reintentando\u2026", viv_volvio: "el reloj volvi\u00f3",
           ac_abrir: "Abrir en el reloj", ac_abierta: "abierta en el reloj", ac_esfera: "Usar esta esfera", ac_puesta: "esfera puesta" },
-    en: { grp_reloj: "Watch", grp_red: "Network", grp_apps: "Apps",
+    en: { grp_reloj: "Device", grp_red: "Network", grp_apps: "Apps",
           grp_esferas: "Watchfaces", grp_fijas: "Pinned", nav_buscar: "Search\u2026", nav_nada: "nothing by that name",
           nav_menu_abrir: "Menu", nav_fijar: "Pin to the top", nav_soltar: "Unpin", nav_despertar: "Wake",
           nav_tienda: "Store", nav_inicio: "Home", nav_ajustes: "Settings", nav_alarmas: "Alarms", nav_pantalla: "Screen", nav_menu: "Menu",
           nav_archivos: "Files", nav_registro: "Log", nav_usb: "USB",
           nav_wifi: "Connect", nav_ap: "Access point", nav_red: "Scans",
           nav_pato: "Pato goma", nav_iconos: "Icons",
-          lg_titulo: "Ask the watch for permission",
-          lg_texto: "This watch is not on a trusted network, so the portal needs you to approve it on the watch.",
-          lg_pedir: "Ask for permission", lg_codigo: "Approve on the watch the code", lg_esperando: "waiting for the watch to answer...",
-          lg_rechazado: "The watch said no.", lg_vencido: "Nobody answered on the watch. Try again.",
-          lg_otro: "Another browser is waiting for an answer from the watch.", lg_espera: "Wait %s s before asking again.",
+          lg_titulo: "Ask the device for permission",
+          lg_texto: "This device is not on a trusted network, so the portal needs you to approve it on the device.",
+          lg_pedir: "Ask for permission", lg_codigo: "Approve on the device the code", lg_esperando: "waiting for the device to answer...",
+          lg_rechazado: "The device said no.", lg_vencido: "Nobody answered on the device. Try again.",
+          lg_otro: "Another browser is waiting for an answer from the device.", lg_espera: "Wait %s s before asking again.",
           lg_salir: "Log out",
-          viv_cargando: "loading", viv_usb: "USB", viv_sin: "no connection to the watch",
+          viv_cargando: "loading", viv_usb: "USB", viv_sin: "no connection to the device",
           viv_ram: "RAM", viv_activa: "screen on", viv_aod: "dimmed",
           viv_off: "screen off", viv_ap: "AP mode", viv_prueba: "on trial",
-          viv_reintenta: "No connection to the watch \u00b7 trying again\u2026", viv_volvio: "the watch is back",
-          ac_abrir: "Open on the watch", ac_abierta: "open on the watch", ac_esfera: "Use this watchface", ac_puesta: "watchface set" }
+          viv_reintenta: "No connection to the device \u00b7 trying again\u2026", viv_volvio: "the device is back",
+          ac_abrir: "Open on the device", ac_abierta: "open on the device", ac_esfera: "Use this watchface", ac_puesta: "watchface set" }
   };
 
   var dic = {};          /* el diccionario del idioma puesto, o {} en espanol */
@@ -439,7 +439,7 @@
     }
   }
 
-  /* Which watch this is: its name next to the logo (in the menu and on the
+  /* Which device this is: its name next to the logo (in the menu and on the
      top bar) and in the tab, so two of them on one network are told apart
      at a glance. */
   function pintarQuien(s) {
@@ -480,7 +480,7 @@
     var corte = window.AbortController ? new AbortController() : null;
     var reloj = corte ? setTimeout(function () { corte.abort(); }, 7000) : 0;
     return fetch("/api/status", corte ? { signal: corte.signal } : undefined).then(function (r) {
-        /* the session was closed from the watch: the login again */
+        /* the session was closed from the device: the login again */
         if (r.status === 401) { location.reload(); throw new Error("401"); }
         return r.json();
       })

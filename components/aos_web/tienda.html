@@ -96,10 +96,10 @@ const $ = aos.$;
 const TR = {
   en: {
     titulo: "Store",
-    bajada: "The apps and watchfaces of the latest published version. The watch downloads them from " +
+    bajada: "The apps and watchfaces of the latest published version. The device downloads them from " +
             "GitHub, checks every file and puts it in its place.",
     buscar: "Search", refrescar: "Check for new ones", cargando: "Loading…",
-    nota: "A new app shows in the menu after the watch restarts: the card's apps and the watchfaces " +
+    nota: "A new app shows in the menu after the device restarts: the card's apps and the watchfaces " +
           "are loaded at boot. What each app saved (records, settings) stays when it is updated."
   }
 };
@@ -126,18 +126,18 @@ const TX = {
   en: {
     todas: "All", instaladas: "Installed", actualizar: "Updates",
     instalar: "Install", actualizarla: "Update", instalada: "Installed", mano: "Copied by hand",
-    quitar: "Remove", cerrar: "Close", conf_quitar: "Remove %s from the watch? What the app saved stays.",
+    quitar: "Remove", cerrar: "Close", conf_quitar: "Remove %s from the device? What the app saved stays.",
     bajando: "Downloading %s: %s of %s", verificando: "Looking at the files copied by hand…",
-    catalogo: "Catalogue of %s · %s", sin_catalogo: "The watch has not downloaded the catalogue yet.",
-    bajando_cat: "Downloading the catalogue…", reiniciar_txt: "There are new apps or watchfaces: they load when the watch starts.",
-    reiniciar: "Restart the watch", reiniciando: "Restarting…",
+    catalogo: "Catalogue of %s · %s", sin_catalogo: "The device has not downloaded the catalogue yet.",
+    bajando_cat: "Downloading the catalogue…", reiniciar_txt: "There are new apps or watchfaces: they load when the device starts.",
+    reiniciar: "Restart the device", reiniciando: "Restarting…",
     todas_upd: "Update all (%d)", cola: "queued",
-    mano_txt: "%d apps were copied by hand: the watch does not know whether they are the catalogue's.",
+    mano_txt: "%d apps were copied by hand: the device does not know whether they are the catalogue's.",
     verificar: "Check them", verificado: "Checked: %d of %d are the catalogue's.",
-    abi: "This store is for another firmware (apps ABI %s, the watch's %s): update the watch first, in Settings → Update.",
-    sin_tarjeta: "The watch has no card: the store keeps the apps there.",
+    abi: "This store is for another firmware (apps ABI %s, the device's %s): update the device first, in Settings → Update.",
+    sin_tarjeta: "The device has no card: the store keeps the apps there.",
     fuente: "Test source: %s",
-    fallo: "It failed: %s", sin_lugar: "There is no room left in the watch's memory for more watchfaces: remove one you do not use (each has Remove on its page). %s", hecho: "%s is installed.", sin_red: "The watch does not answer",
+    fallo: "It failed: %s", sin_lugar: "There is no room left in the device's memory for more watchfaces: remove one you do not use (each has Remove on its page). %s", hecho: "%s is installed.", sin_red: "The device does not answer",
     archivos: "Files", tamano: "%s", nada: "Nothing with that filter.", esfera: "Watchface",
     no_publicado: "The latest published version has no store yet (it comes with v0.18.0)."
   }
@@ -162,7 +162,7 @@ let cola = [];            /* ids waiting to install, in order */
 let enCurso = null;       /* the id being installed */
 let ultimoTrabajo = -1;
 
-/* What an item is on the watch: "absent", "installed", "update", "hand". */
+/* What an item is on the device: "absent", "installed", "update", "hand". */
 function estadoDe(it) {
   const main = it.files[0], m = look[main.dest];
   if (!m || m.size < 0) return "absent";
@@ -218,7 +218,7 @@ function botonDe(it) {
 }
 
 /* The catalog's apps load here when their ABI is between the oldest this
- * firmware takes and its own (aos_app.h); before v0.20.0 the watch said only
+ * firmware takes and its own (aos_app.h); before v0.20.0 the device said only
  * abi_here and wanted the very same. */
 function abiVale() {
   const a = Number(cat.abi), max = Number(st.abi_here);
@@ -355,7 +355,7 @@ function ficha(it) {
 }
 
 /* --------------------------------------------------------------------------
- * Talking to the watch
+ * Talking to the device
  * ------------------------------------------------------------------------- */
 async function estado() {
   const r = await fetch("/api/store", { cache: "no-store" });
@@ -371,7 +371,7 @@ async function catalogo() {
   } catch (e) { cat = null; }
 }
 
-/* What the watch has of every piece. A look that fails keeps the last one:
+/* What the device has of every piece. A look that fails keeps the last one:
    an empty answer would show everything as not installed. */
 async function mirar() {
   if (!cat) { look = {}; return; }
@@ -449,7 +449,7 @@ async function reiniciar() {
   try { await fetch("/api/ota/restart", { method: "POST" }); } catch (e) {}
 }
 
-/* Every second while the watch works, every ten otherwise. */
+/* Every second while the device works, every ten otherwise. */
 async function ciclo() {
   try {
     const antes = st;
@@ -472,7 +472,7 @@ async function ciclo() {
     }
     pintar();
     siguiente();
-  } catch (e) { /* the watch went away for a moment */ }
+  } catch (e) { /* the device went away for a moment */ }
   setTimeout(ciclo, st && (st.busy || cola.length || enCurso) ? 900 : 10000);
 }
 

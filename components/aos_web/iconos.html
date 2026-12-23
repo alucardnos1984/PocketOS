@@ -70,20 +70,20 @@ const parse = AIC.parse, render = AIC.render;
 const TR = {
   en: {
     titulo: "Icons",
-    bajada: "Every app's launcher icon, drawn here from the very bytes the watch holds. " +
+    bajada: "Every app's launcher icon, drawn here from the very bytes the device holds. " +
             "An .aic file uploaded to the card overrides the one the app brings, or the firmware's, " +
             "with no reflash and no rebuild.",
     f_todas: "All", f_archivo: "With a file", f_sin: "No preview",
     o_archivo: "file", o_app: "app", o_firmware: "firmware", o_glifo: "glyph",
     btn_subir: "Upload .aic", btn_quitar: "Remove file", btn_bajar: "Download",
-    nota_fw: "Icons marked firmware are the watch's own tables; those marked glyph have no bytes " +
+    nota_fw: "Icons marked firmware are the device's own tables; those marked glyph have no bytes " +
              "(they are a letter of the font) and show as a dotted ring. Either can be overridden with a file.",
     nota_formato: "Format: aos_icon_ops.h in the firmware and docs/ICONS.md. An .aic is a blob of up to " +
                   "256 bytes written in C with the AIC_* macros; tools/aic.py dump reads it back. The " +
-                  "file is named after the app's id, and the watch reads it at boot and whenever one is " +
+                  "file is named after the app's id, and the device reads it at boot and whenever one is " +
                   "uploaded or deleted from here.",
-    subido: "Uploaded: the watch is redrawing its launcher", quitado: "Removed: the app's own icon is back",
-    err_placa: "No answer from the watch", err_formato: "That is not an AIC file (magic or size)",
+    subido: "Uploaded: the device is redrawing its launcher", quitado: "Removed: the app's own icon is back",
+    err_placa: "No answer from the device", err_formato: "That is not an AIC file (magic or size)",
     conf_quitar: "Remove this icon file from the card?", bytes: "bytes", sin_apps: "No apps listed"
   }
 };
@@ -164,7 +164,7 @@ async function subir(a, file) {
                           { method: "POST", body: bytes });
     if (!r.ok) throw new Error(r.status);
     aos.brindis(t("subido"));
-    setTimeout(cargar, 900);       /* the watch rescans on its next tick */
+    setTimeout(cargar, 900);       /* the device rescans on its next tick */
   } catch (e) { aos.brindis(t("err_placa")); }
 }
 

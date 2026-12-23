@@ -151,6 +151,7 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - Calculator, Calendar, World clock, Converter, Pomodoro, Level, Life, PC remote and Rubber duck were laid out for a 368 px screen and ran off the 240 px panel. Each has a narrow layout now; wider screens keep the old one.
   - The Level's mode label ("plano", "lateral") was Spanish in English.
   - Still open: the Diagnostics page (it becomes the System Monitor) and the Menu page (it goes with the category launcher).
+- **"Device", not "watch".** The English texts on the screen, in the card modules' catalogues and in the portal called PocketOS "the watch": 45 catalogue entries and 106 portal texts now say "device". The BLE scanner's names for other people's devices ("Watch", "Sports watch") stay. The Spanish source strings are unchanged, so nothing a module looks up changes.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 

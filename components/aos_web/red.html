@@ -57,14 +57,14 @@
 const TR = {
   en: {
     titulo: "Network scans",
-    bajada: "What the watch found. Scans are started from the Scanner app; the " +
+    bajada: "What the device found. Scans are started from the Scanner app; the " +
             "detail is read here, since it does not fit in 368 px.",
     btn_ver: "View", btn_bajar: "Download", btn_borrar: "Delete",
     elegi: "pick a scan",
     pie: "The file is NDJSON: one JSON object per line. Anything can open it; " +
-         "the watch does not interpret it, it only writes it.",
+         "the device does not interpret it, it only writes it.",
     sin_ninguno: "none yet",
-    sin_relevamientos: "No scans yet. Open the Scanner app on the watch and tap SEARCH.",
+    sin_relevamientos: "No scans yet. Open the Scanner app on the device and tap SEARCH.",
     r_redes: "networks", r_equipos: "devices", r_puertos: "open ports",
     r_con_nombre: "named",
     desde: "from", sin_red: "not connected to any network", cortado: "(stopped by hand)",
@@ -216,7 +216,7 @@ async function ver() {
     (noms.length ? " &nbsp; <b>" + Object.keys(nombreDe).length +
                    "</b> " + esc(t("r_con_nombre")) : "") + "<br>" +
     esc(inicio.fecha || "") + " &middot; " +
-    // Without a network the watch still lists the networks around, and then
+    // Without a network the device still lists the networks around, and then
     // there is no "from": saying the configured one with address 0.0.0.0
     // would be two contradictory things in one line.
     (inicio.ssid
