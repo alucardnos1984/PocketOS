@@ -1,0 +1,25 @@
+# aos.tuner: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.tuner.lang.
+referencia	reference
+sonando	playing
+soltando el codec	releasing the codec
+no abrio el microfono	microphone did not open
+abriendo el microfono	opening the microphone
+satura: alejate del microfono	clipping: move away from the mic
+toca una cuerda	play a string
+bajala	tune it down
+afinada	in tune
+casi: subila un poco	close: up a little
+casi: bajala un poco	close: down a little
+subila	tune it up
+satura	clipping
+abriendo...	opening...
+max %d   ahora %.1f	peak %d   now %.1f
+SATURA: el numero no vale	CLIPPING: the reading is no good
+a %u Hz la curva A vale hasta 4 kHz	at %u Hz the A curve is good to 4 kHz
+dB relativo hasta que lo calibres	relative dB until you calibrate it
+TONO	TONE
+escuchar y sonar no van juntos	listening and playing do not mix
+sin memoria	out of memory
+AFINAR	TUNE
+RUIDO	NOISE

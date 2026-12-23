@@ -1,0 +1,39 @@
+# aos.radio: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.radio.lang.
+La tecla %d está libre: elegí una radio en %s.local/radio	Key %d is free: choose a radio at %s.local/radio
+Elegí tus radios en %s.local/radio	Choose your radios at %s.local/radio
+Sin WiFi	No WiFi
+Formato no soportado: sólo MP3 y AAC	Format not supported: MP3 and AAC only
+La radio no está en esa dirección	The radio is not at that address
+Falta la hora para https	No clock yet for https
+No se encontró el servidor	Server not found
+No se pudo conectar	Could not connect
+Sin memoria	Out of memory
+No se pudo sintonizar	Could not tune in
+No suena ninguna radio.	No radio is playing.
+Tema	Song
+Álbum	Album
+La emisora dice	The station says
+Formato	Format
+estéreo	stereo
+mono	mono
+Servidor	Server
+Web	Web
+Buffer	Buffer
+Reconexiones	Reconnects
+Escuchando	Listening
+Recibido	Received
+Tapa	Cover
+Motivo	Reason
+Radio	Radio
+Elegí tus radios en	Choose your radios at
+Tocá una tecla	Press a key
+Sintonizando...	Tuning in...
+Cargando...	Loading...
+Conectando con %.60s	Connecting to %.60s
+Llenando el buffer	Filling the buffer
+Reconectando (%u)	Reconnecting (%u)
+En pausa	Paused
+En vivo  -  buffer %u s	Live  -  buffer %u s
+Suena la música de la tarjeta	The card's music is playing
+Tocá para volver	Tap to go back

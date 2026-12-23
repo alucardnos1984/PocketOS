@@ -1,0 +1,256 @@
+# demo.monsterhop: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.monsterhop.lang.
+Buscando a	Looking for
+está listo. Elige el nivel:	is ready. Pick the level:
+elige el nivel...	is picking the level...
+El enlace no arrancó	The link did not start
+Preparando la carrera...	Getting the race ready...
+El otro reloj tiene otra versión de Monster Hop.	The other device has another version of Monster Hop.
+Actualiza los dos para jugar juntos.	Update both to play together.
+%s salió de la carrera	%s left the race
+Sin señal de %s	No signal from %s
+Esperando a	Waiting for
+Primer paso	First Step
+Sin un rasguño	Not a Scratch
+Valiente	Brave
+Rey del Pueblo Zombi	King of Zombie Town
+Señor del Castillo	Lord of the Castle
+Sultán del Desierto	Sultan of the Desert
+Guardián del Bosque	Keeper of the Forest
+Cazador de jefes	Boss Hunter
+Álbum completo	Full Album
+Llavero	Key Ring
+Saltarín	Hopper
+A la moda	In Style
+Mejor amigo	Best Friend
+Todas las estrellas	Every Star
+Domador del Valle	Valley Tamer
+Capitán de la Bahía	Captain of the Bay
+Termina un nivel	Finish a level
+Termina un nivel sin perder una vida	Finish a level without losing a life
+Termina un nivel en Difícil	Finish a level on Hard
+Tres estrellas en todo el Pueblo Zombi	Three stars all over Zombie Town
+Tres estrellas en todo el Castillo Vampiro	Three stars all over Vampire Castle
+Tres estrellas en todo el Desierto de las Momias	Three stars all over Mummy Desert
+Tres estrellas en todo el Bosque Lobizón	Three stars all over Werewolf Forest
+Gana en todas las guaridas	Win in every lair
+Encuentra las %d figuritas	Find all %d stickers
+Junta 100 llaves	Collect 100 keys
+Da 5000 saltos	Hop 5000 times
+Compra 10 cosas en la tienda	Buy 10 things in the shop
+Gana una carrera contra el otro reloj	Win a race against the other device
+Las %d estrellas	All %d stars
+Tres estrellas en todo el Valle Perdido	Three stars all over the Lost Valley
+Tres estrellas en toda la Bahía Abisal	Three stars all over Abyss Bay
+Gorra roja	Red cap
+Gorra azul	Blue cap
+Gorra verde	Green cap
+Gorra al revés negra	Black backwards cap
+Gorra al revés naranja	Orange backwards cap
+Gorro de lana violeta	Purple beanie
+Gorro de lana menta	Mint beanie
+Piluso caqui	Khaki bucket hat
+Piluso rosa	Pink bucket hat
+Gorrito con hélice	Propeller cap
+Corona	Crown
+Rayas azules	Blue stripes
+Remera verde	Green T-shirt
+Remera roja	Red T-shirt
+Remera amarilla	Yellow T-shirt
+Rayas rosa	Pink stripes
+Violeta con estrella	Purple with a star
+Negra con luna	Black with a moon
+Calabaza	Pumpkin
+Galaxia	Galaxy
+Mochila	Backpack
+Capa de héroe	Hero cape
+Mochila cazafantasmas	Ghost-hunter pack
+Alas de murciélago	Bat wings
+Linterna	Flashlight
+Antorcha	Torch
+Globo	Balloon
+Balde de golosinas	Candy bucket
+Perrito	Puppy
+Gatito negro	Black kitten
+Murcielaguito	Little bat
+Chispas	Sparkles
+Huellas	Footprints
+Confeti	Confetti
+Corazones	Hearts
+Piel muy clara	Very fair skin
+Piel clara	Fair skin
+Piel media	Medium skin
+Piel trigueña	Olive skin
+Piel morena	Brown skin
+Piel oscura	Dark skin
+Piel muy oscura	Very dark skin
+Piel ébano	Ebony skin
+Marciano	Martian
+Fantasma	Ghost
+Zombi	Zombie
+Robot	Robot
+Lava	Lava
+Arcoíris	Rainbow
+Pelo negro	Black hair
+Pelo castaño oscuro	Dark brown hair
+Pelo castaño	Brown hair
+Pelo rubio	Blond hair
+Pelo colorado	Red hair
+Pelo azul	Blue hair
+Pelo rosa	Pink hair
+Pelo verde	Green hair
+Gorras	Caps
+Remeras	T-shirts
+Espalda	Back
+En la mano	In hand
+Mascotas	Pets
+Estelas	Trails
+Piel	Skin
+Pelo	Hair
+Dos jugadores, una pantalla.	Two players, one screen.
+Perro zombi	Zombie dog
+Pueblo Zombi	Zombie Town
+El Grandote	The Brute
+Vampiro	Vampire
+Armadura embrujada	Haunted armour
+Murciélago	Bat
+El Conde	The Count
+Momia	Mummy
+Escarabajo	Scarab
+Desierto de las Momias	Mummy Desert
+El Faraón	The Pharaoh
+Hombre lobo	Werewolf
+Cuervo	Crow
+Raptor	Raptor
+Pterodáctilo	Pterodactyl
+Triceratops	Triceratops
+El T-Rex	The T-Rex
+Cangrejo gigante	Giant crab
+Medusa	Jellyfish
+Hombre pez	Fish-man
+El Kraken	The Kraken
+Bosque Lobizón	Werewolf Forest
+El Alfa	The Alpha
+moneda	coin
+monedas	coins
+Jugar	Play
+La casa de Tommy	Tommy's house
+Próximamente: una zona nueva	Coming soon: a new zone
+Hacen falta %d estrellas para abrir esta zona	You need %d stars to open this zone
+Termina el nivel anterior	Finish the level before
+Estrellas	Stars
+Récord	Best
+Figurita	Sticker
+encontrada	found
+escondida	hidden
+Cerrar	Close
+Primero aparea otro reloj en Enlace	Pair a device in Link first
+Guardarropas	Wardrobe
+Tienda	Shop
+Álbum	Album
+Trofeos	Trophies
+Estadísticas	Stats
+Jugar con un amigo	Play with a friend
+Ajustes	Settings
+Al mapa	To the map
+Comprar	Buy
+Sacárselo	Take off
+Puesto	Wearing
+Ponérselo	Put on
+Te faltan monedas	Not enough coins
+Escondida en %s	Hidden in %s
+Álbum de figuritas	Sticker album
+Niveles terminados	Levels finished
+Figuritas	Stickers
+Llaves juntadas	Keys collected
+Monedas juntadas	Coins collected
+Saltos	Hops
+Atrapado por monstruos	Caught by monsters
+Al agua	Into the water
+Caídas	Falls
+Carreras ganadas	Races won
+Tiempo jugado	Time played
+Dificultad	Difficulty
+Fácil	Easy
+Normal	Normal
+Difícil	Hard
+Fácil: 5 vidas y sin reloj. Normal: 3 vidas y reloj. Difícil: 1 vida y un poco menos de tiempo.	Easy: 5 lives and no clock. Normal: 3 lives and a clock. Hard: 1 life and a little less time.
+Efectos	Sounds
+Música	Music
+Cargando...	Loading...
+Pausa	Paused
+Seguir	Go on
+Reintentar	Try again
+Salir al mapa	Back to the map
+Carrera de llaves	Key race
+Una llave, un punto. El primero en salir suma dos.	A key is a point. The first one out gets two more.
+¡A correr!	Race!
+Cancelar	Cancel
+Trofeo	Trophy
+¡Ganó el jugador 1!	Player 1 wins!
+¡Ganó el jugador 2!	Player 2 wins!
+¡Empate!	It's a tie!
+J1	P1
+J2	P2
+Monedas	Coins
+Otra carrera	Another race
+¡Ganaste la carrera!	You won the race!
+Perdiste la carrera	You lost the race
+Dejaste la carrera	You left the race
+Tú	You
+¡Nivel completo!	Level complete!
+Fin del juego	Game over
+Tiempo	Time
+  ¡récord!	  best!
+Vidas perdidas	Lives lost
+¡Encontraste la figurita!	You found the sticker!
+Siguiente nivel	Next level
+Zonas	Zones
+Faltan %d estrellas	%d more stars
+Llaves	Keys
+Vidas	Lives
+Sonido	Sound
+Pantalla completa	Full screen
+Idioma	Language
+Controles	Controls
+Flechas o WASD: saltar\nEspacio o Enter: la acción\nEsc o P: pausa\nF11: pantalla completa\nUn joystick también sirve	Arrows or WASD: hop\nSpace or Enter: the action\nEsc or P: pause\nF11: full screen\nA gamepad works too
+El idioma cambia al volver a abrir el juego	The language changes when you open the game again
+Calle Principal	Main Street
+Las Cloacas	The Sewers
+El Desarmadero	The Junkyard
+La Municipalidad	City Hall
+El Foso	The Moat
+El Gran Salón	The Great Hall
+La Torre del Reloj	The Clock Tower
+La Cámara del Conde	The Count's Chamber
+Mar de Dunas	Dune Sea
+El Oasis	The Oasis
+Salas del Templo	Temple Halls
+La Tumba del Faraón	The Pharaoh's Tomb
+El Sendero	The Trail
+El Río Bravo	Rushing River
+El Viejo Molino	The Old Mill
+El Claro de la Luna	Moon Clearing
+La Selva Humeante	The Steaming Jungle
+Los Pozos de Brea	The Tar Pits
+El Río de Lava	The Lava River
+La Carrera del T-Rex	The T-Rex Run
+El Muelle	The Pier
+Marea Alta	High Tide
+El Barco Hundido	The Wreck
+La Guarida del Kraken	The Kraken's Lair
+Campo de Prueba	Test Field
+Castillo Vampiro	Vampire Castle
+Valle Perdido	Lost Valley
+Bahía Abisal	Abyss Bay
+¡Llave!	Key!
+¡Se abrió la salida!	The exit is open!
+Punto de control	Checkpoint
+¡Sin tiempo!	Time's up!
+¿Listo?	Ready?
+¡Ya!	Go!
+¡Una vida más!	Extra life!
++30 segundos	+30 seconds
+¡Rápido!	Hurry!
+Falta monsterhop.pak en la tarjeta	monsterhop.pak is missing from the card
+No se pudo cargar el nivel	The level could not be loaded

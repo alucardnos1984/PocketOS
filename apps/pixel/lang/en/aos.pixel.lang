@@ -1,0 +1,39 @@
+# aos.pixel: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.pixel.lang.
+No se pudo guardar	Could not save
+no se lee	unreadable
+vacío	empty
+sin tarjeta: memoria interna	no card: internal memory
+No se pudo leer la tarjeta	Could not read the card
+Tocá un lienzo para editarlo	Tap a canvas to edit it
+Nuevo lienzo	New canvas
+Cancelar	Cancel
+Lienzo	Canvas
+Hace falta más de un cuadro	It takes more than one frame
+Lápiz	Pencil
+Rellenar	Fill
+Tomar color	Pick colour
+Velocidad	Speed
+¿Seguro? Tocá de nuevo	Sure? Tap again
+Borrar lienzo	Delete canvas
+Máximo 16 cuadros	16 frames at most
+Exportado:	Exported:
+No se pudo exportar	Could not export
+Reproducir	Play
+Duplicar cuadro	Duplicate frame
+Cuadro en blanco	Blank frame
+Exportar GIF	Export GIF
+Exportar PNG	Export PNG
+Enviar a %s	Send to %s
+Deshacer	Undo
+Borrar cuadro	Delete frame
+Limpiar cuadro	Clear frame
+No se pudo abrir	Could not open
+Dibujo de %s en el lienzo %d	Drawing from %s in canvas %d
+Llegó al lienzo %d de %s	Landed in canvas %d of %s
+%s no tiene lugar	%s has no room
+%s no pudo guardarlo	%s could not save it
+No se pudo enviar	Could not send
+%s no está en Pixel Art	%s is not in Pixel Art
+Enviando a %s...	Sending to %s...
+Actualizado desde el portal	Updated from the portal

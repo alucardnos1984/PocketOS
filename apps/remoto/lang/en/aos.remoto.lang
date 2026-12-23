@@ -1,0 +1,46 @@
+# aos.remoto: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.remoto.lang.
+falta la direccion de Home Assistant	Home Assistant address missing
+falta el token	token missing
+sin configurar	not set up
+sin wifi	no Wi-Fi
+servicio invalido: %s	invalid service: %s
+no se pudo mandar (%d)	could not send (%d)
+listo	done
+token rechazado (%d)	token rejected (%d)
+Home Assistant no entendio la llamada	Home Assistant did not understand the call
+ese servicio no existe	that service does not exist
+no llegue a Home Assistant (%d)	could not reach Home Assistant (%d)
+error %d	error %d
+archivo vacio	empty file
+no empieza con {	does not start with {
+falta la lista 'pages'	the 'pages' list is missing
+no hay ninguna pagina	no pages at all
+sin memoria	out of memory
+sin memoria para %d paginas	out of memory for %d pages
+no encontre %s	could not find %s
+tamano raro: %ld bytes	odd size: %ld bytes
+sin memoria para %ld bytes	out of memory for %ld bytes
+a la izquierda	to the left
+a la derecha	to the right
+hacia adelante	forward
+hacia atras	backward
+boca abajo	face down
+poner la placa de pie	stand the board upright
+girar - soltar para fijar	turn - release to set
+mantener y girar la muneca	hold and tilt the device
+Remoto	Remote
+Todavia no esta configurado.\n\nAbri desde la compu\n\n  http://%s/remoto\n\ny arma ahi las paginas, los botones y los gestos.\n\n%s%s\n%s	Not set up yet.\n\nOpen from your computer\n\n  http://%s/remoto\n\nand build the pages, buttons and gestures there.\n\n%s%s\n%s
+<ip de la placa>	<board ip>
+Perfil: 	Profile: 
+el acelerometro no contesta	the accelerometer is not answering
+%s  hace %u s	%s  %u s ago
+todavia ninguno	none yet
+acel  %+.2f  %+.2f  %+.2f g\nmodulo %.2f g   %s\n\ngiro     %+6.1f   %s\ncabeceo  %+6.1f   %s\nreposo   %+6.1f  %+6.1f\n\nsacudida %5d  de %d\numbral inclinacion %d grados\ntiempo muerto %d ms\n\nultimo gesto: %s\n\ninclinala hasta que aparezca el gesto.\nmanten el titulo para volver.	accel  %+.2f  %+.2f  %+.2f g\nmagnitude %.2f g   %s\n\nroll     %+6.1f   %s\npitch    %+6.1f   %s\nrest     %+6.1f  %+6.1f\n\nshake %5d  of %d\ntilt threshold %d degrees\ndead time %d ms\n\nlast gesture: %s\n\ntilt it until the gesture shows up.\nhold the title to go back.
+quieta	still
+en movimiento	moving
+sirve	usable
+de canto no	too edge-on
+Sensor	Sensor
+configuracion recargada	configuration reloaded
+leyendo estados...	reading states...

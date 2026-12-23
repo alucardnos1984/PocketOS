@@ -1,0 +1,7 @@
+# aos.simon: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.simon.lang.
+mejor  %d	best  %d
+repeti la secuencia	repeat the sequence
+TOCA	TAP
+fallaste en %d   mejor %d	you missed at %d   best %d
+SIMON	SIMON

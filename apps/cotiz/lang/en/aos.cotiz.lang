@@ -1,0 +1,20 @@
+# aos.cotiz: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.cotiz.lang.
+dolarapi.com   -   al dia	dolarapi.com   -   up to date
+la mas vieja, %s	oldest one, %s
+sin conexion	offline
+esperando la hora de la red...	waiting for network time...
+no pude verificar el servidor	could not verify the server
+no se pudo consultar (%d)	could not query (%d)
+tocar para actualizar   -   elegir en /cotiz	tap to refresh   -   pick at /cotiz
+Oficial	Oficial
+Blue	Blue
+Bolsa (MEP)	Bolsa (MEP)
+Contado c/liqui	Contado c/liqui
+Mayorista	Mayorista
+Cripto	Cripto
+Tarjeta	Tarjeta
+Euro	Euro
+Real	Brazilian real
+Peso chileno	Chilean peso
+Peso uruguayo	Uruguayan peso

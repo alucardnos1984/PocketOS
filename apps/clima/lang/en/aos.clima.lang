@@ -1,0 +1,54 @@
+# aos.clima: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.clima.lang.
+dia\x04Dom	Sun
+dia\x04Lun	Mon
+dia\x04Mar	Tue
+dia\x04Mie	Wed
+dia\x04Jue	Thu
+dia\x04Vie	Fri
+dia\x04Sab	Sat
+Clima	Weather
+Hoy	Today
+Sin datos todavia	No data yet
+Elegi una ciudad	Pick a city
+ST %s\xC2\xB0     HUM %d%%     %d km/h	FL %s\xC2\xB0     HUM %d%%     %d km/h
+actualizando...	updating...
+sin datos	no data
+sin conexion	offline
+guardado	cached
+%s   -   recien	%s   -   just now
+%s   -   hace %d min	%s   -   %d min ago
+No se pudo actualizar	Could not update
+No hay ninguna ciudad asi	No city by that name
+No se pudo buscar	Search failed
+Escribi al menos dos letras	Type at least two letters
+Sin conexion a la red	No network connection
+Buscando...	Searching...
+Ciudad	City
+Buscar una ciudad	Search for a city
+Buscar otra ciudad	Search another city
+Buscar tu ciudad	Search your city
+o desde http://%s/clima	or from http://%s/clima
+sin conexion a la red	no network connection
+Demostracion	Demo
+Despejado	Clear
+Mayormente despejado	Mostly clear
+Parcialmente nublado	Partly cloudy
+Nublado	Cloudy
+Niebla	Fog
+Llovizna	Drizzle
+Llovizna helada	Freezing drizzle
+Lluvia debil	Light rain
+Lluvia	Rain
+Lluvia fuerte	Heavy rain
+Lluvia helada	Freezing rain
+Nieve debil	Light snow
+Nieve	Snow
+Nieve fuerte	Heavy snow
+Granizo fino	Snow grains
+Chaparrones	Showers
+Chaparrones fuertes	Heavy showers
+Chaparrones de nieve	Snow showers
+Tormenta	Thunderstorm
+Tormenta con granizo	Thunderstorm with hail
+Sin datos	No data

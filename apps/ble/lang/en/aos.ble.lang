@@ -1,0 +1,617 @@
+# aos.ble: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.ble.lang.
+paq/s (máx. %d)	pkt/s (max. %d)
+equipos/s (máx. %d)	devices/s (max %d)
+Sin datos de fabricante	No manufacturer data
+Conectable	Connectable
+Dirigido	Directed
+Escaneable	Scannable
+No conectable	Non-connectable
+Responde al escaneo	Scan response
+La memoria guarda %d equipos: %u se olvidaron para hacer lugar (los que hacía más que no se oían). Los favoritos no se olvidan.	The memory keeps %d devices: %u were forgotten to make room (the ones not heard for longest). Favorites are never forgotten.
+cerca ahora	nearby now
+paquetes por seg.	packets per sec.
+vistos en total	seen in total
+paquetes perdidos	packets dropped
+Los últimos dos minutos	The last two minutes
+Qué son	What they are
+Por lo que anuncian: servicios, apariencia, mensajes de Apple, Microsoft y Google, formatos de sensores.	From what they advertise: services, appearance, Apple, Microsoft and Google messages, sensor formats.
+Fabricantes	Manufacturers
+Por el identificador de compañía de sus datos de fabricante.	By the company identifier in their manufacturer data.
+Direcciones	Addresses
+Las privadas resolubles cambian cada pocos minutos: así los teléfonos evitan que los sigan. Las públicas y las estáticas son siempre las mismas.	Resolvable private ones change every few minutes: that is how phones avoid being tracked. Public and static ones never change.
+Tipos de anuncio	Advertising types
+Señal (dBm)	Signal (dBm)
+Pública	Public
+Aleatoria estática	Random static
+Privada resoluble	Resolvable private
+Privada no resoluble	Non-resolvable private
+Desconocido	Unknown
+Sensor BTHome	BTHome sensor
+Termómetro (pvvx)	Thermometer (pvvx)
+Termómetro (ATC)	Thermometer (ATC)
+Sensor Xiaomi	Xiaomi sensor
+Termómetro SwitchBot	SwitchBot thermometer
+Sensor Qingping	Qingping sensor
+Termómetro Inkbird	Inkbird thermometer
+Termómetro Govee	Govee thermometer
+Otro	Other
+cargando	charging
+modelo	model
+izq.	left
+der.	right
+estuche	case
+Equipo Apple	Apple device
+Accesorio Find My	Find My accessory
+batería llena	battery full
+batería media	battery medium
+batería baja	battery low
+batería muy baja	battery critical
+lejos del dueño	away from owner
+cerca del dueño	near owner
+Teléfono	Phone
+Computadora	Computer
+Tableta	Tablet
+Reloj	Watch
+Audio	Audio
+Rastreador	Tracker
+Sensor	Sensor
+Baliza	Beacon
+Teclado o mouse	Keyboard or mouse
+Joystick	Joystick
+Tele	TV
+Salud	Health
+Luz	Light
+Deporte	Sports
+Placa de desarrollo	Dev board
+AirTag (lejos del dueño)	AirTag (away from owner)
+Find My (lejos del dueño)	Find My (away from owner)
+iPhone (punto de acceso)	iPhone (hotspot)
+Accesorio HomeKit	HomeKit accessory
+Impresora AirPrint	AirPrint printer
+Teclado (Swift Pair)	Keyboard (Swift Pair)
+Mouse (Swift Pair)	Mouse (Swift Pair)
+Joystick (Swift Pair)	Joystick (Swift Pair)
+Audio (Swift Pair)	Audio (Swift Pair)
+PC con Windows	Windows PC
+Teléfono con Windows	Windows phone
+Notebook con Windows	Windows laptop
+Tableta con Windows	Windows tablet
+Teclado	Keyboard
+Mouse	Mouse
+Control remoto	Remote control
+Termómetro	Thermometer
+UART de Nordic	Nordic UART
+Auriculares (Fast Pair)	Headphones (Fast Pair)
+Teléfono (exposición)	Phone (exposure)
+Sensor de pulso	Heart rate sensor
+Tensiómetro	Blood pressure monitor
+Glucómetro	Glucose meter
+Balanza	Scale
+Oxímetro	Oximeter
+nada	none
+pulsado	press
+doble	double
+triple	triple
+largo	long
+largo doble	long double
+largo triple	long triple
+cifrado, sin lecturas	encrypted, no readings
+rocío	dew
+suelo	soil
+abierto	open
+cerrado	closed
+movimiento	motion
+quieto	still
+botón	button
+mantenido	held
+batería	battery
+contador	count
+lpm	bpm
+(sobran bytes)	(extra bytes)
+Datos	Data
+mayor	major
+menor	minor
+a 1 m	at 1 m
+a 0 m	at 0 m
+Fabricante	Manufacturer
+demasiado corto	too short
+desconocido	unknown
+tipo	type
+Datos de servicio	Service data
+emparejado, no visible	paired, not discoverable
+aleatoria	random
+pública	public
+LE Limited Discoverable	LE Limited Discoverable
+LE General Discoverable	LE General Discoverable
+sin BR/EDR	no BR/EDR
+LE y BR/EDR a la vez (controlador)	LE and BR/EDR at once (controller)
+LE y BR/EDR a la vez (host)	LE and BR/EDR at once (host)
+Flags	Flags
+vacío	empty
+ninguno	none
+Servicios (16 bits)	Services (16-bit)
+Servicios (32 bits)	Services (32-bit)
+Servicio 128 bits	128-bit service
+incompleto	incomplete
+Nombre corto	Short name
+Nombre	Name
+Potencia TX	TX power
+Clase de dispositivo	Device class
+Varios	Miscellaneous
+Red	Networking
+Audio y video	Audio/video
+Periférico	Peripheral
+Imagen	Imaging
+Vestible	Wearable
+Juguete	Toy
+Sin categoría	Uncategorized
+Hash C (SSP)	Hash C (SSP)
+Aleatorio R (SSP)	Randomizer R (SSP)
+ID de dispositivo	Device ID
+producto	product
+versión	version
+Clave TK	TK value
+Flags OOB	OOB flags
+Intervalo de conexión	Connection interval
+Pide servicios (16 bits)	Solicits services (16-bit)
+Pide servicios (32 bits)	Solicits services (32-bit)
+Pide servicio 128 bits	Solicits 128-bit service
+Destino	Target
+Apariencia	Appearance
+Intervalo de anuncios	Advertising interval
+Dirección LE	LE address
+sólo periférico	peripheral only
+sólo central	central only
+periférico y central, prefiere periférico	peripheral and central, prefers peripheral
+periférico y central, prefiere central	peripheral and central, prefers central
+Rol LE	LE role
+Hash C-256	Hash C-256
+Aleatorio R-256	Randomizer R-256
+Confirmación LE SC	LE SC confirmation
+Aleatorio LE SC	LE SC random
+Posicionamiento en interiores	Indoor positioning
+Descubrimiento de transporte	Transport discovery
+Funciones LE	LE features
+Mapa de canales	Channel map
+Mensaje mesh	Mesh message
+Baliza mesh	Mesh beacon
+Identificador de conjunto	Set identifier
+Nombre de difusión	Broadcast name
+Datos cifrados	Encrypted data
+Tipo	Type
+Error	Error
+la longitud se pasa del paquete	length runs past the packet
+sin dato	no data
+axila	armpit
+cuerpo	body
+oído	ear
+dedo	finger
+tracto digestivo	GI tract
+boca	mouth
+recto	rectum
+dedo del pie	toe
+tímpano	eardrum
+contacto	contact
+sin contacto	non-contact
+Pecho	Chest
+Muñeca	Wrist
+Dedo	Finger
+Mano	Hand
+Lóbulo de la oreja	Earlobe
+Pie	Foot
+latencia	latency
+supervisión	timeout
+medición fallida	measurement failed
+rueda	wheel
+vueltas	revs
+pedal	crank
+balance	balance
+pasos/min	steps/min
+corriendo	running
+caminando	walking
+notificaciones e indicaciones	notifications and indications
+notificaciones	notifications
+indicaciones	indications
+apagado	off
+difusión	broadcast
+escritura confiable	reliable write
+descripción escribible	writable description
+ninguna	none
+unidad	unit
+entrada	input
+salida	output
+característica	feature
+reporte	report
+Favorito	Favorite
+Marcar	Star
+Un nombre para este equipo	A name for this device
+bytes	bytes
+Con la clave	With the key
+sin lecturas en este paquete	no readings in this packet
+no coincide	doesn't match
+Anuncio	Advertisement
+Respuesta al escaneo	Scan response
+Todavía no se lo oyó esta vez.	Not heard yet this time.
+Tienen que ser 32 cifras hexadecimales	It has to be 32 hex digits
+La clave del equipo (32 cifras)	The device's key (32 digits)
+Cifra sus lecturas. Con su clave (en Xiaomi, la «bindkey»: 32 cifras hexadecimales) la app las descifra.	It encrypts its readings. With its key (for Xiaomi, the "bindkey": 32 hex digits) the app decrypts them.
+Clave correcta: las lecturas se descifran.	Key is correct: the readings are decrypted.
+La clave no coincide con lo que anuncia.	The key doesn't match what it advertises.
+Usa un cifrado viejo (MiBeacon v2/v3) que la app no descifra.	It uses an old encryption (MiBeacon v2/v3) the app can't decrypt.
+Clave cargada: esperando un paquete cifrado para probarla.	Key loaded: waiting for an encrypted packet to try it.
+Cambiar la clave	Change the key
+Cargar la clave	Enter the key
+Borrar la clave	Delete the key
+La bindkey de un sensor Xiaomi sale de su cuenta de Mi Home (por ejemplo con «Xiaomi Cloud Tokens Extractor»), o de Home Assistant si ya lo lee. También se puede escribir en ble/claves.txt de la tarjeta, desde el portal.	A Xiaomi sensor's bindkey comes from its Mi Home account (for instance with "Xiaomi Cloud Tokens Extractor"), or from Home Assistant if it already reads it. It can also be written into ble/claves.txt on the card, from the portal.
+descifrado	decrypted
+cifrados: hace falta la clave del equipo	encrypted: needs the device's key
+Temperatura	Temperature
+Humedad	Humidity
+Presión	Pressure
+Punto de rocío	Dew point
+Humedad del suelo	Soil moisture
+Conductividad	Conductivity
+Peso	Weight
+Potencia	Power
+Energía	Energy
+Distancia	Distance
+Giro	Rotation
+Abertura	Opening
+abierta	open
+cerrada	closed
+Movimiento	Motion
+sí	yes
+no	no
+Botón	Button
+evento %d	event %d
+Pulso	Heart rate
+Aceleración	Acceleration
+Batería	Battery
+Tensión	Voltage
+Contador	Counter
+Mayor / menor	Major / minor
+Espacio	Namespace
+Instancia	Instance
+Potencia a 1 m	Power at 1 m
+Potencia a 0 m	Power at 0 m
+Mín. %d · prom. %s · máx. %d dBm · ~%s m\nCada %s · %u anuncios, %u respuestas · cambió %u veces\nOído %s · desde hace %s	Min. %d · avg. %s · max. %d dBm · ~%s m\nEvery %s · %u adverts, %u responses · changed %u times\nHeard %s · for %s
+Compañía	Company
+Nombre propio	Advertised name
+Su dirección es privada y cambia cada pocos minutos: cuando cambie, va a aparecer como otro equipo.	Its address is private and changes every few minutes: when it does, it will show up as a different device.
+Buscar	Find
+Conectar	Connect
+Señal	Signal
+pide un enlace autenticado (emparejar)	needs an authenticated link (pair)
+pide un enlace cifrado (emparejar)	needs an encrypted link (pair)
+pide autorización	needs authorization
+no se puede leer	not readable
+no se puede escribir	not writable
+atributo inexistente	attribute not found
+largo no válido	invalid length
+pedido no soportado	request not supported
+no contestó a tiempo	timed out
+desconectado	disconnected
+error de ATT	ATT error
+error	error
+no contestó: puede que no acepte conexiones o esté lejos	no answer: it may not accept connections or be too far
+se perdió la señal	signal lost
+el equipo cortó	the device hung up
+cortado desde acá	disconnected from here
+la conexión no llegó a armarse	the connection never came up
+no hay lugar para otra conexión	no room for another connection
+falló	failed
+(vacío)	(empty)
+Hex incompleto: van de a dos cifras	Incomplete hex: digits go in pairs
+No se pudo escribir	Could not write
+escrito en %s: %s bytes	wrote to %s: %s bytes
+Escribir: texto, o bytes con 0x (0x01 A0)	Write: text, or bytes with 0x (0x01 A0)
+leyendo %s atributos	reading %s attributes
+Bluetooth apagado	Bluetooth off
+conectando...	connecting...
+lee	read
+escribe	write
+escribe sin respuesta	write w/o response
+notifica	notify
+indica	indicate
+difunde	broadcast
+firma	signed
+Servicio %s · handles %u a %u	Service %s · handles %u to %u
+Leer	Read
+Escribir	Write
+Dejar de escuchar	Stop listening
+Notificaciones	Notifications
+Indicaciones	Indications
+Nada todavía.	Nothing yet.
+Conectando...	Connecting...
+Conectado, listando servicios...	Connected, listing services...
+Conectado · %d servicios, %d características	Connected · %d services, %d characteristics
+Señal %d dBm · MTU %u	Signal %d dBm · MTU %u
+ · leyendo %d de %d	 · reading %d of %d
+Sin conexión	No connection
+Desconectado	Disconnected
+servicios listados	services listed
+sin conexión:	no connection:
+leer %s: %s	read %s: %s
+suscribir %s: %s	subscribe %s: %s
+escuchando %s%s	listening to %s%s
+ya no escucha %s%s	stopped listening to %s%s
+escribir %s: %s	write %s: %s
+escritura aceptada en %s%s	write accepted on %s%s
+Leer todo	Read all
+Desconectar	Disconnect
+Conectar de nuevo	Reconnect
+Si tarda, puede que el equipo no acepte conexiones o que ya esté conectado a otro (muchos aceptan uno solo).	If it takes long, the device may not accept connections or may already be connected to another one (many accept only one).
+Lo último	Latest
+Todos	All
+Con nombre	Named
+Favoritos	Favorites
+Conectables	Connectable
+Sensores	Sensors
+Balizas	Beacons
+Por señal	By signal
+Por nombre	By name
+Nuevos primero	Newest first
+hace %s · %s	%s ago · %s
+y %d más (filtrá o subí la señal mínima)	and %d more (filter or raise the minimum signal)
+En pausa.	Paused.
+Nadie con este filtro.	Nothing matches this filter.
+Escuchando... los equipos aparecen a medida que anuncian.	Listening... devices show up as they advertise.
+Computadora de escritorio	Desktop computer
+Servidor	Server
+Notebook	Laptop
+Computadora de mano	Handheld computer
+Computadora de bolsillo	Palm-size computer
+Computadora vestible	Wearable computer
+Base de acoplamiento	Docking station
+Computadora todo en uno	All-in-one computer
+Servidor blade	Blade server
+Notebook convertible	Convertible laptop
+Notebook desmontable	Detachable laptop
+Gateway IoT	IoT gateway
+Mini PC	Mini PC
+PC en un stick	Stick PC
+Reloj deportivo	Sports watch
+Reloj inteligente	Smartwatch
+Reloj de mesa o de pared	Clock
+Pantalla	Display
+Anteojos	Eyeglasses
+Etiqueta	Tag
+Llavero	Keyring
+Reproductor multimedia	Media player
+Lector de códigos de barras	Barcode scanner
+Termómetro de oído	Ear thermometer
+Banda de pulso	Heart rate belt
+Tensiómetro de brazo	Upper-arm BP monitor
+Tensiómetro de muñeca	Wrist BP monitor
+Dispositivo HID	HID device
+Control de juegos	Gamepad
+Tableta digitalizadora	Digitizer tablet
+Lector de tarjetas	Card reader
+Lápiz digital	Digital pen
+Touchpad	Touchpad
+Control de presentaciones	Presentation remote
+Sensor para correr o caminar	Running or walking sensor
+Sensor dentro del calzado	In-shoe sensor
+Sensor sobre el calzado	On-shoe sensor
+Sensor de cadera	Hip sensor
+Ciclismo	Cycling
+Computadora de bicicleta	Bike computer
+Sensor de velocidad	Speed sensor
+Sensor de cadencia	Cadence sensor
+Medidor de potencia	Power meter
+Sensor de velocidad y cadencia	Speed and cadence sensor
+Dispositivo de control	Control device
+Interruptor	Switch
+Interruptor múltiple	Multi-switch
+Deslizador	Slider
+Perilla	Knob
+Panel táctil	Touch panel
+Interruptor simple	Single switch
+Interruptor doble	Double switch
+Interruptor triple	Triple switch
+Interruptor a pila	Battery switch
+Interruptor sin pila	Batteryless switch
+Pulsador	Push button
+Dial	Dial
+Equipo de red	Network device
+Punto de acceso	Access point
+Equipo mesh	Mesh device
+Proxy de red mesh	Mesh network proxy
+Sensor de movimiento	Motion sensor
+Sensor de calidad del aire	Air quality sensor
+Sensor de temperatura	Temperature sensor
+Sensor de humedad	Humidity sensor
+Sensor de pérdidas de agua	Leak sensor
+Sensor de humo	Smoke sensor
+Sensor de presencia	Occupancy sensor
+Sensor de contacto	Contact sensor
+Sensor de monóxido de carbono	Carbon monoxide sensor
+Sensor de CO2	CO2 sensor
+Sensor de luz ambiente	Ambient light sensor
+Sensor de energía	Energy sensor
+Sensor de color de luz	Light color sensor
+Sensor de lluvia	Rain sensor
+Sensor de fuego	Fire sensor
+Sensor de viento	Wind sensor
+Sensor de proximidad	Proximity sensor
+Sensor múltiple	Multi-sensor
+Sensor empotrado	Flush-mounted sensor
+Sensor de techo	Ceiling sensor
+Sensor de pared	Wall sensor
+Multisensor	Multisensor
+Medidor de energía	Energy meter
+Detector de llama	Flame detector
+Sensor de presión de neumáticos	Tire pressure sensor
+Luminaria	Luminaire
+Aplique de pared	Wall light
+Luz de techo	Ceiling light
+Lámpara de pie	Floor lamp
+Luz de mueble	Cabinet light
+Lámpara de escritorio	Desk lamp
+Plafón empotrado	Troffer light
+Lámpara colgante	Pendant light
+Luz de piso	In-ground light
+Reflector	Floodlight
+Luz subacuática	Underwater light
+Baliza con luz	Bollard light
+Luz de camino	Pathway light
+Luz de jardín	Garden light
+Luz de poste	Pole-top light
+Spot	Spotlight
+Luz lineal	Linear light
+Luz de calle	Street light
+Luz de estante	Shelf light
+Luz de nave	Bay light
+Luz de salida de emergencia	Emergency exit light
+Controlador de luz	Light controller
+Driver de luz	Light driver
+Lámpara	Bulb
+Luz de nave baja	Low-bay light
+Luz de nave alta	High-bay light
+Ventilador	Fan
+Climatización	HVAC
+Aire acondicionado	Air conditioner
+Humidificador	Humidifier
+Calefacción	Heater
+Control de acceso	Access control
+Dispositivo motorizado	Motorized device
+Equipo de energía	Power device
+Fuente de luz	Light source
+Lámpara incandescente	Incandescent bulb
+Lámpara LED	LED bulb
+Lámpara de descarga	Discharge lamp
+Lámpara fluorescente	Fluorescent lamp
+Arreglo de LED	LED array
+Arreglo de LED de colores	Multicolor LED array
+Halógena de bajo voltaje	Low-voltage halogen
+OLED	OLED
+Cortina o persiana	Window covering
+Equipo de audio	Audio device
+Parlante	Speaker
+Barra de sonido	Soundbar
+Parlante de estante	Bookshelf speaker
+Parlante de pie	Floorstanding speaker
+Manos libres	Speakerphone
+Fuente de audio	Audio source
+Micrófono	Microphone
+Alarma	Alarm
+Campana	Bell
+Bocina	Horn
+Equipo de difusión	Broadcast device
+Mostrador de atención	Service desk
+Kiosco	Kiosk
+Sala de difusión	Broadcast room
+Auditorio	Auditorium
+Vehículo	Vehicle
+Electrodoméstico	Home appliance
+Audio vestible	Wearable audio
+Auriculares in-ear	Earbuds
+Auriculares con micrófono	Headset
+Auriculares	Headphones
+Auriculares de cuello	Neckband
+Aeronave	Aircraft
+Equipo de audio y video	AV equipment
+Amplificador	Amplifier
+Receptor	Receiver
+Radio	Radio
+Sintonizador	Tuner
+Tocadiscos	Turntable
+Reproductor de CD	CD player
+Reproductor de DVD	DVD player
+Reproductor de Blu-ray	Blu-ray player
+Reproductor de discos	Disc player
+Decodificador	Set-top box
+Equipo de imagen	Display equipment
+Monitor	Monitor
+Proyector	Projector
+Audífono	Hearing aid
+Audífono intrauricular	In-ear hearing aid
+Audífono retroauricular	Behind-ear hearing aid
+Implante coclear	Cochlear implant
+Videojuegos	Gaming
+Consola de videojuegos	Game console
+Consola portátil	Handheld console
+Cartelería	Signage
+Oxímetro de dedo	Fingertip oximeter
+Oxímetro de muñeca	Wrist oximeter
+Vehículo de movilidad personal	Personal mobility device
+Silla de ruedas eléctrica	Powered wheelchair
+Scooter de movilidad	Mobility scooter
+Monitor continuo de glucosa	Continuous glucose monitor
+Bomba de insulina	Insulin pump
+Bomba de insulina durable	Durable insulin pump
+Bomba de insulina de parche	Patch insulin pump
+Lapicera de insulina	Insulin pen
+Administración de medicamentos	Medication delivery
+Espirómetro	Spirometer
+Espirómetro portátil	Handheld spirometer
+Deporte al aire libre	Outdoor sports
+Pantalla de ubicación	Location display
+Pantalla de ubicación y navegación	Location and navigation display
+Módulo de ubicación	Location pod
+Módulo de ubicación y navegación	Location and navigation pod
+Tocá un punto	Tap a dot
+Distancia estimada por la señal; el ángulo no dice nada.	Distance estimated from the signal; the angle means nothing.
+~%s m · %s	~%s m · %s
+Con sonido	Sound on
+Sin sonido	Sound off
+Detalle	Details
+Más cerca	Closer
+Más lejos	Farther
+Igual	Same
+~%s m	~%s m
+Sin señal hace %s	No signal for %s
+ahora	now
+Sin nombre	Unnamed
+cifrado	encrypted
+bat.	batt.
+tocá para cargar su clave	tap to enter its key
+%s · %d dBm · 2 h	%s · %d dBm · 2 h
+guardando en CSV	logging to CSV
+sin CSV	no CSV
+se cambia en Ajustes del escaneo	change it in Scan settings
+Ningún sensor a la vista	No sensors in sight
+Aparecen solos los que anuncian sus lecturas en un formato conocido: BTHome (Shelly y firmwares abiertos), pvvx y ATC (los termómetros de Xiaomi con firmware cambiado), MiBeacon sin cifrar, Govee, Ruuvi, SwitchBot, Qingping, Inkbird y la telemetría de Eddystone.	They show up on their own if they advertise readings in a known format: BTHome (Shelly and open firmwares), pvvx and ATC (Xiaomi thermometers with custom firmware), unencrypted MiBeacon, Govee, Ruuvi, SwitchBot, Qingping, Inkbird and Eddystone telemetry.
+%d cerca · en pausa	%d nearby · paused
+%d cerca · %s paq/s · %d %%	%d nearby · %s pkt/s · %d %%
+Prendiendo Bluetooth...	Turning Bluetooth on...
+Bluetooth está apagado	Bluetooth is off
+Para escuchar lo que anuncian los equipos de alrededor hace falta el Bluetooth. Se puede apagar de nuevo en Ajustes.	Bluetooth is needed to hear what the devices around advertise. You can turn it off again in Settings.
+Prender Bluetooth	Turn on Bluetooth
+Lista vaciada (los favoritos quedan)	List cleared (favorites kept)
+Ajustes del escaneo	Scan settings
+Escuchando	Listening
+En pausa	Paused
+Escaneo	Scan
+Activo	Active
+Pasivo	Passive
+Modo	Mode
+Activo le pide a cada equipo su respuesta de escaneo, donde muchos dicen su nombre. Pasivo sólo escucha: no se anuncia ante nadie.	Active asks each device for its scan response, where many give their name. Passive only listens: it never announces itself.
+Tiempo escuchando	Listening time
+La radio es una sola para el Wi-Fi, el teléfono y el Enlace: escuchar todo el tiempo oye más paquetes. Si algo de eso se corta, bajalo.	One radio serves the Wi-Fi, the phone and the Link: listening all the time hears more packets. If any of them drops, lower it.
+Al aire libre	Outdoors
+Casa	Home
+Oficina	Office
+Entorno, para la distancia	Surroundings, for distance
+La distancia sale de cuánto se debilita la señal, y eso depende de las paredes y la gente: es una estimación.	Distance comes from how much the signal weakens, and that depends on walls and people: it is an estimate.
+Señal mínima (dBm)	Minimum signal (dBm)
+Esconde los que están lejos (los favoritos se ven siempre).	Hides the ones far away (favorites always show).
+Sí	Yes
+No	No
+Esconder los que se fueron	Hide the ones that left
+Los que no se oyen hace 30 segundos.	Those not heard for 30 seconds.
+Sonido del buscador	Finder sound
+Guardar los sensores en CSV	Log sensors to CSV
+Una línea por minuto y por sensor en ble/sensores-<día>.csv de la tarjeta, mientras la app está abierta.	One line a minute per sensor in ble/sensores-<day>.csv on the card, while the app is open.
+Lista	List
+Olvida lo escuchado hasta ahora. Los favoritos y sus nombres quedan.	Forgets everything heard so far. Favorites and their names stay.
+Vaciar la lista	Clear list
+el teléfono	the phone
+el Wi-Fi	the Wi-Fi
+ y 	 and 
+recién	just now
+hace %s	%s ago
+Mientras escaneaba se desconectó %s (%s). La radio es una sola: escuchar menos tiempo (en los ajustes) les deja más aire.	While scanning, %s disconnected (%s). There is one radio: listening less of the time (in the settings) leaves them more air.
+Entendido	Got it
+No hay memoria para abrir BLE	Not enough memory to open BLE

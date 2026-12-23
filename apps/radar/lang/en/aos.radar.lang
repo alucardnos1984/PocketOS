@@ -1,0 +1,17 @@
+# aos.radar: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.radar.lang.
+El enlace no arrancó: la radio tiene que estar encendida	The link did not start: the radio has to be on
+Sin pareja: apareá los relojes en Enlace	No partner: pair the devices in Link
+Buscando a	Looking for
+te ve a	sees you at
+sin soporte en esta placa	not supported on this board
+respondo	responding
+el otro reloj no lo tiene	the other device lacks it
+respondo, esperando la medida	responding, waiting for the measurement
+esperando al respondedor	waiting for the responder
+crudo	raw
+sin respuesta	no answer
+midiendo...	measuring...
+Un metro	One metre
+Radar	Radar
+Calibrar a 1 m	Calibrate at 1 m

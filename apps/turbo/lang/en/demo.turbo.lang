@@ -1,0 +1,69 @@
+# demo.turbo: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.turbo.lang.
+Esperando a	Waiting for
+El tramo lo elige el reloj anfitrión.	The host device picks the stage.
+El enlace no arrancó	The link did not start
+El otro reloj tiene otra versión de Turbo.	The other device has another version of Turbo.
+Actualizá los dos para correr juntos.	Update both to race together.
+%s salió de la carrera	%s left the race
+Sin señal de %s	No signal from %s
+TIEMPO	TIME
+km/h	km/h
+PUNTO DE CONTROL	CHECKPOINT
+¡TIEMPO EXTRA!	EXTENDED TIME!
+¡YA!	GO!
+¡LLEGADA!	FINISH!
+SIN TIEMPO	TIME UP
+¡APURATE!	HURRY UP!
+Cargando	Loading
+Tiempo	Time
+Recorrido	Covered
+Récord	Record
+  ¡nuevo!	  new!
+Punta	Top
+choques	crashes
+Gira	Tour
+¡Gira completa!	Tour complete!
+todavía corre...	still racing...
+¡Ganaste!	You win!
+Ganó el otro reloj	The other device won
+monedas	coins
+Siguiente	Next
+Menú	Menu
+Contra	Against
+carreras contra el reloj	races against the clock
+Gira completa	Full tour
+Contrarreloj	Time trial
+Garage	Garage
+Ajustes	Settings
+Se abre con una gira	Opens with a tour
+Terminá	Finish
+Elegí el tramo	Pick the stage
+récord	record
+Comprar	Buy
+Tu auto	Your car
+Elegir	Choose
+No alcanzan las monedas	Not enough coins
+Velocidad	Speed
+Aceleración	Acceleration
+Agarre	Grip
+Todo terreno	Off-road
+Dificultad	Difficulty
+Fácil	Easy
+Normal	Normal
+Difícil	Hard
+Volante (inclinar el reloj)	Steering (tilt the device)
+Suave	Gentle
+Medio	Medium
+Rápido	Quick
+Sonido	Sound
+El volante se centra solo en la cuenta regresiva: sostené el reloj como vas a manejar.	Steering centres itself during the countdown: hold the device the way you will drive.
+Otra vez	Again
+Pausa	Pause
+Seguir	Resume
+Reiniciar	Restart
+Salir al menú	Back to menu
+Contra el otro reloj	Against the other device
+Cancelar	Cancel
+Cargando...	Loading...
+No hay memoria para el tramo	Not enough memory for the stage

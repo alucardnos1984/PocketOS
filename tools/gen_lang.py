@@ -706,6 +706,11 @@ def cmd_embed(args):
         for fn in sorted(os.listdir(d)):
             if not fn.endswith(".lang"):
                 continue
+            # PocketOS Beta 1.1 (D-8): only the system's own catalogue goes
+            # into the firmware. A module's catalogue travels with the module
+            # (<module>/lang/<code>/<id>.lang, the "card" command below).
+            if fn != SYSTEM_CATALOG:
+                continue
             pairs = [(k, v) for k, v in read_pack(os.path.join(d, fn)).items()]
             if not pairs:
                 continue
@@ -768,6 +773,39 @@ def cmd_embed(args):
               % (code, name, strings, apps))
     print("    C source: %.1f KB (the real flash figure is in the .map)" % (total / 1024))
     print("\n  Regenerate aos_symbols.c if the API changes, and rebuild.")
+
+
+def module_catalogues(code):
+    """(source path, file name) of every module's own catalogue for 'code'."""
+    out = []
+    for top in ("apps", "faces"):
+        base = os.path.join(REPO, top)
+        for d in sorted(os.listdir(base)):
+            lang = os.path.join(base, d, "lang", code)
+            if os.path.isdir(lang):
+                for fn in sorted(os.listdir(lang)):
+                    if fn.endswith(".lang"):
+                        out.append((os.path.join(lang, fn), fn))
+    return out
+
+
+def cmd_card(args):
+    """Copies the modules' own catalogues where the card keeps them.
+
+    PocketOS Beta 1.1 (D-8): a module brings its English in
+    <module>/lang/<code>/<id>.lang; the firmware embeds only _sistema.lang.
+    On the card they live in /lang/<code>/, which aos_i18n.c reads when the
+    app or the face opens. The default destination is the simulator's card;
+    tools/install_lang.sh uploads the same directory to a device.
+    """
+    import shutil
+    for code in args.codes:
+        dest = os.path.join(args.out, code)
+        os.makedirs(dest, exist_ok=True)
+        found = module_catalogues(code)
+        for src, fn in found:
+            shutil.copyfile(src, os.path.join(dest, fn))
+        print("  %-4s %3d module catalogues -> %s" % (code, len(found), dest))
 
 
 def cmd_unmarked(args):
@@ -870,6 +908,11 @@ def main():
                        help="mete packs adentro del binario (aos_ui/aos_lang_embedded.c)")
     e.add_argument("codes", nargs="+")
     e.set_defaults(func=cmd_embed)
+
+    cd = sub.add_parser("card",
+                        help="copia los catalogos de los modulos (<modulo>/lang/<code>/) a --out")
+    cd.add_argument("codes", nargs="+")
+    cd.set_defaults(func=cmd_card)
 
     u = sub.add_parser("unmarked",
                        help="texto con pinta de interfaz que nadie envolvio")

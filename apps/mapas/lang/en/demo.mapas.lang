@@ -1,0 +1,96 @@
+# demo.mapas: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.mapas.lang.
+Descargando	Downloading
+Sin datos aquí	No data here
+Sin conexión	No connection
+Esperando la hora	Waiting for the time
+Error de descarga	Download error
+Zona	Zone
+Guardada	Saved
+No se pudo guardar	Could not save
+Descargar: sí	Download: yes
+Descargar: no	Download: no
+Caché borrada	Cache cleared
+Mapas	Maps
+Buscar	Search
+Guardar esta vista	Save this view
+Zonas	Zones
+Ciudad de Clima	Weather's city
+teselas	tiles
+Ajustes	Settings
+Borrar caché	Clear cache
+Datos: OpenFreeMap, OpenMapTiles, OpenStreetMap	Data: OpenFreeMap, OpenMapTiles, OpenStreetMap
+Descargado:	Downloaded:
+Escribí un nombre	Type a name
+parque	park
+aeropuerto	airport
+cerro	hill
+comercio	shop
+escuela	school
+restaurante	restaurant
+oficina	office
+autos	cars
+ropa	clothes
+almacén	grocery
+café	café
+hospital	hospital
+comida rápida	fast food
+farmacia	pharmacy
+carnicería	butcher
+peluquería	hairdresser
+panadería	bakery
+templo	place of worship
+club deportivo	sports centre
+bar	bar
+alojamiento	lodging
+universidad	college
+edificio público	town hall
+heladería	ice cream
+galería de arte	art gallery
+biblioteca	library
+policía	police
+bicis de alquiler	bike rental
+veterinaria	vet
+estación	station
+cancha	pitch
+estacionamiento	parking
+consultorio	doctor
+bicicletería	bike shop
+cervecería	brewery
+museo	museum
+lavandería	laundry
+vinoteca	off-licence
+teatro	theatre
+dentista	dentist
+atracción	attraction
+banco	bank
+estación de servicio	petrol station
+estadio	stadium
+bomberos	fire station
+música	music
+cajero	cash machine
+monumento	monument
+cine	cinema
+cementerio	cemetery
+juegos infantiles	playground
+información	information
+correo	post office
+pileta	swimming pool
+jardín	garden
+puerto	harbour
+parque temático	theme park
+terminal de ferry	ferry terminal
+cárcel	prison
+camping	campsite
+castillo	castle
+baños	toilets
+zoológico	zoo
+acuario	aquarium
+lugar	place
+calle	street
+agua	water
+Buscando...	Searching...
+Nada con ese nombre.	Nothing by that name.
+Nada con ese nombre en las zonas descargadas.	Nothing by that name in the downloaded zones.
+Buscando en línea...	Searching online...
+Sin memoria	Out of memory

@@ -1,0 +1,15 @@
+# demo.doom: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.doom.lang.
+FUEGO	FIRE
+USAR	USE
+MENÚ	MENU
+MAPA	MAP
+ARMA	GUN
+No hay ningún WAD	No WAD found
+Copiá doom1.wad (shareware) o doom.wad a la carpeta	Copy doom1.wad (shareware) or doom.wad to the folder
+Tocá para salir	Tap to exit
+Doom se detuvo	Doom stopped
+Doom ya corrió en este simulador: reinicialo para jugar otra vez	Doom already ran in this simulator: restart it to play again
+Cargando...	Loading...
+Doom no pudo arrancar	Doom could not start
+Falta memoria	Not enough memory

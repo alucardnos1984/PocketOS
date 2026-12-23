@@ -1,0 +1,7 @@
+# aos.maze: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.maze.lang.
+nivel %d   %u:%02u   caidas %d   mejor %d	level %d   %u:%02u   falls %d   best %d
+Inclinacion a cero	Tilt zeroed
+Sin memoria	Out of memory
+CERO	ZERO
+NUEVO	NEW

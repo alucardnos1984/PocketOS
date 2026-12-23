@@ -1,0 +1,11 @@
+# aos.sensores: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.sensores.lang.
+elegi los sensores en /sensores	pick the sensors at /sensores
+falta configurar Home Assistant en /remoto	Home Assistant still needs setting up at /remoto
+sin conexion	offline
+esperando la hora de la red...	waiting for network time...
+Home Assistant rechazo el token	Home Assistant rejected the token
+no pude preguntar (%d)	could not ask (%d)
+midiendo...	measuring...
+grafico: %d s   -   elegir en /sensores	chart: %d s   -   pick at /sensores
+grafico: %d min   -   elegir en /sensores	chart: %d min   -   pick at /sensores

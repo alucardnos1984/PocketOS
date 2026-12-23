@@ -1,0 +1,6 @@
+# demo.flappy: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.flappy.lang.
+tocar para empezar\nrecord  %d	tap to start\nbest  %d
+Perdiste	You lost
+Pausa	Paused
+tocar para reiniciar	tap to restart

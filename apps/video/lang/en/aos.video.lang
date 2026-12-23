@@ -1,0 +1,9 @@
+# aos.video: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.video.lang.
+Sin memoria para el cuadro	No memory for the frame
+%s\nno es un AVI de MJPEG	%s\nis not an MJPEG AVI
+%s\nes de %dx%d y no de %dx%d\n(tools/video_convert.sh)	%s\nis %dx%d, not %dx%d\n(tools/video_convert.sh)
+El decodificador no abrió	The decoder did not open
+No hay lugar para la tarea de video	No room for the video task
+Videos	Videos
+No hay videos en\n%s\n\nConvertilos con\ntools/video_convert.sh	No videos in\n%s\n\nConvert them with\ntools/video_convert.sh

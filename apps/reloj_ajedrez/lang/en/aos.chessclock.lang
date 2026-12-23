@@ -1,0 +1,44 @@
+# aos.chessclock: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.chessclock.lang.
+Bala	Bullet
+Blitz	Blitz
+Rápida	Rapid
+Clásica	Classical
+Con retardo	With delay
+Bronstein	Bronstein
+Juego de mesa	Board game
+Reloj de arena	Hourglass
+Incremento	Increment
+Retardo	Delay
+Por turno	Per turn
+Después de cada jugada se suma el extra.	After each move the extra time is added.
+Se devuelve lo que tomó la jugada, hasta el extra.	The time the move took is given back, up to the extra.
+El reloj espera el extra antes de descontar.	The clock waits for the extra before counting down.
+Cada turno tiene su tiempo; si se acaba, pasa al otro.	Each turn has its own time; when it runs out, the turn passes.
+Lo que gasta uno se lo suma al otro.	Time one player uses goes to the other.
+Mío %d	Mine %d
+%d s	%d s
+%d min	%d min
+Sin incremento	No increment
+Tocá y empieza el otro	Tap and the other one starts
+Pausa	Paused
+Sin tiempo	Out of time
+Ganás por tiempo	You win on time
+Se acabó el turno	Turn over
+Jugadas: %d	Moves: %d
+Mantené apretado para pausar	Hold to pause
+Sonido: sí	Sound: on
+Sonido: no	Sound: off
+Se acabó el tiempo	Time is up
+Seguir	Resume
+Revancha	Rematch
+Reiniciar	Reset
+Ritmos	Time controls
+Reloj de ajedrez	Chess clock
+Tus ritmos	Your time controls
+Para elegir	Presets
+Tiempo por turno	Time per turn
+Tiempo de cada uno	Time per player
+Extra por jugada	Extra per move
+Modo	Mode
+Usar	Use

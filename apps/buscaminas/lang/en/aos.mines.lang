@@ -1,0 +1,9 @@
+# aos.mines: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.mines.lang.
+   GANASTE	   YOU WIN
+   BOOM	   BOOM
+   mejor %d\"	   best %d\"
+Sin memoria	Out of memory
+BANDERA	FLAG
+CAVAR	DIG
+NUEVO	NEW

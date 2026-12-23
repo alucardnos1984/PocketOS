@@ -1,0 +1,36 @@
+# demo.blackjack: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.blackjack.lang.
+BLACKJACK PAGA 3 A 2	BLACKJACK PAYS 3 TO 2
+LA BANCA SE PLANTA EN 17	DEALER STANDS ON ALL 17S
+Blackjack	Blackjack
+Ganás	Win
+Empate	Push
+Perdés	Lose
+Te pasaste	Bust
+Banca	Bank
+Seguro	Insure
+La banca muestra un as. ¿Seguro?	The dealer shows an ace. Insurance?
+Apuesta	Bet
+Mezclando el sabot	Shuffling the shoe
+El seguro paga	Insurance pays
+Seguro perdido	Insurance lost
+Banca nueva: 1000	New bank: 1000
+Manos	Hands
+Ganadas	Won
+Blackjacks	Blackjacks
+Mejor banca	Best bank
+Sonido	Sound
+Mudo	Muted
+Consejo	Hint
+Borrar	Clear
+Repartir	Deal
+No	No
+Pedir	Hit
+Plantarse	Stand
+Doblar	Double
+Dividir	Split
+Otra mano	Deal again
+Banca nueva	New bank
+Seguir	Resume
+Salir	Exit
+La estrategia básica marca en dorado la jugada que sugiere.	Basic strategy rings its suggested play in gold.

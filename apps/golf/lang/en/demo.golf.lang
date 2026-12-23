@@ -1,0 +1,135 @@
+# demo.golf: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.golf.lang.
+¡Hoyo en uno!	Hole in one!
+¡Albatros!	Albatross!
+¡Águila!	Eagle!
+¡Birdie!	Birdie!
+Par	Par
+Bogey	Bogey
+Doble bogey	Double bogey
+Triple bogey	Triple bogey
+¡Increíble!	Incredible!
+Recogida	Picked up
+Contra el otro reloj	Against the other device
+El enlace no arrancó	The link did not start
+Esperando a	Waiting for
+%s salió del juego	%s left the game
+Sin señal de %s	No signal from %s
+Polo blanco	White polo
+Polo azul marino	Navy polo
+Polo verde	Green polo
+Polo amarillo	Yellow polo
+Polo rosa	Pink polo
+Rayas rojas	Red stripes
+Rayas lila	Lilac stripes
+Celeste y blanco	Sky blue and white
+Naranja fuego	Fire orange
+Negro y dorado	Black and gold
+Pantalón caqui	Khaki trousers
+Pantalón blanco	White trousers
+Pantalón azul	Blue trousers
+Pantalón gris	Grey trousers
+Pantalón negro	Black trousers
+Escocés rojo	Red tartan
+Escocés azul	Blue tartan
+Sin gorro	No hat
+Gorra blanca	White cap
+Gorra roja	Red cap
+Visera azul	Blue visor
+Piluso	Bucket hat
+Gorro de lana	Bobble hat
+Boina	Flat cap
+Sombrero de ala	Wide-brim hat
+Gorra dorada	Golden cap
+Zapatos blancos	White shoes
+Negros y blancos	Black and white
+Marrones clásicos	Classic brown
+Rojos	Red
+Dorados	Golden
+Palos de acero	Steel clubs
+Palos negros	Black clubs
+Palos azules	Blue clubs
+Palos dorados	Golden clubs
+Piel clara, pelo castaño	Fair skin, brown hair
+Piel clara, pelo rubio	Fair skin, blond hair
+Piel trigueña, pelo negro	Olive skin, black hair
+Piel morena, pelo negro	Dark skin, black hair
+Piel clara, pelo colorado	Fair skin, red hair
+Canoso	Grey hair
+Remeras	Shirts
+Pantalones	Trousers
+Gorros	Hats
+Zapatos	Shoes
+Palos	Clubs
+Aspecto	Looks
+Rough	Rough
+Fairway	Fairway
+Primer corte	First cut
+Salida	Tee
+Antegreen	Fringe
+Green	Green
+Búnker	Bunker
+Agua	Water
+Camino	Cart path
+Rough alto	Deep rough
+Bosque	Woods
+Arena y matas	Waste area
+Fuera de límites	Out of bounds
+Hoyo	Hole
+J	P
+Golpe	Shot
+Putter	Putter
+Tocá: carga, potencia, precisión	Tap: swing, power, accuracy
+Juega	Playing:
+Turno del jugador	Player's turn:
+¡Al agua! +1	In the water! +1
+Fuera de límites +1	Out of bounds +1
+Puesto	Wearing
+Tuyo	Owned
+Usar	Wear
+Comprar	Buy
+Tienda	Shop
+Golpear	Swing
+Pegar	Putt
+Juego rápido	Quick game
+Torneo	Tournament
+Práctica	Practice
+Multijugador	Multiplayer
+Fácil	Easy
+Normal	Normal
+Profesional	Pro
+Poco viento, medidor lento, ves dónde cae	Light wind, slow meter, see where it lands
+Viento real, medidor ágil	Real wind, quick meter
+Viento fuerte, medidor rápido, sin ayudas	Strong wind, fast meter, no help
+En este reloj, pasándolo	On this device, passing it around
+jugadores	players
+Contra	Against
+Aparea otro reloj en Enlace para jugar a distancia	Pair another device in Link to play at a distance
+Metros	Metres
+Yardas	Yards
+Sonido: sí	Sound: on
+Sonido: no	Sound: off
+Vos	You
+Jugador	Player
+golpes	shots
+Monedas	Coins
+Terminaste	Place
+¡Campeón!	Champion!
+¡Ganaste!	You won!
+Empate	Tie
+Perdiste	You lost
+¡Nuevo récord!	New best!
+Fin de la vuelta	Round over
+monedas	coins
+Total	Total
+Ajustes	Settings
+Distancias en	Distances in
+Ganás monedas al jugar: más en torneo, en difícil y con birdies. Gastalas en la tienda.	You earn coins by playing: more in tournaments, on harder levels and with birdies. Spend them in the shop.
+Cargando	Loading
+Preparando la cancha	Getting the course ready
+Pausa	Paused
+Seguir	Resume
+Menú	Menu
+Salir	Exit
+Continuar	Continue
+Otra vez	Again

@@ -1,0 +1,26 @@
+# demo.visor3d: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.visor3d.lang.
+archivo demasiado corto	file too short
+no es un STL	not an STL
+no tiene triángulos	no triangles
+cancelado	cancelled
+error de lectura	read error
+sin memoria	out of memory
+no se pudo reducir	could not reduce it
+no es un M3D	not an M3D
+demasiados triángulos	too many triangles
+índice inválido	bad index
+archivo incompleto	file cut short
+no se pudo abrir el archivo	cannot open the file
+Reduciendo...	Reducing...
+Cargando...	Loading...
+No se pudo abrir	Could not open
+Fondo oscuro	Dark bg
+Fondo gris	Grey bg
+Fondo claro	Light bg
+alambre	wireframe
+sólido	solid
+Visor 3D	3D Viewer
+No hay modelos.\nCopiá archivos .stl a\n%s\no convertí OBJ y GLB\nen el portal (/3d).	No models.\nCopy .stl files to\n%s\nor convert OBJ and GLB\nin the portal (/3d).
+Girar	Turn
+Sin memoria	Out of memory

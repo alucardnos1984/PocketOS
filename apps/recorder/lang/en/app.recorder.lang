@@ -1,0 +1,21 @@
+# app.recorder: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/app.recorder.lang.
+sin fecha	no date
+grabacion	recording
+grabaciones	recordings
+Borrar	Delete
+en pausa	paused
+grabando	recording
+PAUSA	PAUSED
+tocar para grabar	tap to record
+No hay tarjeta	No card
+No se pudo grabar	Could not record
+No se pudo reproducir	Could not play
+Seguro?	Sure?
+No se pudo borrar	Could not delete
+Borrada	Deleted
+Se corto la grabacion	The recording was cut short
+GRABACIONES	RECORDINGS
+todas	all
+todavia no grabaste nada	nothing recorded yet
+Grabaciones	Recordings

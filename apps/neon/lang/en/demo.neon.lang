@@ -1,0 +1,20 @@
+# demo.neon: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.neon.lang.
+CONTROL: INCLINACIÓN	CONTROL: TILT
+CONTROL: TÁCTIL	CONTROL: TOUCH
+NORMAL	NORMAL
+COMBATE	BATTLE
+UN JUGADOR	ONE PLAYER
+MULTIJUGADOR	MULTIPLAYER
+VOLVER	BACK
+CANCELAR	CANCEL
+SEGUIR	RESUME
+MENÚ	MENU
+OTRA VEZ	AGAIN
+Sin memoria	Out of memory
+Buscando al otro reloj...	Looking for the other device...
+El enlace no arrancó	The link did not start
+%s salió del juego	%s left the game
+Sin señal de %s	No signal from %s
+Sin pareja: apareá los relojes en Enlace	No partner: pair the devices in Link
+Esperando a %s...	Waiting for %s...

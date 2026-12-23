@@ -1,0 +1,23 @@
+# aos.netscan: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.netscan.lang.
+listo para buscar	ready to scan
+buscando redes wifi	scanning for Wi-Fi
+barriendo la red local	sweeping the local network
+probando puertos	probing ports
+terminado	done
+cortado	stopped
+buscando nombres	looking up names
+trabajando	working
+terminado en %u s	done in %u s
+WIFI	WIFI
+EQUIPOS	HOSTS
+PARAR	STOP
+sin red: solo se ven las wifi de alrededor	no network: only nearby Wi-Fi shows
+el detalle, en amoledos.local/red	the detail is at amoledos.local/red
+no se pudo arrancar	could not start
+redes	networks
+wifi de alrededor	Wi-Fi around you
+equipos	hosts
+en tu red local	on your local network
+puertos	ports
+abiertos, en total	open, in total

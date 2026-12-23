@@ -1,0 +1,88 @@
+# demo.mila: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.mila.lang.
+Tocá para empezar	Tap to start
+Par	Par
+¡Muy bien!	Well done!
+Jugar	Play
+Tienda	Shop
+Ajustes	Settings
+Amigo	Friend
+Próximamente	Coming soon
+Falta mila.pak en la tarjeta	mila.pak is missing on the card
+No se pudo cargar el nivel	Could not load the level
+El otro reloj tiene otra versión de Mila.	The other device has another version of Mila.
+Actualizá los dos para jugar juntos.	Update both to play together.
+Buscando a	Looking for
+está listo. ¿Qué hacemos?	is ready. What shall we do?
+está eligiendo...	is choosing...
+El enlace no arrancó	The link did not start
+Primero emparejá los relojes en Enlace	Pair the devices in Link first
+No hay un nivel abierto en los dos	No level is open on both
+Preparando...	Getting ready...
+%s se fue a su casa	%s went home
+%s se desconectó	%s disconnected
+Sin señal de %s	No signal from %s
+Moño	Bow
+Gorrito de fiesta	Party hat
+Gorro de lana	Knit beanie
+Flor	Flower
+Boina	Beret
+Orejas de conejo	Bunny ears
+Sombrero de bruja	Witch hat
+Corona	Crown
+Collar con cascabel	Collar with a bell
+Collar con pescadito	Collar with a fish
+Moño al cuello	Bow tie
+Pañuelo	Scarf
+Pañuelo a lunares	Polka-dot scarf
+Collar de perlas	Pearl necklace
+Ratoncito	Toy mouse
+Ovillo	Yarn ball
+Pelota con cascabel	Ball with a bell
+Caña con pluma	Feather wand
+Caja de cartón	Cardboard box
+Plantita de catnip	Catnip plant
+Túnel	Tunnel
+Rascador	Scratching post
+Hamaca de ventana	Window hammock
+Pecera	Fish bowl
+Mantené el dedo sobre Mila para ver todo el nivel.	Hold your finger on Mila to see the whole level.
+Tocá una casilla y Mila camina sola hasta ahí.	Tap a cell and Mila walks there by herself.
+El botón BOOT deshace el último paso.	The BOOT button undoes the last step.
+Arrastrá el ratoncito y Mila lo va a perseguir.	Drag the toy mouse and Mila will chase it.
+Terminar un mundo le regala algo a Mila.	Finishing a world brings Mila a present.
+Cada día hay un regalito junto a la cucha.	Every day there is a little present by the bed.
+Cargando...	Loading...
+Seguir	Continue
+Empezar de nuevo	Start again
+Mapa	Map
+Casita	Home
+¡Nivel completo!	Level complete!
+Siguiente	Next
+Otra vez	Again
+Movimientos: %d   (par %d)	Moves: %d   (par %d)
++%d monedas	+%d coins
+¡Perfecto!	Perfect!
+Probá llegar al par	Try to reach par
+¡Regalo: %s!	Gift: %s!
+¡Ganaste la carrera!	You won the race!
+Ganó tu amigo	Your friend won
+Vos: %d movimientos   %s: %d	You: %d moves   %s: %d
+En la casita	At home
+Sacar	Take off
+Ponérselo	Wear it
+Premio por terminar %s	Prize for finishing %s
+Bloqueado	Locked
+Comprar  %d	Buy  %d
+Te faltan monedas	Not enough coins
+Gorros	Hats
+Cuello	Neck
+Juguetes	Toys
+Niveles resueltos: %d\nMovimientos: %d\nCaricias: %d\nEstrellas: %d	Levels solved: %d\nMoves: %d\nPets: %d\nStars: %d
+Efectos	Effects
+Música	Music
+Volver	Back
+Con un amigo	With a friend
+Visitar su casita	Visit their home
+Carrera en un nivel	Race on a level
+Cancelar	Cancel

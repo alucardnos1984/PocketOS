@@ -66,12 +66,14 @@ def keys_in(src):
 
 
 def catalogue_keys():
-    """The keys of the firmware's own catalogue: the _sistema block only.
-    The other blocks belong to card modules and are not looked up by the
-    firmware's _()."""
+    """The keys of the firmware's own catalogue: the _sistema block, the only
+    one embedded since Beta 1.1 (D-8). The card modules' catalogues travel
+    with them, in <module>/lang/en/."""
     text = CATALOGUE.read_text(encoding="utf-8")
     start = text.index("blob_en__sistema_lang[] =")
-    end = text.index("static const char blob_", start + 1)
+    # Since Beta 1.1 (D-8) the system block is the only one: the table of
+    # files follows it.
+    end = text.index("static const aos_lang_file_t", start + 1)
     text = text[start:end]
     keys = set()
     for m in re.finditer(r'^\s*"((?:[^"\\]|\\.)*)\\t', text, flags=re.M):

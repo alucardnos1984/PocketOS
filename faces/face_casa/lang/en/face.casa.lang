@@ -1,0 +1,20 @@
+# face.casa: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.casa.lang.
+Encendido	On
+Apagado	Off
+Abierto	Open
+Cerrado	Closed
+En casa	Home
+Fuera	Away
+Sonando	Playing
+Pausa	Paused
+Inactivo	Idle
+Home Assistant sin configurar	Home Assistant not set up
+ahora	just now
+hace %u min	%u min ago
+Elegí qué mostrar en\n%s.local/face_casa	Choose what to show at\n%s.local/face_casa
+sin wifi	no wifi
+token rechazado (%d)	token refused (%d)
+Home Assistant no responde (%d)	Home Assistant does not answer (%d)
+no se pudo cambiar (%d)	could not change it (%d)
+Casa	Home

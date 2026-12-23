@@ -1,0 +1,4 @@
+# demo.hello: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.hello.lang.
+Hola desde un .so	Hello from a .so
+tocar para sumar	tap to count

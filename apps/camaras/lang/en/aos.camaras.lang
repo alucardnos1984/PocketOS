@@ -1,0 +1,39 @@
+# aos.camaras: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.camaras.lang.
+Sin memoria	Out of memory
+No se encuentra el servidor	Server not found
+El servidor no responde	The server does not respond
+El servidor cortó la conexión	The server closed the connection
+El servidor no contestó	The server did not answer
+Usuario o contraseña incorrectos	Wrong user or password
+El servidor pide usuario y contraseña	The server wants a user and password
+El servidor contestó %d	The server answered %d
+El servidor dejó de mandar video	The server stopped sending video
+No se encuentra la cámara	Camera not found
+La cámara no responde	The camera does not respond
+La cámara pide usuario y contraseña	The camera wants a user and password
+La cámara no contestó	The camera did not answer
+La cámara contestó %d	The camera answered %d
+El reloj no decodifica H.265.\nSólo H.264 Baseline y MJPEG.	The device cannot decode H.265.\nOnly H.264 Baseline and MJPEG.
+El video no es H.264 ni MJPEG	The video is neither H.264 nor MJPEG
+La cámara rechazó el pedido (SETUP %d)	The camera refused the request (SETUP %d)
+La cámara no abrió la sesión	The camera did not open the session
+La cámara rechazó el pedido (PLAY %d)	The camera refused the request (PLAY %d)
+La cámara cortó la conexión	The camera closed the connection
+La cámara dejó de mandar video	The camera stopped sending video
+H.264 %s: el reloj sólo\ndecodifica el perfil Baseline.	H.264 %s: the device only\ndecodes the Baseline profile.
+El decodificador H.264 no abrió	The H.264 decoder did not open
+%dx%d no entra en\nla memoria del reloj.	%dx%d does not fit\nin the device's memory.
+El decodificador JPEG no abrió	The JPEG decoder did not open
+La dirección de esta cámara\nno es rtsp:// ni http://	This camera's address\nis neither rtsp:// nor http://
+Sin WiFi	No WiFi
+Sin memoria para la imagen	No memory for the picture
+Conectando…	Connecting…
+No hay lugar para la tarea de video	No room for the video task
+Abriendo el video…	Opening the video…
+Esperando la imagen…	Waiting for the picture…
+Este video no se puede ver en el reloj.\nPasá la cámara a H.264 Baseline\no a MJPEG.	The device cannot show this video.\nSet the camera to H.264 Baseline\nor MJPEG.
+Reintentando…	Retrying…
+Cámaras	Cameras
+Agregá cámaras desde\nel portal del reloj:\n\nhttp://%s/camaras	Add cameras from\nthe device's portal:\n\nhttp://%s/camaras
+dirección inválida	invalid address

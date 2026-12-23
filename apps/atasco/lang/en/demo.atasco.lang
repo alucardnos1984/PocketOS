@@ -1,0 +1,12 @@
+# demo.atasco: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.atasco.lang.
+NIVEL %d/%d - Movs %d	LEVEL %d/%d - Moves %d
+Estacionamiento despejado	Car park cleared
+Auto afuera	Car is out
+Nivel %d completado en %d movimiento	Level %d done in %d move
+Nivel %d completado en %d movimientos	Level %d done in %d moves
+ATASCO	TRAFFIC JAM
+saca el auto rojo	get the red car out
+Desliza los autos para sacar al rojo	Slide the cars to free the red one
+Menu	Menu
+Siguiente	Next
