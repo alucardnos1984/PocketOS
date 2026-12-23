@@ -26,6 +26,7 @@
 #include "aos_usb_net.h" /* the USB network counts as a network for the portal */
 #include "aos_ble.h"   /* F0: measurement, see docs/HANDOFF-BLE-ANCS.md */
 #include "aos_i18n.h"
+#include "aos_shell.h"     /* PocketOS: Home is the category home */
 
 static const char *TAG = "pocketos";
 
@@ -132,7 +133,7 @@ static void button_cb(aos_button_t button, aos_button_action_t action)
     if (aos_hal_lock(200)) {
         if (!aos_ui_button((int)action)) {
             if (action == AOS_BUTTON_LONG) {
-                aos_ui_home();
+                aos_shell_go_home();    /* PocketOS: the category home */
             } else if (action == AOS_BUTTON_CLICK) {
                 aos_ui_back();
             }

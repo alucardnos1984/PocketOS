@@ -12,6 +12,13 @@
  * same style, over the first. The object aos_launcher_create() returns is a
  * frame that holds the two pages; aos_ui.c slides and hides that frame and
  * never looks inside it.
+ *
+ * PocketOS (Beta 1.1): the top level is the category home, eight tiles in
+ * two columns under the PocketOS name, and a category opens as the second
+ * page: a list of its apps in menu.txt's order, with its name at the top as
+ * the way back. The sorting is aos_shell_categories.c's. menu.txt still
+ * hides and orders apps; its folders no longer show, since every app is in
+ * a category.
  */
 #include "aos_ui.h"
 #include "aos_menu.h"
@@ -20,6 +27,7 @@
 #include "aos_hal.h"
 #include "aos_i18n.h"
 #include "aos_internal.h"
+#include "aos_shell.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -230,12 +238,13 @@ static const char *cell_name(const cell_t *c)
     return c->app ? _(c->app->desc.name) : aos_menu_folder(c->folder)->name;
 }
 
-/* A folder's name at the top of its page, which also closes it. */
-static lv_obj_t *make_header(lv_obj_t *parent, int folder)
+/* A folder's or a category's name at the top of its page, which also
+ * closes it. */
+static lv_obj_t *make_header(lv_obj_t *parent, const char *name)
 {
     lv_obj_t *hdr = lv_label_create(parent);
-    char text[AOS_MENU_NAME_MAX + 8];
-    snprintf(text, sizeof(text), LV_SYMBOL_LEFT "  %s", aos_menu_folder(folder)->name);
+    char text[AOS_MENU_NAME_MAX + 40];
+    snprintf(text, sizeof(text), LV_SYMBOL_LEFT "  %s", name);
     lv_label_set_text(hdr, text);
     lv_obj_set_style_text_font(hdr, aos_font_title, 0);
     lv_obj_set_style_text_color(hdr, AOS_C_TEXT, 0);
@@ -269,10 +278,23 @@ typedef struct {
     int         count;
     int         next;           /* first cell not built yet */
     int         folder;         /* the folder this page shows, or -1 */
+    int         category;       /* PocketOS: the category it shows, or -1 */
     int32_t     hx0, hy0;       /* honeycomb: where the lattice starts */
     lv_timer_t *timer;
     uint64_t    t0;
 } page_t;
+
+/* The name over a folder's or a category's page; NULL on the top level. */
+static const char *page_title(const page_t *pg)
+{
+    if (pg->category >= 0) {
+        return aos_shell_category_name(pg->category);
+    }
+    if (pg->folder >= 0) {
+        return aos_menu_folder(pg->folder)->name;
+    }
+    return NULL;
+}
 
 static void setup_list(lv_obj_t *cont, page_t *pg)
 {
@@ -287,14 +309,21 @@ static void setup_list(lv_obj_t *cont, page_t *pg)
     lv_obj_set_scrollbar_mode(cont, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(cont, list_scroll_cb, LV_EVENT_SCROLL, NULL);
 
-    if (pg->folder >= 0) {
+    if (page_title(pg)) {
         /* A row of its own, so the fading treats it like any other. */
         lv_obj_t *row = lv_obj_create(cont);
         lv_obj_remove_style_all(row);
         lv_obj_set_size(row, LIST_ROW_W, 56);
-        lv_obj_t *hdr = make_header(row, pg->folder);
+        lv_obj_t *hdr = make_header(row, page_title(pg));
         lv_obj_set_width(hdr, LIST_ROW_W - 40);
         lv_obj_align(hdr, LV_ALIGN_LEFT_MID, 0, 0);
+    }
+    if (pg->category >= 0 && pg->count == 0) {
+        /* Files, until the file manager exists; or a category whose apps
+         * are not on the card */
+        lv_obj_t *none = aos_label(cont, _("Todavía no hay apps aquí"), aos_font_small, AOS_C_DIM);
+        lv_obj_set_width(none, LIST_ROW_W - 20);
+        lv_label_set_long_mode(none, LV_LABEL_LONG_MODE_WRAP);
     }
 }
 
@@ -359,8 +388,8 @@ static void setup_grid(lv_obj_t *cont, page_t *pg)
     lv_obj_set_scroll_dir(cont, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(cont, LV_SCROLLBAR_MODE_OFF);
 
-    if (pg->folder >= 0) {
-        lv_obj_t *hdr = make_header(cont, pg->folder);
+    if (page_title(pg)) {
+        lv_obj_t *hdr = make_header(cont, page_title(pg));
         lv_obj_set_width(hdr, AOS_SCREEN_W - 60);
         lv_obj_add_flag(hdr, LV_OBJ_FLAG_FLEX_IN_NEW_TRACK);
     }
@@ -370,7 +399,7 @@ static void add_grid(lv_obj_t *cont, page_t *pg, int i)
 {
     const cell_t *c = &pg->cells[i];
     lv_obj_t *cell = make_cell(cont, c);
-    if (i == 0 && pg->folder >= 0) {
+    if (i == 0 && page_title(pg)) {
         lv_obj_add_flag(cell, LV_OBJ_FLAG_FLEX_IN_NEW_TRACK);
     }
     lv_obj_set_size(cell, 106, 124);
@@ -415,13 +444,13 @@ static void setup_honeycomb(lv_obj_t *cont, page_t *pg)
         pg->hy0 = 80;
     }
 
-    if (pg->folder >= 0) {
+    if (page_title(pg)) {
         /* The name above the block, and the block no higher than leaves room
          * for it under the status bar. */
         if (pg->hy0 < 96) {
             pg->hy0 = 96;
         }
-        lv_obj_t *hdr = make_header(cont, pg->folder);
+        lv_obj_t *hdr = make_header(cont, page_title(pg));
         lv_obj_set_width(hdr, AOS_SCREEN_W - 60);
         lv_obj_set_pos(hdr, 30, pg->hy0 - 56);
     }
@@ -487,7 +516,7 @@ static void page_deleted_cb(lv_event_t *event)
 /* A full-screen scrolling page with the cells laid out in the given style.
  * The cells are copied; the caller may free its array. */
 static lv_obj_t *make_page(lv_obj_t *parent, aos_launcher_style_t style,
-                           const cell_t *cells, int count, int folder)
+                           const cell_t *cells, int count, int folder, int category)
 {
     lv_obj_t *cont = lv_obj_create(parent);
     lv_obj_remove_style_all(cont);
@@ -512,6 +541,7 @@ static lv_obj_t *make_page(lv_obj_t *parent, aos_launcher_style_t style,
     pg->cells = copy;
     pg->count = count;
     pg->folder = folder;
+    pg->category = category;
     pg->t0 = aos_hal_uptime_ms();
     lv_obj_set_user_data(cont, pg);
     lv_obj_add_event_cb(cont, page_deleted_cb, LV_EVENT_DELETE, pg);
@@ -528,6 +558,144 @@ static lv_obj_t *make_page(lv_obj_t *parent, aos_launcher_style_t style,
         pg->timer = lv_timer_create(page_timer_cb, 1, cont);
     }
     return cont;
+}
+
+/* --------------------------------------------------------------------------
+ * PocketOS: the category home
+ * -------------------------------------------------------------------------- */
+
+#define HOME_PAD        10
+#define HOME_GAP        10
+#define HOME_TOP        (30 + 50)       /* the status bar, then the name */
+#define HOME_ICON       44
+
+static void open_category(int cat, bool animate);
+
+/* Every app menu.txt shows, folders flattened, in its order, that goes in
+ * 'cat' (or in any category with cat < 0, to count). Returns how many; with
+ * 'out' NULL it only counts. */
+static int category_apps(int cat, cell_t *out, int max, int counts[AOS_SHELL_CAT_COUNT])
+{
+    const int imax = AOS_MAX_APPS + AOS_MENU_FOLDERS_MAX;
+    aos_menu_item_t *items = malloc(sizeof(*items) * (size_t)imax);
+    const aos_app_t **inner = malloc(sizeof(*inner) * AOS_MAX_APPS);
+    if (!items || !inner) {
+        free(items);
+        free(inner);
+        return 0;
+    }
+    int n = 0;
+    int count = aos_menu_root(items, imax);
+    for (int i = 0; i < count; i++) {
+        int k = 1;
+        const aos_app_t *one = items[i].app;
+        const aos_app_t **list = &one;
+        if (!one) {
+            k = aos_menu_folder_apps(items[i].folder, inner, AOS_MAX_APPS);
+            list = inner;
+        }
+        for (int j = 0; j < k; j++) {
+            int c = aos_shell_app_category(list[j]->desc.id);
+            if (counts && c >= 0) {
+                counts[c]++;
+            }
+            if (c == cat && out && n < max) {
+                out[n].app = list[j];
+                out[n].folder = -1;
+                n++;
+            }
+        }
+    }
+    free(items);
+    free(inner);
+    return n;
+}
+
+static void category_cb(lv_event_t *event)
+{
+    aos_hal_activity();
+    open_category((int)(intptr_t)lv_event_get_user_data(event), true);
+}
+
+/* "Pocket" in white and "OS" in red, as on the boot logo. */
+static void make_wordmark(lv_obj_t *parent)
+{
+    lv_obj_t *row = lv_obj_create(parent);
+    lv_obj_remove_style_all(row);
+    lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 34);
+    aos_label(row, "Pocket", aos_font_title, AOS_C_TEXT);
+    aos_label(row, "OS", aos_font_title, AOS_C_RED);
+    aos_make_decorative(row);
+}
+
+static lv_obj_t *make_home(lv_obj_t *parent)
+{
+    lv_obj_t *home = lv_obj_create(parent);
+    lv_obj_remove_style_all(home);
+    lv_obj_set_size(home, AOS_SCREEN_W, AOS_SCREEN_H);
+    lv_obj_set_pos(home, 0, 0);
+    lv_obj_set_style_bg_color(home, AOS_C_BG, 0);
+    lv_obj_set_style_bg_opa(home, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(home, LV_OBJ_FLAG_SCROLLABLE);
+    make_wordmark(home);
+
+    int counts[AOS_SHELL_CAT_COUNT] = { 0 };
+    category_apps(-2, NULL, 0, counts);
+
+    const int32_t tile_w = (AOS_SCREEN_W - 2 * HOME_PAD - HOME_GAP) / 2;
+    const int32_t tile_h = (AOS_SCREEN_H - HOME_TOP - HOME_PAD - 3 * HOME_GAP) / 4;
+    /* A vector icon where the firmware has one that reads at 44 px; a
+     * font glyph for the rest (the Wi-Fi, photos and settings vectors left
+     * an empty circle at this size). */
+    static const aos_icon_id_t ICON[AOS_SHELL_CAT_COUNT] = {
+        AOS_ICON_GAMEPAD, AOS_ICON_CALC, AOS_ICON_NONE, AOS_ICON_NONE,
+        AOS_ICON_CLOCK, AOS_ICON_NONE, AOS_ICON_PET, AOS_ICON_NONE,
+    };
+    static const char *const GLYPH[AOS_SHELL_CAT_COUNT] = {
+        "", "", LV_SYMBOL_WIFI, LV_SYMBOL_IMAGE,
+        "", LV_SYMBOL_DIRECTORY, "", LV_SYMBOL_SETTINGS,
+    };
+    for (int cat = 0; cat < AOS_SHELL_CAT_COUNT; cat++) {
+        lv_obj_t *tile = lv_obj_create(home);
+        lv_obj_remove_style_all(tile);
+        lv_obj_set_size(tile, tile_w, tile_h);
+        lv_obj_set_pos(tile, HOME_PAD + (cat % 2) * (tile_w + HOME_GAP),
+                       HOME_TOP + (cat / 2) * (tile_h + HOME_GAP));
+        lv_obj_set_style_radius(tile, 20, 0);
+        lv_obj_set_style_bg_color(tile, AOS_C_CARD, 0);
+        lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(tile, AOS_C_CARD2, LV_STATE_PRESSED);
+        lv_obj_set_flex_flow(tile, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_flex_align(tile, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                              LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_row(tile, 2, 0);
+        lv_obj_remove_flag(tile, LV_OBJ_FLAG_SCROLLABLE);
+
+        /* the icon goes through the app icon code: same circle, gradient
+         * and vector drawing as the apps', and no bitmaps */
+        char id[24];
+        snprintf(id, sizeof(id), "pocketos.cat%d", cat);
+        aos_app_desc_t d = {
+            .id = id, .name = "", .icon = GLYPH[cat],
+            .icon_vec = ICON[cat],
+            .color_a = aos_shell_category_color(cat),
+            .color_b = aos_shell_category_color2(cat),
+        };
+        aos_icon_create(tile, &d, HOME_ICON);
+        lv_obj_t *name = aos_label(tile, aos_shell_category_name(cat), aos_font_body, AOS_C_TEXT);
+        lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+        lv_obj_set_style_max_width(name, tile_w - 12, 0);
+        char sub[24];
+        snprintf(sub, sizeof(sub), "%d %s", counts[cat], counts[cat] == 1 ? _("app") : _("apps"));
+        aos_label(tile, sub, aos_font_small, AOS_C_DIM);
+
+        aos_make_decorative(tile);
+        lv_obj_add_flag(tile, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(tile, category_cb, LV_EVENT_CLICKED, (void *)(intptr_t)cat);
+    }
+    return home;
 }
 
 static void frame_deleted_cb(lv_event_t *event)
@@ -550,18 +718,13 @@ lv_obj_t *aos_launcher_create(lv_obj_t *parent, aos_launcher_style_t style)
     s_built_style = style;
     s_folder_page = NULL;
 
-    /* Over 1 KB: PSRAM on the board, and only for the build. */
-    const int max = AOS_MAX_APPS + AOS_MENU_FOLDERS_MAX;
-    aos_menu_item_t *items = malloc(sizeof(aos_menu_item_t) * (size_t)max);
-    int count = items ? aos_menu_root(items, max) : 0;
-    s_top = make_page(frame, style, items, count, -1);
-    free(items);
+    (void)style;                /* PocketOS: the category home is the only top level */
+    s_top = make_home(frame);
 
-    /* A folder that was open when the launcher went stale opens again,
+    /* A category that was open when the launcher went stale opens again,
      * without the animation: it never visibly closed. */
-    int folder = aos_menu_folder_find(s_open_folder);
-    if (folder >= 0) {
-        open_folder(folder, false);
+    if (s_open_folder[0] == '#') {
+        open_category(atoi(s_open_folder + 1), false);
     } else {
         s_open_folder[0] = '\0';
     }
@@ -623,13 +786,41 @@ static void open_folder(int folder, bool animate)
         cells[i].folder = -1;
     }
     uint64_t t0 = aos_hal_uptime_ms();
-    s_folder_page = make_page(s_frame, s_built_style, cells, count, folder);
+    s_folder_page = make_page(s_frame, s_built_style, cells, count, folder, -1);
     aos_hal_log("ui", "folder %s opened: %d apps, %u ms", f->id, count,
                 (unsigned)(aos_hal_uptime_ms() - t0));
     free(apps);
     free(cells);
 
     snprintf(s_open_folder, sizeof(s_open_folder), "%s", f->id);
+    if (animate) {
+        lv_obj_remove_flag(s_top, LV_OBJ_FLAG_HIDDEN);
+        slide_x(s_folder_page, AOS_SCREEN_W, 0, folder_shown_cb);
+    } else {
+        lv_obj_add_flag(s_top, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+static void open_category(int cat, bool animate)
+{
+    if (!s_frame || cat < 0 || cat >= AOS_SHELL_CAT_COUNT) {
+        s_open_folder[0] = '\0';
+        return;
+    }
+    if (s_folder_page) {
+        lv_obj_delete(s_folder_page);
+        s_folder_page = NULL;
+    }
+    cell_t *cells = malloc(sizeof(cell_t) * AOS_MAX_APPS);
+    int count = cells ? category_apps(cat, cells, AOS_MAX_APPS, NULL) : 0;
+    uint64_t t0 = aos_hal_uptime_ms();
+    /* always the list: one column of names reads best at 240 px */
+    s_folder_page = make_page(s_frame, AOS_LAUNCHER_LIST, cells, count, -1, cat);
+    aos_hal_log("ui", "category %d opened: %d apps, %u ms", cat, count,
+                (unsigned)(aos_hal_uptime_ms() - t0));
+    free(cells);
+
+    snprintf(s_open_folder, sizeof(s_open_folder), "#%d", cat);
     if (animate) {
         lv_obj_remove_flag(s_top, LV_OBJ_FLAG_HIDDEN);
         slide_x(s_folder_page, AOS_SCREEN_W, 0, folder_shown_cb);

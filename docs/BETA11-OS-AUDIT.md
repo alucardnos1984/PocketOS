@@ -73,7 +73,7 @@ The rows with a REMOVE of 0 are deliberate: see the rule above.
 
 | App | ID | Class | Launcher category | Notes |
 | --- | --- | --- | --- | --- |
-| Activity | `aos.activity` | KEEP | Live | Steps from the IMU. A fitness tool. |
+| Activity | `aos.activity` | KEEP | Tools | Steps from the IMU. A fitness tool, so Tools rather than Live. |
 | Stopwatch | `aos.stopwatch` | KEEP | Clock | |
 | Timer | `aos.timer` | KEEP | Clock | |
 | Pomodoro | `aos.pomodoro` | MOVE TO SD (later) | Clock | 3.2 KB. Stays in Beta 1.1: the brief lists Pomodoro under Clock. |

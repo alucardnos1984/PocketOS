@@ -1819,7 +1819,7 @@ static const char *sub_title(int kind)
     case SUB_DISPLAY: return _("Pantalla");
     case SUB_SOUND:   return _("Sonido");
     case SUB_NOTIF:   return _("Notificaciones");
-    case SUB_MENU:    return _("Menu");
+    case SUB_MENU:    return _("Pantalla de inicio");
     case SUB_TIME:    return _("Hora");
     case SUB_LANG:    return _("Idioma");
     case SUB_ENERGY:  return _("Alimentación");
@@ -2190,11 +2190,14 @@ static void portal_qr(lv_obj_t *parent, const char *path, const char *what)
         ip = aos_hal_net_ap_ip();
     }
     lv_obj_t *c = card(parent);
-    lv_obj_set_flex_flow(c, LV_FLEX_FLOW_ROW);
+    /* narrow: the code over the text; beside it the text had ~76 px and
+     * LVGL broke words in two ("Arrange / d") */
+    lv_obj_set_flex_flow(c, SET_NARROW ? LV_FLEX_FLOW_COLUMN : LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_all(c, 14, 0);
     lv_obj_set_style_pad_column(c, 14, 0);
+    lv_obj_set_style_pad_row(c, 10, 0);
 
     if (!ip) {
         lv_obj_t *l = aos_label(c, _("Conecta el wifi para usar el portal"),
@@ -2219,7 +2222,11 @@ static void portal_qr(lv_obj_t *parent, const char *path, const char *what)
     lv_obj_t *col = lv_obj_create(c);
     lv_obj_remove_style_all(col);
     lv_obj_set_height(col, LV_SIZE_CONTENT);
-    lv_obj_set_flex_grow(col, 1);
+    if (SET_NARROW) {
+        lv_obj_set_width(col, lv_pct(100));
+    } else {
+        lv_obj_set_flex_grow(col, 1);
+    }
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(col, 4, 0);
     lv_obj_t *t = aos_label(col, what, aos_font_small, AOS_C_TEXT);
@@ -2235,12 +2242,6 @@ static void portal_qr(lv_obj_t *parent, const char *path, const char *what)
 /* --------------------------------------------------------------------------
  * The first page: each category's current value
  * -------------------------------------------------------------------------- */
-
-static const char *style_name(aos_launcher_style_t st)
-{
-    return st == AOS_LAUNCHER_GRID ? _("Grilla")
-         : st == AOS_LAUNCHER_HONEYCOMB ? _("Panal") : _("Lista");
-}
 
 static const char *usb_name(int mode)
 {
@@ -2321,7 +2322,8 @@ static void values_refresh(void)
         set_value(SUB_NOTIF, aos_hal_notif_dnd_active() ? _("No molestar")
                            : prog ? _("programado") : _("activas"));
     }
-    set_value(SUB_MENU, style_name(aos_ui_launcher_get_style()));
+    /* PocketOS: one home, the categories; no style to name */
+    set_value(SUB_MENU, _("categorías"));
 
     struct tm now;
     aos_hal_time_now(&now);
@@ -2847,99 +2849,16 @@ static void dnd_time_cb(lv_event_t *event)
 }
 
 /* Menu: the three styles as cards with a sketch of each. */
-static void style_paint(void)
-{
-    aos_launcher_style_t cur = aos_ui_launcher_get_style();
-    for (int i = 0; i < 3; i++) {
-        if (s_set.style_card[i]) {
-            lv_obj_set_style_border_color(s_set.style_card[i],
-                                          i == (int)cur ? AOS_C_ACCENT : AOS_C_CARD, 0);
-        }
-    }
-}
-
-static void style_pick_cb(lv_event_t *event)
-{
-    aos_ui_launcher_set_style((aos_launcher_style_t)(intptr_t)lv_event_get_user_data(event));
-    style_paint();
-    set_value(SUB_MENU, style_name(aos_ui_launcher_get_style()));
-}
-
-static lv_obj_t *dot(lv_obj_t *parent, int32_t d, uint32_t color)
-{
-    lv_obj_t *o = lv_obj_create(parent);
-    lv_obj_remove_style_all(o);
-    lv_obj_set_size(o, d, d);
-    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
-    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-    return o;
-}
-
+/* PocketOS: the home screen is the eight categories, so there is no style
+ * to choose; the list, grid and honeycomb went with that (the honeycomb's
+ * name also ran off this page at 240 px). What is left to set is menu.txt:
+ * which apps are hidden and their order inside a category, from the portal. */
 static void build_menu(lv_obj_t *p)
 {
-    caption(p, _("ESTILO"));
-    lv_obj_t *row = lv_obj_create(p);
-    lv_obj_remove_style_all(row);
-    lv_obj_set_size(row, CONTENT_W, LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_pad_column(row, 10, 0);
-    lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
-
-    static const aos_launcher_style_t ORDER[3] = {
-        AOS_LAUNCHER_LIST, AOS_LAUNCHER_GRID, AOS_LAUNCHER_HONEYCOMB
-    };
-    const int32_t w = (CONTENT_W - 20) / 3;
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *cd = lv_obj_create(row);
-        lv_obj_remove_style_all(cd);
-        lv_obj_set_size(cd, w, 128);
-        lv_obj_set_style_radius(cd, 18, 0);
-        lv_obj_set_style_bg_color(cd, AOS_C_CARD, 0);
-        lv_obj_set_style_bg_opa(cd, LV_OPA_COVER, 0);
-        lv_obj_set_style_border_width(cd, 2, 0);
-        lv_obj_remove_flag(cd, LV_OBJ_FLAG_SCROLLABLE);
-
-        /* the sketch: a few dots placed like that style places icons */
-        lv_obj_t *sk = lv_obj_create(cd);
-        lv_obj_remove_style_all(sk);
-        lv_obj_set_size(sk, 64, 64);
-        lv_obj_align(sk, LV_ALIGN_TOP_MID, 0, 14);
-        if (ORDER[i] == AOS_LAUNCHER_LIST) {
-            for (int j = 0; j < 3; j++) {
-                lv_obj_set_pos(dot(sk, 14, 0x0A84FF), 4, 4 + j * 22);
-                lv_obj_t *bar = lv_obj_create(sk);
-                lv_obj_remove_style_all(bar);
-                lv_obj_set_size(bar, 34, 6);
-                lv_obj_set_pos(bar, 24, 8 + j * 22);
-                lv_obj_set_style_radius(bar, 3, 0);
-                lv_obj_set_style_bg_color(bar, lv_color_hex(0x636366), 0);
-                lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
-            }
-        } else if (ORDER[i] == AOS_LAUNCHER_GRID) {
-            for (int j = 0; j < 9; j++) {
-                lv_obj_set_pos(dot(sk, 16, 0x30D158), 2 + (j % 3) * 22, 2 + (j / 3) * 22);
-            }
-        } else {
-            /* three, two in the gaps, three: the honeycomb's offset rows */
-            static const uint8_t HX[8] = { 2, 24, 46, 13, 35, 2, 24, 46 };
-            static const uint8_t HY[8] = { 2, 2, 2, 22, 22, 42, 42, 42 };
-            for (int j = 0; j < 8; j++) {
-                lv_obj_set_pos(dot(sk, 16, 0xFF9F0A), HX[j], HY[j]);
-            }
-        }
-        lv_obj_t *l = aos_label(cd, style_name(ORDER[i]), aos_font_small, AOS_C_TEXT);
-        lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, -10);
-
-        aos_make_decorative(cd);
-        lv_obj_add_flag(cd, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(cd, style_pick_cb, LV_EVENT_CLICKED, (void *)(intptr_t)ORDER[i]);
-        s_set.style_card[ORDER[i]] = cd;
-    }
-    style_paint();
-
-    caption(p, _("ORDEN Y CARPETAS"));
-    portal_qr(p, "/menu", _("Se arman desde el portal: escanea el QR con el telefono"));
+    note(p, _("Las apps se ordenan en las ocho categorías de la pantalla de inicio. "
+              "Cuáles se ocultan y en qué orden aparecen se elige en el portal."));
+    caption(p, _("ORDEN Y APPS OCULTAS"));
+    portal_qr(p, "/menu", _("Abrir en el portal"));
 }
 
 static void build_time(lv_obj_t *p)

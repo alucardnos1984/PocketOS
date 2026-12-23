@@ -151,6 +151,13 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - Calculator, Calendar, World clock, Converter, Pomodoro, Level, Life, PC remote and Rubber duck were laid out for a 368 px screen and ran off the 240 px panel. Each has a narrow layout now; wider screens keep the old one.
   - The Level's mode label ("plano", "lateral") was Spanish in English.
   - Still open: the Diagnostics page (it becomes the System Monitor) and the Menu page (it goes with the category launcher).
+- **A home screen of categories.** PocketOS opens on eight categories: Games, Tools, Wireless, Media, Clock, Files, Live and Settings, under the PocketOS name. A category opens as a list of its apps.
+  - Apps are sorted by a table in the firmware. A card file, `pocketos/categories.txt`, can move or hide an app; every line is validated and a bad one is skipped.
+  - The tuner, recorder, walkie-talkie, metronome and radio are hidden on this board: it has no microphone or speaker. Nothing is uninstalled.
+  - Home (BOOT held) goes to the category home; Back steps out of the app, then the category, then to the lock screen.
+  - The launcher style (list, grid, honeycomb) and `menu.txt` folders are no longer offered. Settings → Menu is now Home screen.
+  - The exported functions are unchanged, so the symbol table and the compatibility identifier are too.
+  - Details: [docs/LAUNCHER.md](docs/LAUNCHER.md).
 - **"Device", not "watch".** The English texts on the screen, in the card modules' catalogues and in the portal called PocketOS "the watch": 45 catalogue entries and 106 portal texts now say "device". The BLE scanner's names for other people's devices ("Watch", "Sports watch") stay. The Spanish source strings are unchanged, so nothing a module looks up changes.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)

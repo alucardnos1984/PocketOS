@@ -17,6 +17,7 @@ void aos_hal_sim_link_tick(void);   /* hal_sim.c: the UDP link */
 #include "aos_theme.h"
 #include "aos_icon_ops.h"
 #include "aos_control.h"
+#include "aos_shell.h"
 #include <sys/stat.h>
 
 #include <stdio.h>
@@ -576,7 +577,7 @@ static void key_cb(lv_event_t *event)
 
     case LV_KEY_HOME:
     case 'h':
-        aos_ui_home();
+        aos_shell_go_home();        /* as BOOT held on the board */
         break;
 
     case LV_KEY_UP:
@@ -763,7 +764,7 @@ static void sim_button_cb(aos_button_t button, aos_button_action_t action)
         return;
     }
     if (action == AOS_BUTTON_LONG) {
-        aos_ui_home();
+        aos_shell_go_home();
     } else if (action == AOS_BUTTON_CLICK) {
         aos_ui_back();
     }

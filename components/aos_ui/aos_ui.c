@@ -807,6 +807,25 @@ void aos_ui_home(void)
     aos_ui_statusbar_set_visible(false);
 }
 
+/* PocketOS: Home is the category home, with no category open. From an app
+ * the category it was opened from closes first, without a slide, so the
+ * home rises straight in; on the launcher it slides away as Back does. */
+void aos_shell_go_home(void)
+{
+    aos_control_close(false);
+    if (s_current) {
+        aos_launcher_close_folder(false);
+        close_current(false);           /* shows the launcher */
+        return;
+    }
+    if (!s_launcher_visible) {
+        aos_launcher_close_folder(false);
+        aos_ui_show_launcher();
+        return;
+    }
+    aos_launcher_close_folder(true);
+}
+
 const char *aos_ui_current_app(void)
 {
     return s_current ? s_current->desc.id : NULL;
@@ -841,6 +860,7 @@ void aos_ui_request_menu(void)
 static void apply_menu(void)
 {
     aos_menu_load();
+    aos_shell_categories_load();
     bool was_visible = s_launcher_visible;
     if (s_launcher) {
         lv_obj_delete(s_launcher);
@@ -907,7 +927,7 @@ static void portal_requests_tick(void)
         aos_hal_activity();
         if (nav == AOS_UI_NAV_BACK)          aos_ui_back();
         else if (nav == AOS_UI_NAV_HOME)     aos_ui_home();
-        else if (nav == AOS_UI_NAV_LAUNCHER) { aos_ui_home(); aos_ui_show_launcher(); }
+        else if (nav == AOS_UI_NAV_LAUNCHER) aos_shell_go_home();
     }
 
     if (s_open_requested[0]) {
@@ -1857,6 +1877,7 @@ void aos_ui_init(void)
     aos_i18n_init();
     aos_icon_scan_files();      /* <id>.aic files on the card, docs/ICONS.md */
     aos_menu_load();            /* order and folders, docs/MENU.md */
+    aos_shell_categories_load();    /* PocketOS: the card's category overrides */
 
     lv_obj_t *screen = lv_screen_active();
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);

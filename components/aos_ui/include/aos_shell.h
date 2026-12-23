@@ -64,9 +64,14 @@ typedef enum {
  * board without one. */
 int aos_shell_app_category(const char *app_id);
 
-/* The category's name, translated, and its colours for the tile. */
+/* Longest app id a card override can name, with its terminator. */
+#define AOS_SHELL_ID_MAX 48
+
+/* The category's name, translated, and the two colours of its tile's
+ * gradient (top, bottom). */
 const char *aos_shell_category_name(int cat);
 uint32_t    aos_shell_category_color(int cat);
+uint32_t    aos_shell_category_color2(int cat);
 
 /* Reads the card's category overrides again (at start-up and after the card
  * changes). Missing or invalid lines are ignored; never fails. Returns the
@@ -77,6 +82,11 @@ int aos_shell_categories_load(void);
  * for the host tests; false for anything malformed. */
 bool aos_shell_category_parse_line(const char *line, char *id, size_t id_len,
                                    int *cat);
+
+/* Home: closes the app in front, if any, and shows the category home with
+ * no category open (aos_ui.c). Not the lock screen: aos_ui_home() still
+ * goes to the clock, which is what dimming and the portal's "home" want. */
+void aos_shell_go_home(void);
 
 /* --------------------------------------------------------------------------
  * The power line (aos_shell_power.c)
