@@ -321,7 +321,13 @@ need no rebuild.
 
 ## Decisions for the owner
 
-Beta 1.1 changes nothing permanent for any of these.
+> **Outcome.** The owner approved D-1 to D-11 for the Beta 1.1 final
+> cleanup, and they were carried out. The table below is the audit as it was
+> written. What was done, in which commit and how it was checked is in
+> [Outcome of the decisions](#outcome-of-the-decisions) at the end, and in
+> [BETA11-REPORT.md](BETA11-REPORT.md).
+
+The audit itself changed nothing permanent for any of these.
 
 | # | Component | Recommendation | Saves | What it affects |
 | --- | --- | --- | --- | --- |
@@ -336,3 +342,27 @@ Beta 1.1 changes nothing permanent for any of these.
 | D-9 | Music app with no audio output | Hide on boards without audio, like the radio | — | None |
 | D-10 | Moving Pomodoro, World clock, Level, Converter and PC remote to the card | At the next module rebuild | ~25 KB | Needs them built as modules |
 | D-11 | A file manager for the Files category | New work | — | Files is empty until it exists |
+
+## Outcome of the decisions
+
+Sizes are the change in the image that each decision's commit made,
+measured with `esp_idf_size` from the build before it. "Simulator" means
+the desktop simulator; nothing was run on the board.
+
+| # | Done | Commit | Measured | Checked |
+| --- | --- | --- | --- | --- |
+| D-1 | PicoTTS compiled out. `aos_hal_say*` stay and report that speech is unavailable; `/api/say` answers so | `25256f5b` | −163.3 KB | build, symbols and compat identifier unchanged |
+| D-2 | AAC decoder and the internet radio compiled out; their source stays | `63a9a57f` | −132.7 KB | build, symbols, compat |
+| D-3 | Minimal is the only built-in face; Digital, Analog, Flip, Binary, Nixie and Rings are card modules, refitted to 240 × 536 | `77c22d06`, `57cf4a97` | −9.2 KB | the six modules built (0 warnings, same identifier); simulator, no layout problems |
+| D-4 | Rubber Duck is a Live module on the card | `9b5a132a` | −35.1 KB | module built; simulator |
+| D-5 | `face_avisos` removed from the tree and the card set | `ce8b5713` | card only | nothing referenced it |
+| D-6 | USB host stack compiled out; USB device, Serial/JTAG, download mode, HID, mass storage and the USB fix kept | `e59a007d` | −30.5 KB | build; the USB fix's code unchanged |
+| D-7 | JPEG and H.264 benchmarks only in a developer build | `158cd313` | −8.7 KB | build |
+| D-8 | Module translations left the firmware; each module carries `lang/en/<id>.lang` | `fd79777c`, `5f1926ea` | −222,082 B | catalogue format test; all module strings have English |
+| D-9 | Music hidden on a board with no audio output | `2f21268a` | — | simulator |
+| D-10 | Pomodoro, World Clock, Level, Converter and PC Remote are card modules | `9b5a132a` | −24.4 KB | modules built; simulator |
+| D-11 | A native File Manager in the Files category | `056288ee`, `e5238753` | +24,605 B | simulator, every operation ([FILE-MANAGER.md](FILE-MANAGER.md)) |
+
+D-12 to D-22 are listed in [BETA11-REPORT.md](BETA11-REPORT.md#decisions).
+The exported symbol table (2,987 names) and the identifier
+`PCOMPAT1-93f75a5a152a490b655eaddd94ddf5f4` did not change through any of them.
