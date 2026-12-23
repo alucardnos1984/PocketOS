@@ -314,7 +314,9 @@ void aos_ui_toast(const char *text, uint32_t ms)
     lv_obj_set_style_pad_all(s_toast, 18, 0);
     lv_obj_set_width(s_toast, LV_SIZE_CONTENT);
     lv_obj_set_height(s_toast, LV_SIZE_CONTENT);
-    lv_obj_set_style_max_width(s_toast, AOS_SCREEN_W - 80, 0);
+    /* 12 px from each edge: at 240 px a wider margin wrapped even
+     * "Folder made" onto two lines */
+    lv_obj_set_style_max_width(s_toast, AOS_SCREEN_W - 24, 0);
     lv_obj_remove_flag(s_toast, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_align(s_toast, LV_ALIGN_CENTER, 0, 120);
 
@@ -324,7 +326,7 @@ void aos_ui_toast(const char *text, uint32_t ms)
     /* The box's max width does not reach a content-sized label: without its
      * own the text ran past the box and was cut ("Added to favo" at 240 px).
      * The box less its padding, so a long message wraps. */
-    lv_obj_set_style_max_width(label, AOS_SCREEN_W - 80 - 2 * 18, 0);
+    lv_obj_set_style_max_width(label, AOS_SCREEN_W - 24 - 2 * 18, 0);
     lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
 
     lv_timer_t *timer = lv_timer_create(toast_done, ms ? ms : 1600, NULL);
