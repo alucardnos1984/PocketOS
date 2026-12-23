@@ -29,6 +29,7 @@
 #include "aos_update.h"      /* Settings -> Update */
 #include "aos_version.h"     /* the build id, under the version in About */
 #include "aos_shell.h"       /* PocketOS: audio presence, power line */
+#include "aos_sysinfo.h"     /* PocketOS: the System Monitor's flash facts */
 #ifdef ESP_PLATFORM
 #include "sdkconfig.h"
 #endif
@@ -71,6 +72,8 @@ typedef struct {
     lv_obj_t *temp_chart, *temp_empty;
     lv_chart_series_t *temp_ser[3];
     lv_obj_t *uptime;
+    /* PocketOS System Monitor: what changes while it is open */
+    lv_obj_t *mon_power, *mon_bright, *mon_wifi, *mon_rssi, *mon_ip, *mon_bt;
     uint32_t  charts_at_min;                       /* the minute they were drawn */
 } stats_ui_t;
 
@@ -1761,7 +1764,7 @@ typedef enum {
     SUB_WIFI, SUB_BT, SUB_USB,
     SUB_DISPLAY, SUB_SOUND, SUB_NOTIF, SUB_MENU, SUB_TIME, SUB_LANG,
     SUB_ENERGY, SUB_TOUCH, SUB_UPDATE, SUB_ABOUT,
-    SUB_DIAG,                   /* reached from About, not from the first page */
+    SUB_DIAG,                   /* the System Monitor (first page and About) */
     SUB_PERSONAL,               /* PocketOS: after the others, so their numbers stay */
     SUB_COUNT
 } sub_t;
@@ -1777,6 +1780,7 @@ static void dnd_time_cb(lv_event_t *event);
 static void update_refresh(lv_timer_t *timer);
 static void build_update(lv_obj_t *p);
 static void build_personal(lv_obj_t *p);
+static void mon_refresh(void);
 
 static const char *sub_title(int kind)
 {
@@ -1794,7 +1798,7 @@ static const char *sub_title(int kind)
     case SUB_TOUCH:   return _("Tactil");
     case SUB_UPDATE:  return _("Actualizar");
     case SUB_ABOUT:   return _("Acerca de PocketOS");
-    case SUB_DIAG:    return _("Diagnóstico");
+    case SUB_DIAG:    return _("Monitor del sistema");
     case SUB_PERSONAL: return _("Personalización");
     default:          return "";
     }
@@ -2348,9 +2352,12 @@ static void values_refresh(void)
     }
 }
 
+static bool s_diag_from_about;      /* the System Monitor's way back */
+
 static void open_sub_cb(lv_event_t *event)
 {
     aos_hal_activity();
+    s_diag_from_about = false;
     open_sub((int)(intptr_t)lv_event_get_user_data(event), true);
 }
 
@@ -2387,6 +2394,7 @@ static void build_main(lv_obj_t *root)
         { SUB_TIME,    AOS_SG_CLOCK_OUTLINE,         0xFF9F0A },
         { SUB_LANG,    AOS_SG_TRANSLATE,             0x5E5CE6 },
         { SUB_ENERGY,  AOS_SG_BATTERY_HEART_VARIANT, 0x30D158 },
+        { SUB_DIAG,    AOS_SG_CHART_BOX_OUTLINE,     0x636366 },
         { SUB_TOUCH,   AOS_SG_GESTURE_TAP,           0x40C8E0 },
         { SUB_UPDATE,  AOS_SG_UPDATE,                0x30B0C7 },
         { SUB_ABOUT,   AOS_SG_INFORMATION_OUTLINE,   0x636366 },
@@ -3487,6 +3495,14 @@ static void build_touch(lv_obj_t *p)
               "chip tactil, sin correccion."));
 }
 
+static void diag_from_about_cb(lv_event_t *event)
+{
+    (void)event;
+    aos_hal_activity();
+    s_diag_from_about = true;
+    open_sub(SUB_DIAG, true);
+}
+
 static void build_about(lv_obj_t *p)
 {
     lv_obj_t *c = card(p);
@@ -3562,8 +3578,8 @@ static void build_about(lv_obj_t *p)
     }
 
     lv_obj_t *c3 = card(p);
-    nav_row(c3, AOS_SG_CHART_BOX_OUTLINE, lv_color_hex(0x636366), _("Diagnóstico"),
-            NULL, open_sub_cb, (void *)(intptr_t)SUB_DIAG);
+    nav_row(c3, AOS_SG_CHART_BOX_OUTLINE, lv_color_hex(0x636366), _("Monitor del sistema"),
+            NULL, diag_from_about_cb, NULL);
 
     caption(p, _("PORTAL"));
     portal_qr(p, "/", _("Todo esto y mas, desde el navegador"));
@@ -3861,6 +3877,9 @@ static void diag_charts_fill(void)
     int32_t lo = INT32_MAX, hi = INT32_MIN;
     int valid = 0;
     for (int k = 0; k < 3; k++) {
+        if (!st->temp_ser[k]) {
+            continue;
+        }
         int v = minute_series(st->temp_chart, st->temp_ser[k],
                               (aos_hist_t)(AOS_HIST_CHIP_T + k), &lo, &hi);
         valid = v > valid ? v : valid;
@@ -3898,8 +3917,10 @@ static void diag_refresh(void)
     const uint32_t fr[3] = { s.int_free, s.psram_free, s.exec_free };
     const uint32_t to[3] = { s.int_total, s.psram_total, s.exec_total };
     for (int k = 0; k < 3; k++) {
+        char tot[16];
         kb_text(a, sizeof(a), fr[k]);
-        snprintf(buf, sizeof(buf), _("%s libres"), a);
+        kb_text(tot, sizeof(tot), to[k]);
+        snprintf(buf, sizeof(buf), _("%s libres de %s"), a, tot);
         text_to(st->mem_val[k], buf);
         bar_to(st->mem_bar[k], to[k] - fr[k], to[k]);
     }
@@ -3943,8 +3964,11 @@ static void diag_refresh(void)
 
     const float temps[3] = { s.chip_c, s.pmu_c, s.board_c };
     for (int k = 0; k < 3; k++) {
+        if (!st->temp_val[k]) {
+            continue;                   /* no such sensor on this board */
+        }
         if (isnan(temps[k])) {
-            snprintf(buf, sizeof(buf), "--");
+            snprintf(buf, sizeof(buf), "%s", _("no disponible"));
         } else {
             snprintf(buf, sizeof(buf), "%.1f °C", (double)temps[k]);
         }
@@ -3953,38 +3977,129 @@ static void diag_refresh(void)
 
     duration(buf, sizeof(buf), (uint32_t)(aos_hal_uptime_ms() / 1000));
     text_to(st->uptime, buf);
+    mon_refresh();
+}
+
+/* A name and its value, for the System Monitor. On one line when both fit,
+ * the value moved under the name when they do not: nothing is cut. */
+static lv_obj_t *kv(lv_obj_t *parent, const char *name)
+{
+    lv_obj_t *r = lv_obj_create(parent);
+    lv_obj_remove_style_all(r);
+    lv_obj_set_size(r, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_column(r, 8, 0);
+    lv_obj_set_style_pad_row(r, 0, 0);
+    lv_obj_remove_flag(r, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *n = aos_label(r, name, aos_font_small, AOS_C_DIM);
+    lv_obj_set_style_max_width(n, lv_pct(100), 0);
+    lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_t *v = aos_label(r, "", aos_font_small, AOS_C_TEXT);
+    lv_obj_set_style_max_width(v, lv_pct(100), 0);
+    lv_label_set_long_mode(v, LV_LABEL_LONG_MODE_WRAP);
+    aos_make_decorative(r);
+    return v;
+}
+
+/* A value the device cannot measure: said plainly, in grey. */
+static void kv_unavailable(lv_obj_t *v, const char *why)
+{
+    lv_label_set_text(v, why ? why : _("no disponible"));
+    lv_obj_set_style_text_color(v, AOS_C_DIM, 0);
+}
+
+static void mb_text(char *out, size_t len, uint64_t bytes)
+{
+    if (bytes >= 1024ull * 1024ull * 1024ull) {
+        snprintf(out, len, "%.1f GB", (double)bytes / (1024.0 * 1024.0 * 1024.0));
+    } else {
+        snprintf(out, len, "%.1f MB", (double)bytes / (1024.0 * 1024.0));
+    }
+}
+
+/* What changes while the page is open, besides memory, CPU and temperature. */
+static void mon_refresh(void)
+{
+    stats_ui_t *st = &s_set.st;
+    if (!st->mon_power) {
+        return;
+    }
+    char buf[96];
+    aos_shell_power_t pw;
+    aos_shell_power_get(&pw);
+    aos_shell_power_text(&pw, buf, sizeof(buf));
+    text_to(st->mon_power, buf);
+
+    snprintf(buf, sizeof(buf), "%d %%", aos_hal_brightness_get());
+    text_to(st->mon_bright, buf);
+
+    switch (aos_hal_net_state()) {
+    case AOS_NET_CONNECTED:
+        snprintf(buf, sizeof(buf), "%s", aos_hal_net_ssid());
+        break;
+    case AOS_NET_CONNECTING:
+        snprintf(buf, sizeof(buf), "%s", _("conectando..."));
+        break;
+    default:
+        snprintf(buf, sizeof(buf), "%s", aos_hal_net_enabled() ? _("sin conexión") : _("apagada"));
+        break;
+    }
+    text_to(st->mon_wifi, buf);
+    if (aos_hal_net_state() == AOS_NET_CONNECTED) {
+        snprintf(buf, sizeof(buf), "%d dBm", aos_hal_net_rssi());
+        text_to(st->mon_rssi, buf);
+        text_to(st->mon_ip, aos_hal_net_ip());
+    } else {
+        text_to(st->mon_rssi, "—");
+        text_to(st->mon_ip, "—");
+    }
+
+    switch (aos_hal_bt_state()) {
+    case AOS_BT_CONNECTED:   snprintf(buf, sizeof(buf), "%s", aos_hal_bt_peer()); break;
+    case AOS_BT_ADVERTISING: snprintf(buf, sizeof(buf), "%s", _("visible")); break;
+    case AOS_BT_PAIRING:     snprintf(buf, sizeof(buf), "%s", _("emparejando")); break;
+    default:
+        snprintf(buf, sizeof(buf), "%s", aos_hal_bt_enabled() ? _("encendido") : _("apagado"));
+        break;
+    }
+    text_to(st->mon_bt, buf);
 }
 
 static void build_diag(lv_obj_t *p)
 {
     stats_ui_t *st = &s_set.st;
+    char buf[96], a[24], b[24];
+    lv_obj_t *v;
 
-    caption(p, _("MEMORIA"));
-    lv_obj_t *c = padded_card(p, 6);
-    static const char *const MEM_NAME[3] = {
-        N_("Interna"), N_("PSRAM"), N_("Código de apps"),
-    };
-    static const uint32_t MEM_COLOR[3] = { 0x0A84FF, 0x30D158, 0xFF9F0A };
-    for (int k = 0; k < 3; k++) {
-        if (k) {
-            lv_obj_t *gap = lv_obj_create(c);
-            lv_obj_remove_style_all(gap);
-            lv_obj_set_size(gap, 1, 4);
-        }
-        st->mem_val[k] = pair(c, _(MEM_NAME[k]), AOS_C_TEXT);
-        lv_obj_set_style_text_color(st->mem_val[k], AOS_C_DIM, 0);
-        st->mem_bar[k] = bar_new(c, 8, lv_color_hex(MEM_COLOR[k]));
-    }
-    st->apps = note(p, "");
+    aos_sys_stats_t s0;
+    bool have_stats = aos_hal_sys_stats(&s0);
 
+    /* Firmware */
+    caption(p, _("FIRMWARE"));
+    lv_obj_t *cf = padded_card(p, 6);
+    lv_label_set_text(kv(cf, _("Versión")), aos_version_display());
+    lv_label_set_text(kv(cf, _("Compilación")), aos_version_build());
+    lv_label_set_text(kv(cf, _("Base")), aos_hal_firmware_version());
+    lv_label_set_text(kv(cf, _("Placa")), aos_hal_board_name());
+
+    /* Processor */
     caption(p, _("PROCESADOR"));
     lv_obj_t *c2 = padded_card(p, 6);
-    st->mhz = pair(c2, _("Frecuencia"), AOS_C_TEXT);
+    st->mhz = kv(c2, _("Frecuencia"));
+    aos_power_info_t pi0;
+    if (!aos_hal_power_info(&pi0)) {
+        kv_unavailable(st->mhz, NULL);
+    }
     for (int k = 0; k < 2; k++) {
         char name[24];
         snprintf(name, sizeof(name), _("Núcleo %d"), k);
         st->cpu_val[k] = pair(c2, name, lv_color_hex(CPU_COLOR[k]));
         st->cpu_bar[k] = bar_new(c2, 8, lv_color_hex(CPU_COLOR[k]));
+        if (!have_stats || s0.cpu_load[k] < 0) {
+            kv_unavailable(st->cpu_val[k], NULL);
+        }
     }
     st->cpu_chart = chart_new(c2, 60, AOS_MIN_HIST_LEN);
     lv_obj_set_style_margin_top(st->cpu_chart, 6, 0);
@@ -3996,33 +4111,139 @@ static void build_diag(lv_obj_t *p)
     st->cpu_empty = chart_hint(st->cpu_chart, _("una muestra por minuto: se va llenando"));
     chart_axis(c2, _("-60 min"), _("-30 min"), _("ahora"));
 
-    caption(p, _("TEMPERATURAS"));
+    /* Temperature: the chip's own sensor always has a row (it says when it
+     * cannot be read); a PMU's or a board's only where the board has one. */
+    caption(p, _("TEMPERATURA"));
     lv_obj_t *c3 = padded_card(p, 6);
     static const char *const TEMP_NAME[3] = { N_("Procesador"), N_("PMU"), N_("Placa") };
+    const float t0[3] = { have_stats ? s0.chip_c : NAN, have_stats ? s0.pmu_c : NAN,
+                          have_stats ? s0.board_c : NAN };
     for (int k = 0; k < 3; k++) {
+        if (k > 0 && isnan(t0[k])) {
+            continue;
+        }
         st->temp_val[k] = pair(c3, _(TEMP_NAME[k]), lv_color_hex(TEMP_COLOR[k]));
     }
-    st->temp_chart = chart_new(c3, 90, AOS_MIN_HIST_LEN);
+    st->temp_chart = chart_new(c3, 70, AOS_MIN_HIST_LEN);
     lv_obj_set_style_margin_top(st->temp_chart, 6, 0);
     for (int k = 0; k < 3; k++) {
-        st->temp_ser[k] = lv_chart_add_series(st->temp_chart, lv_color_hex(TEMP_COLOR[k]),
-                                              LV_CHART_AXIS_PRIMARY_Y);
+        if (st->temp_val[k]) {
+            st->temp_ser[k] = lv_chart_add_series(st->temp_chart, lv_color_hex(TEMP_COLOR[k]),
+                                                  LV_CHART_AXIS_PRIMARY_Y);
+        }
     }
     st->temp_empty = chart_hint(st->temp_chart, _("una muestra por minuto: se va llenando"));
     chart_axis(c3, _("-60 min"), _("-30 min"), _("ahora"));
     diag_charts_fill();
 
+    /* Memory */
+    caption(p, _("MEMORIA"));
+    lv_obj_t *c = padded_card(p, 6);
+    static const char *const MEM_NAME[3] = {
+        N_("RAM interna"), N_("PSRAM"), N_("Código de apps"),
+    };
+    static const uint32_t MEM_COLOR[3] = { 0x0A84FF, 0x30D158, 0xFF9F0A };
+    for (int k = 0; k < 3; k++) {
+        if (k) {
+            lv_obj_t *gap = lv_obj_create(c);
+            lv_obj_remove_style_all(gap);
+            lv_obj_set_size(gap, 1, 4);
+        }
+        st->mem_val[k] = kv(c, _(MEM_NAME[k]));
+        st->mem_bar[k] = bar_new(c, 8, lv_color_hex(MEM_COLOR[k]));
+    }
+    st->apps = note(p, "");
+
+    /* Storage */
+    caption(p, _("ALMACENAMIENTO"));
+    lv_obj_t *cs = padded_card(p, 6);
+    aos_shell_flash_t fl;
+    bool have_flash = aos_shell_flash_info(&fl);
+    v = kv(cs, _("Flash"));
+    if (have_flash && fl.chip_bytes) {
+        mb_text(a, sizeof(a), fl.chip_bytes);
+        lv_label_set_text(v, a);
+    } else {
+        kv_unavailable(v, NULL);
+    }
+    v = kv(cs, _("Firmware"));
+    if (have_flash && fl.app_part_bytes && fl.app_image_bytes) {
+        mb_text(a, sizeof(a), fl.app_image_bytes);
+        mb_text(b, sizeof(b), fl.app_part_bytes);
+        snprintf(buf, sizeof(buf), _("%s de %s (%s)"), a, b, fl.app_label);
+        lv_label_set_text(v, buf);
+    } else {
+        kv_unavailable(v, NULL);
+    }
+    v = kv(cs, _("Memoria interna"));
+    uint32_t f_total = 0, f_used = 0;
+    if (aos_hal_flash_fs_usage(&f_total, &f_used) && f_total) {
+        mb_text(a, sizeof(a), f_total - f_used);
+        mb_text(b, sizeof(b), f_total);
+        snprintf(buf, sizeof(buf), _("%s libres de %s"), a, b);
+        lv_label_set_text(v, buf);
+    } else {
+        kv_unavailable(v, NULL);
+    }
+    v = kv(cs, _("Tarjeta"));
+    uint64_t sd_total = 0, sd_free = 0;
+    if (!aos_hal_path_sd_root()) {
+        kv_unavailable(v, _("no hay tarjeta"));
+    } else if (aos_hal_sd_usage(&sd_total, &sd_free) && sd_total) {
+        mb_text(a, sizeof(a), sd_free);
+        mb_text(b, sizeof(b), sd_total);
+        snprintf(buf, sizeof(buf), _("%s libres de %s"), a, b);
+        lv_label_set_text(v, buf);
+    } else {
+        kv_unavailable(v, NULL);
+    }
+
+    /* Power */
+    caption(p, _("ALIMENTACIÓN"));
+    lv_obj_t *cp = padded_card(p, 6);
+    st->mon_power = kv(cp, _("Fuente"));
+    aos_shell_power_t pw;
+    aos_shell_power_get(&pw);
+    v = kv(cp, _("Carga"));
+    kv_unavailable(v, pw.kind == AOS_SHELL_POWER_BATTERY && pw.charging_known
+                          ? NULL : _("esta placa no puede saberlo"));
+    if (pw.kind == AOS_SHELL_POWER_BATTERY && pw.charging_known) {
+        lv_label_set_text(v, pw.charging ? _("cargando") : _("no carga"));
+        lv_obj_set_style_text_color(v, AOS_C_TEXT, 0);
+    }
+
+    /* Display */
+    caption(p, _("PANTALLA"));
+    lv_obj_t *cd = padded_card(p, 6);
+    snprintf(buf, sizeof(buf), "%d x %d", AOS_SCREEN_W, AOS_SCREEN_H);
+    lv_label_set_text(kv(cd, _("Resolución")), buf);
+    st->mon_bright = kv(cd, _("Brillo"));
+    snprintf(buf, sizeof(buf), "%d %%", aos_hal_aod_brightness_get());
+    lv_label_set_text(kv(cd, _("Brillo atenuada")), buf);
+    lv_label_set_text(kv(cd, _("Siempre encendido")),
+                      aos_hal_aod_enabled() ? _("encendido") : _("apagado"));
+
+    /* Wireless */
+    caption(p, _("INALÁMBRICO"));
+    lv_obj_t *cw = padded_card(p, 6);
+    st->mon_wifi = kv(cw, _("Wifi"));
+    st->mon_rssi = kv(cw, _("Señal"));
+    st->mon_ip = kv(cw, _("Dirección IP"));
+    st->mon_bt = kv(cw, _("Bluetooth"));
+
+    /* System */
     caption(p, _("SISTEMA"));
-    lv_obj_t *c4 = padded_card(p, 8);
-    st->uptime = pair(c4, _("Encendido hace"), AOS_C_DIM);
-    lv_label_set_text(pair(c4, _("Arranque"), AOS_C_DIM), aos_hal_boot_reason());
-    aos_power_info_t pi;
-    if (aos_hal_power_info(&pi)) {
-        lv_obj_t *v;
-        v = pair(c4, _("PMU encendido por"), AOS_C_DIM);
-        lv_label_set_text(v, pi.power_on_reason ? pi.power_on_reason : "--");
-        v = pair(c4, _("Último apagado"), AOS_C_DIM);
-        lv_label_set_text(v, pi.power_off_reason ? pi.power_off_reason : "--");
+    lv_obj_t *c4 = padded_card(p, 6);
+    st->uptime = kv(c4, _("Encendido hace"));
+    lv_label_set_text(kv(c4, _("Último reinicio")), aos_hal_boot_reason());
+    /* A PMU's own records, only on a board that has one */
+    if (aos_hal_power_info(&pi0)) {
+        if (pi0.power_on_reason) {
+            lv_label_set_text(kv(c4, _("PMU encendido por")), pi0.power_on_reason);
+        }
+        if (pi0.power_off_reason) {
+            lv_label_set_text(kv(c4, _("Último apagado")), pi0.power_off_reason);
+        }
     }
 
     st->charts_at_min = (uint32_t)(aos_hal_uptime_ms() / 60000);
@@ -4164,8 +4385,9 @@ static void close_sub(bool animate)
     s_set.sub = NULL;
     forget_sub_pointers();
 
-    /* Diagnostics is a page of About: back returns there, not to the top. */
-    if (kind == SUB_DIAG) {
+    /* The System Monitor opened from About goes back there, not to the top. */
+    if (kind == SUB_DIAG && s_diag_from_about) {
+        s_diag_from_about = false;
         lv_obj_delete_async(p);
         open_sub(SUB_ABOUT, false);
         return;

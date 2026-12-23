@@ -22,25 +22,38 @@ SHELL_FILES = [
     UI / "aos_face_minimal.c",
 ]
 SETTINGS = ROOT / "components" / "aos_apps" / "aos_app_settings.c"
-# The Settings sections PocketOS added: from this marker to the next function
-# that is not part of them.
-SETTINGS_SECTION = ("Personalization (PocketOS, docs/PERSONALIZATION.md)",
-                    "static void raise_wake_cb")
+# The Settings sections PocketOS added or rewrote: from a marker to the next
+# function that is not part of them.
+SETTINGS_SECTIONS = {
+    "Settings > Personalization": ("Personalization (PocketOS, docs/PERSONALIZATION.md)",
+                                   "static void raise_wake_cb"),
+    "Settings > System Monitor": ("/* ---- Diagnostics ----",
+                                  "Opening and closing a category page"),
+}
 
 STRING = r'"(?:[^"\\]|\\.)*"'
 CALL = re.compile(r'\bN?_\(\s*((?:' + STRING + r'\s*)+)\)')
 
 
+ESCAPES = {"n": "\n", "t": "\t", "\\": "\\", '"': '"', "'": "'", "r": "\r"}
+
+
+def unescape(s):
+    """C's (and the catalogue loader's, aos_i18n.c) backslash escapes."""
+    out, i = [], 0
+    while i < len(s):
+        if s[i] == "\\" and i + 1 < len(s) and s[i + 1] in ESCAPES:
+            out.append(ESCAPES[s[i + 1]])
+            i += 2
+        else:
+            out.append(s[i])
+            i += 1
+    return "".join(out)
+
+
 def c_unescape(lit):
     """The value of one or more adjacent C string literals."""
-    parts = re.findall(STRING, lit)
-    out = []
-    for p in parts:
-        s = p[1:-1]
-        s = (s.replace('\\"', '"').replace("\\n", "\n").replace("\\t", "\t")
-              .replace("\\\\", "\\"))
-        out.append(s)
-    return "".join(out)
+    return "".join(unescape(p[1:-1]) for p in re.findall(STRING, lit))
 
 
 def strip_comments(src):
@@ -53,17 +66,24 @@ def keys_in(src):
 
 
 def catalogue_keys():
+    """The keys of the firmware's own catalogue: the _sistema block only.
+    The other blocks belong to card modules and are not looked up by the
+    firmware's _()."""
     text = CATALOGUE.read_text(encoding="utf-8")
+    start = text.index("blob_en__sistema_lang[] =")
+    end = text.index("static const char blob_", start + 1)
+    text = text[start:end]
     keys = set()
     for m in re.finditer(r'^\s*"((?:[^"\\]|\\.)*)\\t', text, flags=re.M):
-        keys.add(c_unescape('"' + m.group(1) + '"'))
+        # C unescapes the literal, then the loader unescapes the entry
+        keys.add(unescape(c_unescape('"' + m.group(1) + '"')))
     return keys
 
 
 class ShellEnglishTest(unittest.TestCase):
     def setUp(self):
         self.cat = catalogue_keys()
-        self.assertGreater(len(self.cat), 1000, "catalogue not parsed")
+        self.assertGreater(len(self.cat), 500, "catalogue not parsed")
 
     def check(self, name, src):
         missing = sorted(k for k in keys_in(src) if k not in self.cat)
@@ -74,12 +94,13 @@ class ShellEnglishTest(unittest.TestCase):
             with self.subTest(file=f.name):
                 self.check(f.name, f.read_text(encoding="utf-8"))
 
-    def test_settings_personalization(self):
+    def test_settings_sections(self):
         src = SETTINGS.read_text(encoding="utf-8")
-        start, end = SETTINGS_SECTION
-        a = src.index(start)
-        b = src.index(end, a)
-        self.check("Settings > Personalization", src[a:b])
+        for name, (start, end) in SETTINGS_SECTIONS.items():
+            with self.subTest(section=name):
+                a = src.index(start)
+                b = src.index(end, a)
+                self.check(name, src[a:b])
 
 
 if __name__ == "__main__":

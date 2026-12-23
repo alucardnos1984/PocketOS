@@ -3459,3 +3459,14 @@ void aos_stats_flush(void) {}
 int aos_hal_power_json(char *out, size_t len) { return snprintf(out, len, ",\"soc\":-1"); }
 
 void aos_hal_net_test_absent(uint32_t seconds, bool idle) { (void)seconds; (void)idle; }
+
+/* PocketOS: the System Monitor's flash facts. The simulator has no flash
+ * chip or partitions: the monitor says so. */
+#include "aos_sysinfo.h"
+bool aos_shell_flash_info(aos_shell_flash_t *out)
+{
+    if (out) {
+        memset(out, 0, sizeof(*out));
+    }
+    return false;
+}

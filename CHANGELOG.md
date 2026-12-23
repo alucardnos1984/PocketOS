@@ -176,6 +176,11 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - Always on and the dimmed brightness moved here from Display.
   - A lock screen design that does not load falls back to Minimal first.
   - Details: [docs/PERSONALIZATION.md](docs/PERSONALIZATION.md).
+- **The System Monitor** replaces Diagnostics. It is on the first page of Settings (System) and in About.
+  - Sections: firmware version and build; CPU frequency and per-core load; chip temperature; RAM, PSRAM and app code memory; storage (flash, firmware partition, internal storage, card); power; display; Wi-Fi and Bluetooth; uptime and last reset.
+  - Every value is measured. What cannot be read says "not available" or why. A PMU's rows only appear on a board with a PMU.
+  - Names are no longer cut: a value that does not fit goes under its name.
+  - Details: [docs/SYSTEM-MONITOR.md](docs/SYSTEM-MONITOR.md).
 - The Settings caption over Display said "WATCH"; it says "DEVICE". The earlier wording commit described this change but did not include it.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)

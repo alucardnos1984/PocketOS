@@ -115,7 +115,7 @@ The rows with a REMOVE of 0 are deliberate: see the rule above.
 | Part | Class | Notes |
 | --- | --- | --- |
 | Watchface picker (long press or double tap on the face) | **REMOVE from navigation** | **Done**: neither gesture opens it now. Settings → Personalization → Design opens it. The code stays. |
-| "Watchfaces (internal memory)" in About | **CONVERT** | Becomes a line in the System Monitor's storage section. |
+| "Watchfaces (internal memory)" in About | **CONVERT** | **Done**: About's card is "Internal storage", and the System Monitor's storage section has it too. |
 | Faces copied from the card into the internal SPIFFS | KEEP | That is how a face runs today. |
 
 ### Loadable faces (`faces/`, 40)
@@ -199,7 +199,7 @@ not exported to modules. Nothing is uninstalled from the card.
 | Touch | KEEP | |
 | Update | KEEP | OTA stays disabled by default. The page says so. |
 | About | KEEP | Layout fixed. |
-| Diagnostics | **CONVERT** | Merged into the System Monitor. Reached from About and from the launcher's Settings category. |
+| Diagnostics | **CONVERT** | **Done**: it is the System Monitor (docs/SYSTEM-MONITOR.md), on the first page of Settings and in About. Nothing is cut any more. |
 
 ## 5. Background services and tasks
 
