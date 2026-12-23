@@ -181,7 +181,8 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - Every value is measured. What cannot be read says "not available" or why. A PMU's rows only appear on a board with a PMU.
   - Names are no longer cut: a value that does not fit goes under its name.
   - Details: [docs/SYSTEM-MONITOR.md](docs/SYSTEM-MONITOR.md).
-- The Settings caption over Display said "WATCH"; it says "DEVICE". The earlier wording commit described this change but did not include it.
+- The Settings caption over Display said "WATCH"; it says "DEVICE".
+- **The development report:** [docs/BETA11-REPORT.md](docs/BETA11-REPORT.md) lists the commits, sizes, compatibility, tests, decisions and what still needs the board. Simulator screenshots are in `docs/img/beta11/`. The earlier wording commit described this change but did not include it.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 
