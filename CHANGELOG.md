@@ -138,7 +138,12 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - The board has no speaker, so there is nothing for the Sound page to control.
   - The exported functions stay, so the module symbol table and the compatibility identifier are unchanged.
   - The audit behind this: [docs/BETA11-OS-AUDIT.md](docs/BETA11-OS-AUDIT.md).
-- **Chess clock in English and German.** Its name in the launcher and its own screens were Spanish in every language.
+- **English only.** PocketOS no longer offers Spanish or German, on the device or in the portal.
+  - Saved language choices are ignored.
+  - Every built-in screen and every app and watchface name is in English.
+  - The German catalogues and dictionaries are gone, along with the Language page.
+  - Card modules that have no English catalogue yet still show Spanish inside the module: 62 of them. See [docs/I18N.md](docs/I18N.md).
+- **Chess clock in English.** Its name in the launcher and its own screens were in Spanish.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 

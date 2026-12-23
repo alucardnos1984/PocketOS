@@ -94,25 +94,7 @@
           viv_ram: "RAM", viv_activa: "screen on", viv_aod: "dimmed",
           viv_off: "screen off", viv_ap: "AP mode", viv_prueba: "on trial",
           viv_reintenta: "No connection to the watch \u00b7 trying again\u2026", viv_volvio: "the watch is back",
-          ac_abrir: "Open on the watch", ac_abierta: "open on the watch", ac_esfera: "Use this watchface", ac_puesta: "watchface set" },
-    de: { grp_reloj: "Uhr", grp_red: "Netz", grp_apps: "Apps",
-          grp_esferas: "Zifferbl\u00e4tter", grp_fijas: "Angeheftet", nav_buscar: "Suchen\u2026", nav_nada: "nichts mit diesem Namen",
-          nav_menu_abrir: "Men\u00fc", nav_fijar: "Oben anheften", nav_soltar: "L\u00f6sen", nav_despertar: "Wecken",
-          nav_tienda: "Store", nav_inicio: "Start", nav_ajustes: "Einstellungen", nav_alarmas: "Wecker", nav_pantalla: "Bildschirm", nav_menu: "Menü",
-          nav_archivos: "Dateien", nav_registro: "Protokoll", nav_usb: "USB",
-          nav_wifi: "Verbinden", nav_ap: "Zugangspunkt", nav_red: "Scans",
-          nav_pato: "Pato goma", nav_iconos: "Icons",
-          lg_titulo: "Die Uhr um Erlaubnis bitten",
-          lg_texto: "Diese Uhr ist in keinem vertrauenswuerdigen Netz, deshalb muss das Portal auf der Uhr erlaubt werden.",
-          lg_pedir: "Um Erlaubnis bitten", lg_codigo: "Auf der Uhr den Code erlauben", lg_esperando: "warte auf die Antwort der Uhr...",
-          lg_rechazado: "Die Uhr hat abgelehnt.", lg_vencido: "Niemand hat auf der Uhr geantwortet. Nochmal versuchen.",
-          lg_otro: "Ein anderer Browser wartet auf eine Antwort der Uhr.", lg_espera: "%s s warten, bevor du nochmal fragst.",
-          lg_salir: "Abmelden",
-          viv_cargando: "laedt", viv_usb: "USB", viv_sin: "keine Verbindung zur Uhr",
-          viv_ram: "RAM", viv_activa: "Bildschirm an", viv_aod: "gedimmt",
-          viv_off: "Bildschirm aus", viv_ap: "AP-Modus", viv_prueba: "auf Probe",
-          viv_reintenta: "Keine Verbindung zur Uhr \u00b7 neuer Versuch\u2026", viv_volvio: "die Uhr ist wieder da",
-          ac_abrir: "Auf der Uhr \u00f6ffnen", ac_abierta: "auf der Uhr offen", ac_esfera: "Dieses Zifferblatt nehmen", ac_puesta: "Zifferblatt gesetzt" }
+          ac_abrir: "Open on the watch", ac_abierta: "open on the watch", ac_esfera: "Use this watchface", ac_puesta: "watchface set" }
   };
 
   var dic = {};          /* el diccionario del idioma puesto, o {} en espanol */
@@ -680,14 +662,15 @@
     });
   }
 
-  /* Arranque. Se le pasa el diccionario de la pagina: { en: {...}, de: {...} }.
+  /* Arranque. Se le pasa el diccionario de la pagina: { en: {...} }.
      Devuelve una promesa para poder encadenar la carga de datos despues, que
      es lo que quieren todas: aos.init(TR).then(cargar). */
   function init(paginaTR) {
     return fetch("/api/lang")
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        codigo = d.actual || "es";
+        /* PocketOS is English only: the HTML's Spanish is never what shows. */
+        codigo = "en";
         try { sessionStorage.setItem("aos_idioma", codigo); } catch (e) {}
         if (!(paginaTR && paginaTR[codigo]) && !NAV[codigo] && /^[a-z]{2}$/.test(codigo)) {
           return cargarDeTarjeta(codigo);
@@ -703,7 +686,13 @@
         }
         aplicar();
       })
-      .catch(function () { /* sin endpoint queda el espanol del HTML */ })
+      .catch(function () {
+        /* No endpoint: English anyway, from the page's own dictionary. */
+        codigo = "en";
+        if (paginaTR && paginaTR.en) dic = paginaTR.en;
+        document.documentElement.lang = "en";
+        aplicar();
+      })
       .then(function () {
         return fetch("/api/auth").then(function (r) { return r.json(); })
           .catch(function () { return null; });   /* un firmware sin login */
@@ -721,8 +710,7 @@
      paginas de la tarjeta): sin esto cada cambio de pagina lo mostraba
      vacio un instante y corria el contenido de lugar. init() lo pinta de
      nuevo con lo que el reloj conteste. */
-  try { codigo = sessionStorage.getItem("aos_idioma") || "es"; } catch (e) {}
-  if (!NAV[codigo]) codigo = "es";
+  codigo = "en";             /* PocketOS: English only */
   if (document.body) pintarNav();
 
   window.aos = {

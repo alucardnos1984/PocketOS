@@ -152,8 +152,9 @@
     <button class="sec chica" id="b-hora" data-t="b_hora">La de acá</button>
   </div>
 
-  <h2 data-t="h_idioma">Idioma</h2>
-  <div class="ajuste">
+  <!-- PocketOS is English only: no language to choose. -->
+  <h2 data-t="h_idioma" hidden>Idioma</h2>
+  <div class="ajuste" hidden>
     <div class="texto"><b data-t="idioma">Idioma del reloj</b>
       <span data-t="idioma_pie">Cambia la pantalla y también este portal.</span></div>
     <select id="idioma"></select>
@@ -293,63 +294,6 @@ const TR = {
     token_t: "Token for scripts",
     token_pie: "Off a trusted network, the scripts in tools/ send it when given AOS_TOKEN=<token>. A new one makes the old one stop working.",
     btn_token: "New", ninguna_red: "none", token_nuevo: "new token: the old one no longer works"
-  },
-  de: {
-    titulo: "Einstellungen",
-    bajada: "Dasselbe wie die Einstellungen-App der Uhr, ohne einen 30-Pixel-Schalter treffen zu muessen. Jede Aenderung gilt beim Loslassen und wird gespeichert.",
-    h_reloj: "Uhr", nombre: "Name",
-    nombre_pie: "Darunter antwortet sie im Netz: bei zwei Uhren jede ihren eigenen. Kleinbuchstaben, Ziffern und Bindestriche, bis 24.",
-    nombre_malo: "kein gueltiger Name: nur Kleinbuchstaben, Ziffern und Bindestriche",
-    h_pantalla: "Bildschirm", brillo: "Helligkeit", esfera: "Zifferblatt",
-    esfera_pie: "Wechselt sofort, ohne die Auswahl.",
-    esferas_mod: "Zifferblätter von der Karte",
-    esferas_mod_pie: "Im Speicher der Uhr installiert. Entfernen löscht es aus dem Speicher und von der Karte; seine Einstellungen bleiben.",
-    quitar: "Entfernen", puesta: "auf der Uhr", quitada: "Zifferblatt entfernt",
-    quitar_seguro: "%s von der Uhr und der Karte entfernen?",
-    menu: "App-Menue", menu_lista: "Liste", menu_grilla: "Raster", menu_panal: "Wabe",
-    aod: "Immer an", aod_pie: "Die Zeit bleibt gedimmt sichtbar, statt auszugehen.",
-    aod_brillo: "Gedimmte Helligkeit",
-    h_sonido: "Ton", volumen: "Lautstaerke", probar: "Lautsprecher testen", b_beep: "Piep",
-    h_energia: "Energie",
-    ahorro: "Energiesparen", ahorro_pie: "Senkt die CPU und setzt das WLAN bei ausgeschaltetem Bildschirm in Modem-Sleep.",
-    cuidar: "Akku schonen", cuidar_pie: "Laedt mit 100 mA bis 4,1 V statt 200 mA bis 4,2 V. Die Zelle wird nie voll: eine fertige Ladung zeigt etwa 87 %. Weniger pro Ladung, laengeres Zellenleben.",
-    panel_slp: "Panel im Aus schlafen lassen", panel_slp_pie: "Schickt das AMOLED in Sleep-in. Flackert auf manchen Platinen beim Wecken; deshalb standardmaessig aus.",
-    chip_slp: "Chip im Aus schlafen lassen", chip_slp_pie: "Light Sleep auf Akku bei ausgeschaltetem Bildschirm. Die USB-Konsole faellt weg; das Portal bleibt.",
-    noche: "Tiefschlaf in der Nacht", noche_pie: "In den Nicht-stoeren-Stunden, auf Akku und nach zehn Minuten mit ausgeschaltetem Bildschirm geht die Uhr in den Deep Sleep. Sie wacht bei Beruehrung, mit BOOT, am Ende der Stunden oder vor einem Wecker auf. Waehrend sie schlaeft, kommen keine Mitteilungen an und es werden keine Schritte gezaehlt.",
-    h_hora: "Zeit", tz: "Zeitzone", tz_libre: "Zone im POSIX-Format",
-    tz_libre_pie: "Zum Beispiel CET-1CEST,M3.5.0,M10.5.0/3. Das Vorzeichen ist umgekehrt als erwartet.",
-    b_aplicar: "Anwenden",
-    poner_hora: "Zeit stellen", poner_hora_pie: "Aus dem Internet, wenn vorhanden, oder von diesem Geraet.",
-    b_sync: "Aus dem Internet", b_hora: "Von hier",
-    h_idioma: "Sprache", idioma: "Sprache der Uhr", idioma_pie: "Aendert den Bildschirm und auch dieses Portal.",
-    h_conexiones: "Verbindungen",
-    wifi_pie: "Ausschalten trennt genau diese Seite. Wieder einschalten geht von der Uhr aus.",
-    bt_pie: "Fuer den BLE-Scanner und die BLE-Apps.",
-    h_notif: "Benachrichtigungen", notif: "Benachrichtigungen", notif_sonido: "Ton",
-    dnd: "Nicht stören", dnd_pie: "Mitteilungen bleiben in der Liste, wecken aber weder Bildschirm noch Ton.",
-    pant_activa: "Dimmt nach", pant_activa_pie: "Unberührt. Ohne \"Immer an\" geht er aus.",
-    aod_dura: "Gedimmt, aus nach", auto: "Automatisch", nunca: "Nie",
-    llamadas: "Anrufe immer", llamadas_pie: "Auch wenn alles andere stumm ist.",
-    tz_otra: "Andere (POSIX)...", guardado: "gespeichert", fallo: "fehlgeschlagen: ",
-    confirmar_wifi: "WLAN ausschalten? Diese Seite antwortet dann nicht mehr.",
-    levantar: "Handgelenk heben", levantar_pie: "Das Handgelenk zu dir drehen schaltet den Bildschirm ein.",
-    dnd_prog: "Nicht stören nach Zeitplan", dnd_prog_pie: "Jeden Tag zwischen diesen zwei Uhrzeiten.",
-    dnd_horas: "Von / bis", dnd_activo: "gerade aktiv",
-    h_respaldo: "Sicherung", bajar_resp: "Sicherung herunterladen",
-    bajar_resp_pie: "Alle Einstellungen der Uhr und ihrer Apps und das Menü mit seinen Ordnern in einer Datei.",
-    resp_wifi: "WLAN und sein Passwort einschließen", btn_bajar: "Herunterladen",
-    subir_resp: "Sicherung wiederherstellen",
-    subir_resp_pie: "Touch-Kalibrierung, Akku, Schritte und die gekoppelte Uhr gehören zu jeder Uhr und bleiben unberührt.",
-    resp_nombre: "Den Namen dieser Uhr behalten", btn_subir: "Datei wählen",
-    resp_mal: "Das ist keine AmoledOS-Sicherung",
-    resp_ok: "Wiederhergestellt: %n Einstellungen. Uhr jetzt neu starten, damit alle gelten?",
-    hora_puesta: "Zeit gestellt", sincronizando: "frage den Zeitserver...",
-    sin_conexion: "keine Verbindung zur Uhr",
-    h_seguridad: "Sicherheit", redes_conf: "Vertrauenswürdige Netze",
-    redes_conf_pie: "In ihnen öffnet das Portal ohne zu fragen; in jedem anderen fragt die Uhr, bevor sie einen Browser hereinlässt. Sie werden auf der Uhr gewählt: Einstellungen, WLAN.",
-    token_t: "Token für Skripte",
-    token_pie: "Außerhalb eines vertrauenswürdigen Netzes schicken die Skripte in tools/ ihn mit, wenn AOS_TOKEN=<Token> gesetzt ist. Ein neuer macht den alten ungültig.",
-    btn_token: "Neu", ninguna_red: "keines", token_nuevo: "neuer Token: der alte gilt nicht mehr"
   }
 };
 const ES = {

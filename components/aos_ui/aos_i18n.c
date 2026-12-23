@@ -22,6 +22,14 @@
 
 #define PREF_KEY        "lang"
 #define BASE_CODE       "es"
+
+/* PocketOS is English only (Beta 1.1, the owner's decision). The code's
+ * strings are still written in Spanish -they are the catalogue keys- but the
+ * device always runs the English catalogue and offers nothing else: no
+ * Spanish, no German, no card pack in another language. Spanish is what
+ * shows only where an English entry is missing, which gen_lang.py check en
+ * reports. */
+#define ONLY_CODE       "en"
 #define SYSTEM_CATALOG  "_sistema.lang"
 #define META_FILE       "meta.txt"
 
@@ -530,6 +538,10 @@ bool aos_i18n_set(const char *code)
     if (!code || !*code) {
         return false;
     }
+    if (strcmp(code, ONLY_CODE) != 0) {
+        aos_hal_log("i18n", "language '%s' refused: PocketOS is English only", code);
+        return false;
+    }
 
     if (strcmp(code, BASE_CODE) == 0) {
         catalog_free(&s_app);
@@ -583,18 +595,10 @@ bool aos_i18n_set(const char *code)
 
 void aos_i18n_init(void)
 {
-    char saved[AOS_LANG_CODE_MAX] = { 0 };
-    if (!aos_hal_pref_get_str(PREF_KEY, saved, sizeof(saved)) || !saved[0]) {
-        return;                         /* never chosen: Spanish, nothing to do */
-    }
-    if (strcmp(saved, BASE_CODE) == 0) {
-        return;
-    }
-    if (!aos_i18n_set(saved)) {
-        /* The card with the pack on it may simply not be in the slot. Keep the
-         * preference so the language comes back when it is, and run in Spanish
-         * meanwhile - which is exactly what the source already says. */
-        aos_hal_log("i18n", "pack '%s' not available, starting in es", saved);
+    /* English, whatever an earlier firmware saved under "lang". */
+    if (!aos_i18n_set(ONLY_CODE)) {
+        aos_hal_log("i18n", "the English catalogue could not be read; "
+                    "the source strings show");
     }
 }
 
@@ -684,7 +688,28 @@ static int scan_add_embedded(aos_lang_t *out, int max, int n)
     return n;
 }
 
+static int scan_all(aos_lang_t *out, int max);
+
+/* English only: the one pack offered is English, from the card if it has one
+ * (it wins, as catalog_load() does) or from the firmware. */
 int aos_i18n_scan(aos_lang_t *out, int max)
+{
+    if (!out || max < 1) {
+        return 0;
+    }
+    aos_lang_t all[AOS_LANG_MAX];
+    int n = scan_all(all, AOS_LANG_MAX);
+    for (int i = 0; i < n; i++) {
+        if (strcmp(all[i].code, ONLY_CODE) == 0) {
+            out[0] = all[i];
+            snprintf(out[0].name, sizeof(out[0].name), "English");
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int scan_all(aos_lang_t *out, int max)
 {
     if (!out || max < 1) {
         return 0;

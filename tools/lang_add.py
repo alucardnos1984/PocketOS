@@ -3,10 +3,13 @@
 
 The language packs that `gen_lang.py embed` reads are not kept in this
 repository, so `components/aos_ui/aos_lang_embedded.c` is the only copy of
-the English and German texts. This adds entries to one of its blobs, in the
+the English texts. This adds entries to one of its blobs, in the
 same format, without regenerating the rest:
 
-    python tools/lang_add.py _sistema "Reloj de ajedrez" en="Chess clock" de="Schachuhr"
+    python tools/lang_add.py _sistema "Reloj de ajedrez" en="Chess clock"
+
+PocketOS is English only since Beta 1.1 (docs/I18N.md), so "en" is the only
+blob left to add to.
 
 The key is the Spanish string exactly as it appears between the quotes in the
 C source. A key the blob already has is left alone (and reported), so running

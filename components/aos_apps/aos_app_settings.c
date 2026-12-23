@@ -2418,6 +2418,9 @@ static void build_main(lv_obj_t *root)
         if (k == SUB_SOUND && !aos_shell_audio_out()) {
             continue;
         }
+        if (k == SUB_LANG) {
+            continue;           /* PocketOS is English only: nothing to choose */
+        }
 #ifndef CONFIG_AOS_PHONE_LINK
         if (k == SUB_NOTIF) {
             continue;
