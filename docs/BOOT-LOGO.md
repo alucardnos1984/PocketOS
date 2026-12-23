@@ -53,8 +53,12 @@ How the direction was established:
 | `main.c` | Hides the logo in the same locked block that builds the interface, so no frame is drawn without one or the other. |
 
 The font file comes with LVGL 9.5.0, which `main/idf_component.yml` pins, so
-it is in `managed_components` after any build. Montserrat is under the SIL
-Open Font License 1.1, which allows images made from it. To regenerate after
+it is in `managed_components` after any build; it is not part of this
+repository. Montserrat is Copyright 2011 The Montserrat Project Authors
+(https://github.com/JulietaUla/Montserrat), under the SIL Open Font License
+1.1, with no Reserved Font Name. The logo is an image made with the font, not
+a font, so the licence places no conditions on it; the credit here is a
+courtesy. To regenerate after
 a design change: `python tools/gen_boot_logo.py --preview docs/img/boot-logo.png`.
 
 ### The boot sequence, before and after
