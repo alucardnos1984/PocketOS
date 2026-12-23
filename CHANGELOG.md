@@ -126,6 +126,13 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 - **Deferred, not cancelled:** the remaining stand-alone diagnostic tests.
 - Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md).
 
+### Full firmware on the board, layout fix and boot logo — 2026-12-22 to 23 (branch `migration/esp-idf-6.1`, not merged into main)
+
+- **Flashed and booted.** The full firmware `5a42dde7` was flashed with the owner's approval (NVS-only erase, read-only verification): the first complete boot of the full PocketOS firmware.
+- **Acceptance paused by the owner, not cancelled.** F8 passed; F2 passed with layout defects; F1 (a cold-boot freeze and a double restart) and F12 (no USB console after start-up) failed; the rest are partial or not run. Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused).
+- **240 px layout fix** (`c63450d3`, built, not flashed): menu names on one line, Settings values under their names, and quick tiles two per row, so words no longer break mid-word on the 240 px screen.
+- **Boot logo** (built, not flashed): "PocketOS" in white and red on black, read in landscape with USB-C on the left. It is the first thing lit and stays until the interface is ready. The interface stays portrait, and the benchmark test fills no longer show at boot. The image grows by 21 KB of flash and 16 B of static RAM; the module symbols and compatibility identifier are unchanged; 38/38 unit tests pass. Details: [docs/BOOT-LOGO.md](docs/BOOT-LOGO.md).
+
 ---
 
 # Historical upstream changelog — AmoledOS

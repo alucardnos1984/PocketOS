@@ -1,13 +1,18 @@
-# Phase 4.2g: first flash of the full PocketOS firmware (prepared, not performed)
+# Phase 4.2g: first flash of the full PocketOS firmware (performed; acceptance paused)
 
 PocketOS is an independently developed fork of
 [AmoledOS](https://github.com/charliejgallo/ESP32S3_AmoledOS) by Charlie
 Gallo; PocketOS is developed by Klimis Pepes.
 
 This document prepares the first boot of the **full** PocketOS firmware on
-the Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2. **Nothing in it has been
-written to the board.** Every board operation in section 7 needs the owner's
-explicit approval first.
+the Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2. Sections 1–10 are the
+preparation as written before the flash.
+
+**Update 2026-12-23:** the flash was performed on 2026-12-22 with the
+owner's approval. It was the first complete boot of the full firmware.
+The acceptance tests were then paused by the owner. The results so far
+and the open items are in section 11; nothing there that was not run is
+marked passed.
 
 - **The board now:** the bring-up diagnostic application `32b81ec1`
   (section 15 of [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md)).
@@ -28,6 +33,7 @@ Contents:
 8. Acceptance plan for the full firmware
 9. Deferred and unresolved items carried over
 10. What was not done
+11. Flash and acceptance so far (2026-12-22 to 23, paused)
 
 ## 1. Build
 
@@ -518,3 +524,73 @@ These stay open. None is marked passed:
 - Not done: the factory restoration, the 115-module rebuild, the
   application redesign and the C++ SDK.
 - No merge into main and no change to main.
+
+## 11. Flash and acceptance so far (2026-12-22 to 23, paused)
+
+### 11.1 The flash
+
+- **Preconditions** (section 7.1): all were confirmed before writing.
+  - The factory backup verified against its checksums.
+  - The board's identity, flash and security state were unchanged.
+  - The partition table on the board matched the build's.
+  - The battery was disconnected and the card was out.
+- **Erase:** the NVS partition only (0x9000, length 0x6000), as
+  recommended in section 4. It read back blank.
+- **Write and verify:** the four files of the `5a42dde7` flash set; the
+  read-only verification matched all four.
+- **Not done:** no other erase, no eFuse change, no card formatting.
+
+### 11.2 Boots and observations
+
+- **First boot (2026-12-22): the first complete boot of the full
+  firmware**, a milestone.
+  - The console showed the version `5a42dde7`, PSRAM, QIO and the boot
+    slot.
+  - The internal storage partition was formatted, as expected (4.8 MB
+    shown).
+  - The interface started in Spanish, the base language, because the
+    settings were erased. The owner switched it to English.
+- **USB console:** nothing arrives after `app_main` starts. Flashing tools
+  also cannot reach the chip while PocketOS runs.
+  - Hypothesis, unverified: the USB start-up in `aos_usb_init()` drops
+    the USB pad briefly, and the host never re-enumerates the port.
+  - Until this is fixed, flashing needs download mode by hand: hold BOOT
+    while plugging the cable in.
+- **Cold boot after a USB unplug and replug (2026-12-23):**
+  - the console showed an MSPI timing-tuning warning (the tuning fell
+    back to a default point);
+  - the interface then froze: dim, the clock stopped, touch ignored.
+- **One press of the reset button** cleared the freeze. It produced two
+  restarts about 15 s apart. After that the board ran normally. The
+  reported boot reason was "power-on", not a crash, and there was no
+  further restart while observed.
+- **The owner's photos:**
+  - the home screen is upright;
+  - the menu labels and the Settings rows were broken mid-word at
+    240 px;
+  - About shows `5a42dde7` and the board name;
+  - Diagnostics shows internal RAM, PSRAM and the CPU temperature.
+
+### 11.3 Acceptance status (section 8), interim
+
+| Status | Tests |
+| --- | --- |
+| Pass | F8 (system information), F2 (navigation; with layout defects, fixed since in `c63450d3`, not yet flashed) |
+| Partial | F3, F6, F7, F14, F15, F18 |
+| **Fail** | F1 (the cold-boot freeze and the double restart), F12 (the USB console) |
+| Not run | F4 (raw touch), F5, F9, F10, F11, F13, F16, F17, F19 |
+
+### 11.4 Paused, not cancelled
+
+On 2026-12-23 the owner paused the hardware validation to give priority
+to the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)). These stay open, and
+none is marked passed:
+
+- the remaining acceptance tests above, starting with F4: the raw touch
+  coordinates, before any calibration;
+- the USB console investigation (F12);
+- the cold-boot freeze and the double restart (F1);
+- everything in section 9.
+
+The next firmware image combines the 240 px layout fix (`c63450d3`) and
+the boot logo, so both are checked in one flash session.
