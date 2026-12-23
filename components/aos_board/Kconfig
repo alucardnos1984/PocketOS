@@ -59,4 +59,19 @@ menu "PocketOS board"
             device) is refused, and Settings and the portal do not offer it.
             Not user-settable: it follows the board.
 
+    config AOS_BOARD_HAS_AUDIO_OUT
+        bool
+        default n
+        help
+            Whether the board has a speaker or headphone output (an I2S
+            codec). The 1.91-M has none. With this off (Beta 1.1, decisions
+            D-1, D-2 and D-9 in docs/BETA11-REPORT.md):
+              - the PicoTTS speech engine is not built in; aos_hal_say*()
+                stay as functions and report that speech is unavailable;
+              - the AAC decoder and the internet radio are not built in;
+                aos_aac_*() and aos_hal_radio_*() stay and refuse;
+              - the Music app is not offered.
+            The sources stay in the tree for a board with audio.
+            Not user-settable: it follows the board.
+
 endmenu

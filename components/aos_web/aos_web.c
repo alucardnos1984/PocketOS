@@ -4175,6 +4175,14 @@ esp_err_t aos_radio_set_handler(httpd_req_t *req);
  */
 static esp_err_t say_handler(httpd_req_t *req)
 {
+#ifndef CONFIG_AOS_BOARD_HAS_AUDIO_OUT
+    /* Beta 1.1, D-1: no audio output, no speech engine (aos_tts_none.c).
+     * Said plainly rather than as "no voice on the card", which would send
+     * someone looking for voice files that could never play. */
+    httpd_resp_set_status(req, "501 Not Implemented");
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, "{\"ok\":false,\"error\":\"speech is not available on this device: it has no audio output\"}");
+#endif
     if (req->method == HTTP_POST) {
         char body[512] = "", text[448] = "", lang[8] = "", stop[4] = "";
         if (!leer_cuerpo(req, body, sizeof(body))) {

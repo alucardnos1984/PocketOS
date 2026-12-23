@@ -1,11 +1,23 @@
+# Beta 1.1 (D-1): the speech engine only on a board with audio output.
+# Without it, aos_tts_none.c keeps aos_hal_say*() (lent to modules) and says
+# there is no voice; PicoTTS is not linked. components/aos_board/Kconfig.
+set(_aos_hal_srcs "aos_hal_esp32.c" "aos_audio.c" "aos_lvmem.c" "aos_http.c" "aos_scan.c" "aos_notif.c" "aos_steps.c" "aos_device_name.c" "aos_link.c" "aos_link_esp32.c" "aos_stats.c" "aos_soc.c" "aos_tcp.c" "aos_h264.c" "aos_radio.c" "aos_aac_esp.c" "aos_fetch.c" "aos_update.c" "aos_prefs_kv.c" "aos_kvfile.c" "aos_app_prefs.c" "aos_sysinfo.c")
+set(_aos_hal_priv "")
+if(CONFIG_AOS_BOARD_HAS_AUDIO_OUT)
+    list(APPEND _aos_hal_srcs "aos_tts.c")
+    list(APPEND _aos_hal_priv picotts)
+else()
+    list(APPEND _aos_hal_srcs "aos_tts_none.c")
+endif()
+
 idf_component_register(
-    SRCS "aos_hal_esp32.c" "aos_audio.c" "aos_lvmem.c" "aos_http.c" "aos_scan.c" "aos_notif.c" "aos_steps.c" "aos_device_name.c" "aos_link.c" "aos_link_esp32.c" "aos_stats.c" "aos_soc.c" "aos_tcp.c" "aos_h264.c" "aos_radio.c" "aos_aac_esp.c" "aos_fetch.c" "aos_update.c" "aos_prefs_kv.c" "aos_kvfile.c" "aos_app_prefs.c" "aos_tts.c" "aos_sysinfo.c"
+    SRCS ${_aos_hal_srcs}
     INCLUDE_DIRS "include"
     REQUIRES aos_ble aos_board lvgl esp_wifi esp_netif nvs_flash esp_timer espressif__mdns lwip esp_mm
              espressif__esp_lcd_touch espressif__esp_lvgl_port espressif__esp_codec_dev
     # mbedtls es de aos_http.c: el bundle de certificados y el handshake.
     PRIV_REQUIRES aos_bootlogo fatfs spiffs bootloader_support spi_flash esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_lcd mbedtls app_update esp_mm
-                  esp_driver_tsens espressif__esp_h264 espressif__esp_audio_codec picotts
+                  esp_driver_tsens espressif__esp_h264 espressif__esp_audio_codec ${_aos_hal_priv}
 )
 
 # The I2S channels are caught on creation so the power policy can disable
