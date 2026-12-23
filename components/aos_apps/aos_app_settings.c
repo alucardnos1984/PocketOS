@@ -140,7 +140,6 @@ typedef struct {
     int       sub_kind;
     lv_obj_t *tiles;            /* the six quick tiles (aos_quick.h)            */
     lv_obj_t *value[16];        /* the right-hand text of each category row    */
-    lv_obj_t *lang_check[AOS_LANG_MAX];
     /* Personalization (PocketOS) */
     lv_obj_t *pz_swatch[8];
     lv_obj_t *pz_frame;         /* holds the wallpaper preview                 */
@@ -1361,25 +1360,6 @@ static void reboot_cb(lv_event_t *event)
     }
 }
 
-/* Languages found on the card. Surveyed when Settings opens and kept, because
- * the dropdown's callback only receives an index. */
-static aos_lang_t s_langs[AOS_LANG_MAX];
-static int        s_lang_count;
-
-static void lang_cb(lv_event_t *event)
-{
-    int sel = (int)(intptr_t)lv_event_get_user_data(event);
-    if (sel >= s_lang_count) {
-        return;
-    }
-    if (strcmp(s_langs[sel].code, aos_i18n_current()) == 0) {
-        return;
-    }
-    /* Deferred: applying it here would destroy this very screen inside its own
-     * callback, and would also free the strings that draw it. */
-    aos_ui_request_language(s_langs[sel].code);
-}
-
 /* -------------------------------------------------------------------------- */
 /* USB (docs/USB.md)                                                           */
 /* -------------------------------------------------------------------------- */
@@ -1762,7 +1742,8 @@ static void cat_cb(lv_event_t *event)
  * index of s_set.value[]. */
 typedef enum {
     SUB_WIFI, SUB_BT, SUB_USB,
-    SUB_DISPLAY, SUB_SOUND, SUB_NOTIF, SUB_MENU, SUB_TIME, SUB_LANG,
+    SUB_DISPLAY, SUB_SOUND, SUB_NOTIF, SUB_MENU, SUB_TIME,
+    SUB_LANG_UNUSED,            /* Beta 1.1: English only, no Language page */
     SUB_ENERGY, SUB_TOUCH, SUB_UPDATE, SUB_ABOUT,
     SUB_DIAG,                   /* the System Monitor (first page and About) */
     SUB_PERSONAL,               /* PocketOS: after the others, so their numbers stay */
@@ -1793,7 +1774,6 @@ static const char *sub_title(int kind)
     case SUB_NOTIF:   return _("Notificaciones");
     case SUB_MENU:    return _("Pantalla de inicio");
     case SUB_TIME:    return _("Hora");
-    case SUB_LANG:    return _("Idioma");
     case SUB_ENERGY:  return _("Alimentación");
     case SUB_TOUCH:   return _("Tactil");
     case SUB_UPDATE:  return _("Actualizar");
@@ -2305,12 +2285,6 @@ static void values_refresh(void)
     snprintf(buf, sizeof(buf), "%02d:%02d", now.tm_hour, now.tm_min);
     set_value(SUB_TIME, buf);
 
-    for (int i = 0; i < s_lang_count; i++) {
-        if (strcmp(s_langs[i].code, aos_i18n_current()) == 0) {
-            set_value(SUB_LANG, s_langs[i].name);
-        }
-    }
-
     /* The charge and, on battery, how long it has left: "66 % · 1h 35m".
      * On USB with no battery, what the status bar says (aos_shell_power.c):
      * "USB Powered", never a percentage read off the charger's output. */
@@ -2392,7 +2366,6 @@ static void build_main(lv_obj_t *root)
         { SUB_NOTIF,   AOS_SG_BELL_OUTLINE,          0xFF453A },
         { SUB_MENU,    AOS_SG_VIEW_GRID_OUTLINE,     0xBF5AF2 },
         { SUB_TIME,    AOS_SG_CLOCK_OUTLINE,         0xFF9F0A },
-        { SUB_LANG,    AOS_SG_TRANSLATE,             0x5E5CE6 },
         { SUB_ENERGY,  AOS_SG_BATTERY_HEART_VARIANT, 0x30D158 },
         { SUB_DIAG,    AOS_SG_CHART_BOX_OUTLINE,     0x636366 },
         { SUB_TOUCH,   AOS_SG_GESTURE_TAP,           0x40C8E0 },
@@ -2406,9 +2379,6 @@ static void build_main(lv_obj_t *root)
          * speaker) nor for the phone integration it does not offer. */
         if (k == SUB_SOUND && !aos_shell_audio_out()) {
             continue;
-        }
-        if (k == SUB_LANG) {
-            continue;           /* PocketOS is English only: nothing to choose */
         }
 #ifndef CONFIG_AOS_PHONE_LINK
         if (k == SUB_NOTIF) {
@@ -3058,38 +3028,6 @@ static void build_time(lv_obj_t *p)
     note(p, aos_hal_time_is_valid()
                 ? _("La hora llega sola por wifi y por el telefono.")
                 : _("La hora todavia no se ajusto: conecta el wifi o el telefono, o ajustala a mano."));
-}
-
-static void build_lang(lv_obj_t *p)
-{
-    lv_obj_t *c = card(p);
-    int sel = 0;
-    for (int i = 0; i < s_lang_count; i++) {
-        bool cur = strcmp(s_langs[i].code, aos_i18n_current()) == 0;
-        if (cur) {
-            sel = i;
-        }
-        s_set.lang_check[i] = radio_row(c, s_langs[i].name, cur, lang_cb, i);
-    }
-    /* With no card -or with no /lang on it- the only option is the source
-     * code's Spanish. Saying so is more useful than a one-row list with no
-     * explanation. */
-    if (s_lang_count <= 1) {
-        note(p, _("sin packs en la tarjeta"));
-        return;
-    }
-    /* Where the current language came from. It matters: a pack on the card
-     * beats the one shipped in the firmware, and finding that out by looking
-     * at the screen is far quicker than deducing it when a translation you
-     * swear you fixed keeps showing up wrong. */
-    char base[64], cov[96];
-    snprintf(base, sizeof(base), _("%d cadenas, %d apps cubiertas"),
-             aos_i18n_count(), s_langs[sel].apps);
-    snprintf(cov, sizeof(cov), "%s\n%s", base,
-             s_langs[sel].origin == AOS_LANG_EMBEDDED ? C_("origen del idioma", "firmware")
-                                                      : C_("origen del idioma", "tarjeta"));
-    lv_obj_t *l = note(p, aos_i18n_count() ? cov : _("espanol del codigo fuente"));
-    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
 }
 
 /* --------------------------------------------------------------------------
@@ -4264,7 +4202,6 @@ static void forget_sub_pointers(void)
     memset(&s_set.st, 0, sizeof(s_set.st));
     s_set.dnd_from_val = s_set.dnd_to_val = NULL;
     memset(s_set.usb_check, 0, sizeof(s_set.usb_check));
-    memset(s_set.lang_check, 0, sizeof(s_set.lang_check));
     memset(s_set.pz_swatch, 0, sizeof(s_set.pz_swatch));
     s_set.pz_frame = s_set.pz_wp_name = s_set.pz_list = NULL;
     if (s_set.upd_timer) {
@@ -4355,7 +4292,6 @@ static void open_sub(int kind, bool animate)
     case SUB_NOTIF:   build_notif(p);   break;
     case SUB_MENU:    build_menu(p);    break;
     case SUB_TIME:    build_time(p);    break;
-    case SUB_LANG:    build_lang(p);    break;
     case SUB_ENERGY:  build_energy(p);  break;
     case SUB_TOUCH:   build_touch(p);   break;
     case SUB_UPDATE:  build_update(p);  break;
@@ -4562,10 +4498,6 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     forget_sub_pointers();
     s_set.sub = NULL;
     s_set.root = root;
-
-    /* Surveyed once: the first page shows the current language's name and
-     * the Language page lists them. */
-    s_lang_count = aos_i18n_scan(s_langs, AOS_LANG_MAX);
 
     uint64_t t0 = aos_hal_uptime_ms();
     build_main(root);
