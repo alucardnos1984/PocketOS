@@ -30,14 +30,32 @@ Development is tracked on [migration/esp-idf-6.1](https://github.com/alucardnos1
 - Confirmed V2 SDMMC 1-bit operation at 20 MHz using a nominal 32 GB card with the factory display running.
 - Established a conditional 300 mA preferred charging target and 500 mA ceiling, subject to the cell rating. Battery connection remains pending electrical verification.
 
-#### Phase 4.2b — Board support (local implementation, pending final checkpoint)
-- Implemented dedicated V2 board layer, display, touch, motion sensor, SDMMC and ADC support; disabled unsupported hardware.
-- Full firmware and separate diagnostic image compile offline (4,382,848 and 423,488 bytes respectively).
-- Passed 13 unit tests and four module smoke builds; target geometry now participates in module compatibility identification.
-- Disabled inherited insecure device link and unsupported USB host operation; hotspot credential generation remains under review.
-- Full module rebuild, physical driver testing, C++ module SDK and interface adaptation remain pending.
+#### Phase 4.2b — Board support (published)
+- Implemented dedicated V2 board support, display, touch, motion sensor, SDMMC and ADC; disabled unsupported hardware.
+- Added flash-set validation, secure per-device hotspot credentials and a separate diagnostic image with explicit storage-write commands.
+- Target geometry participates in module compatibility identification; full module rebuild remains deferred.
 
-No PocketOS firmware has been flashed on the target board or released. All Phase 4.2b results are reported local build results, not hardware acceptance.
+### Development checkpoints — 2026-12-22 to 2026-12-23
+
+#### Physical diagnostic boot and touch investigation
+- First diagnostic flash verified; QIO boot, display colours, orientation, brightness and boundaries passed. Initial runtime lasted 62 minutes without reset or crash, with 96 bytes of free-memory variation.
+- Basic touch and IMU operation confirmed. Corrected invalid tap counts; those corrected tests show no confirmed missed presses. Edge accuracy and broader input validation remain open.
+- Revised diagnostic application confirmed recurring idle I2C NACKs across four configurations; 748/749 immediate retries recovered. Root cause remains unresolved.
+- Preserve touch state over failed reads; correct inherited 1.8-inch coordinate mapping and calibration boundaries for 240 × 536 (6d404f21). Physical mapping validation remains pending.
+- Original factory backup remains verified locally; owner waived a second physical copy.
+
+#### First complete PocketOS boot
+- Clean full firmware build from 5a42dde7: 4,384,880 bytes, 16.4% slot free; 28/28 host tests and 19/19 emulator compatibility cases passed.
+- Full firmware booted on the physical V2 board with fresh settings. Full acceptance remains incomplete.
+- Runtime USB communication is unavailable on the development PC; a cold-boot freeze was reported. Both require investigation.
+- Store, OTA, manual firmware upload and battery-fitted functionality remain disabled.
+
+#### Narrow-screen menu correction (local only)
+- Commit c63450d3 adjusts app icons, labels, settings rows and quick tiles for displays narrower than 300 px.
+- Builds successfully; 28/28 unit tests pass, module symbols and compatibility identifier unchanged.
+- Not pushed or flashed; physical validation and owner authorization pending.
+
+Storage stress, runtime module loading, final module rebuild, sleep/wake, interface redesign, native C++ SDK and battery safety remain pending. No stable PocketOS release has been published.
 
 
 ---
