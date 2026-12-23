@@ -15,6 +15,10 @@ lv_obj_t *aos_launcher_create(lv_obj_t *parent, aos_launcher_style_t style);
  * launcher. */
 bool      aos_launcher_close_folder(bool animate);
 
+/* The home built again if the favourites or the recent apps changed since
+ * it was built (PocketOS); before the launcher shows. */
+void      aos_shell_launcher_sync(void);
+
 /* The watchface under an overlay that is not an app or the launcher (the
  * control centre): hidden once covered, shown before it uncovers. */
 void      aos_ui_face_hide_if_covered(void);

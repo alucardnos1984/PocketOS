@@ -1,36 +1,12 @@
 /*
- * AmoledOS - The launcher's order and folders (docs/MENU.md).
+ * PocketOS - menu.txt's names, kept for the card's modules (Beta 1.1, D-19).
  *
- * One text file, menu.txt, written by the portal's /menu page and only read
- * here. A line per entry, in the order the launcher shows them:
- *
- *     # comments and blank lines are ignored
- *     app aos.settings
- *     folder f1 7B2FF7 F107A3 v gamepad-variant w Juegos
- *       app demo.turbo
- *       app demo.golf
- *     end
- *
- * folder <id> <color A> <color B> <fill> <glyph> <glyph colour> <name...>
- *   fill          s solid, v vertical, d diagonal, r radial
- *   glyph         a name from the folder glyph catalogue (aos_folder_icon.h)
- *   glyph colour  w white, b black
- *   name          the rest of the line, as the user wrote it
- *
- * What the file does not mention still shows: an installed app that is in no
- * line goes at the end of the top level, in its usual order. That is where a
- * newly installed app lands. And what the file mentions but is not installed
- * is skipped, but it stays in the file: put the app back on the card and it
- * comes back to its place.
- *
- * One level of folders, and an app in one place: a second line for the same
- * id is ignored.
- *
- *     hide demo.hello
- *
- * keeps an installed app out of the launcher altogether, wherever else the
- * file names it. It is still installed: the portal opens it, and deleting
- * the line brings it back.
+ * Inherited from AmoledOS, where menu.txt (written by the portal's /menu
+ * page) ordered the launcher and grouped apps into folders. PocketOS's
+ * launcher is the category home (docs/LAUNCHER.md) and these are stubs
+ * (aos_launcher_compat.c): there is no menu file and no folder, and
+ * aos_menu_root() lists every app the launcher shows. New code should not
+ * use them.
  */
 #pragma once
 

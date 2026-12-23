@@ -8,7 +8,7 @@ ones on purpose, so the screens ported from there read the same.
 
 Writes main/bl_sym_s.c and main/bl_sym_l.c (the two fonts, 4 bpp) and
 main/bl_glyphs.h. Needs lv_font_conv (npm install -g lv_font_conv) and the
-MDI files that tools/gen_folder_glyphs.py keeps in ~/.cache/amoledos-mdi.
+MDI files that tools/gen_settings_glyphs.py keeps in ~/.cache/amoledos-mdi.
 
 Usage: python3 apps/ble/tools/gen_glyphs.py
 """

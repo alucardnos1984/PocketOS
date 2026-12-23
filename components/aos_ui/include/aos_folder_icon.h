@@ -1,14 +1,8 @@
 /*
- * AmoledOS - A folder's icon: a hexagon, pointy side up, with a glyph.
- *
- * Apps are circles; folders are hexagons so the two never get confused, and
- * pointy-up is the orientation that sits in the honeycomb launcher. The
- * hexagon's colour, fill and glyph come from the folder's line in menu.txt
- * (aos_menu.h); the glyphs are a curated set of Material Design Icons
- * (tools/gen_folder_glyphs.py).
- *
- * The icon is computed into ONE image per folder when the launcher is built
- * and then only copied: scrolling the menu costs a blit, like any image.
+ * PocketOS - the folder icons' names, kept for the card's modules (Beta 1.1,
+ * D-19). The folders and their hexagon icons are gone with menu.txt; these
+ * are stubs (aos_launcher_compat.c): an empty glyph catalogue, a font with
+ * no glyphs and an empty object for an icon.
  */
 #pragma once
 

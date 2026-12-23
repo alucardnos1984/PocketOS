@@ -18,5 +18,5 @@ idf_component_register(
     EMBED_TXTFILES "portal.html" "wifi.html" "red.html"
                    "ap.html" "usb.html" "iconos.html"
                    "inicio.html" "ajustes.html" "pantalla.html" "registro.html" "alarmas.html"
-                   "aos.css" "aos.js" "menu.html" "aic.js" "glifos.js" "tienda.html"
+                   "aos.css" "aos.js" "aic.js" "tienda.html"
 )

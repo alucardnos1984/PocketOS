@@ -6,7 +6,6 @@
 #include "aos_i18n.h"   /* AOS_LANG_CODE_MAX */
 #include "aos_ui.h"     /* aos_ui_request_language and the rest of the notes */
 #include "aos_icon_ops.h" /* /api/icons: where each icon comes from, and its blob */
-#include "aos_menu.h"     /* /api/menu: the launcher's order and folders */
 #include "aos_watchface.h"
 #include "aos_log.h"
 #include "aos_apps.h"   /* aos_alarm_get / set */
@@ -55,14 +54,10 @@ extern const uint8_t ap_html_end[]       asm("_binary_ap_html_end");
 extern const uint8_t aos_css_start[]     asm("_binary_aos_css_start");
 extern const uint8_t aos_css_end[]       asm("_binary_aos_css_end");
 extern const uint8_t aos_js_start[]      asm("_binary_aos_js_start");
-extern const uint8_t menu_html_start[]   asm("_binary_menu_html_start");
 extern const uint8_t tienda_html_start[] asm("_binary_tienda_html_start");
 extern const uint8_t tienda_html_end[]   asm("_binary_tienda_html_end");
-extern const uint8_t menu_html_end[]     asm("_binary_menu_html_end");
 extern const uint8_t aic_js_start[]      asm("_binary_aic_js_start");
 extern const uint8_t aic_js_end[]        asm("_binary_aic_js_end");
-extern const uint8_t glifos_js_start[]   asm("_binary_glifos_js_start");
-extern const uint8_t glifos_js_end[]     asm("_binary_glifos_js_end");
 extern const uint8_t aos_js_end[]        asm("_binary_aos_js_end");
 extern const uint8_t inicio_html_start[]   asm("_binary_inicio_html_start");
 extern const uint8_t inicio_html_end[]     asm("_binary_inicio_html_end");
@@ -1312,17 +1307,12 @@ static esp_err_t js_handler(httpd_req_t *req)
                     aos_js_start, aos_js_end);
 }
 
-/* /aic.js: the AIC interpreter both /iconos and /menu draw app icons with.
- * /glifos.js: the folder glyph catalogue, generated with the firmware's font
- * by tools/gen_folder_glyphs.py. Both cached like aos.js. */
+/* /aic.js: the AIC interpreter /iconos draws app icons with, cached like
+ * aos.js. Beta 1.1 (D-19): /menu and the folder glyphs (/glifos.js) are
+ * gone with menu.txt. */
 static esp_err_t aic_js_handler(httpd_req_t *req)
 {
     return estatico(req, "application/javascript; charset=utf-8", aic_js_start, aic_js_end);
-}
-
-static esp_err_t glifos_js_handler(httpd_req_t *req)
-{
-    return estatico(req, "application/javascript; charset=utf-8", glifos_js_start, glifos_js_end);
 }
 
 /* The Store (docs/STORE.md): the page draws the catalogue the watch keeps. */
@@ -1330,12 +1320,6 @@ static esp_err_t tienda_page_handler(httpd_req_t *req)
 {
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     return httpd_resp_send(req, (const char *)tienda_html_start, tienda_html_end - tienda_html_start - 1);
-}
-
-static esp_err_t menu_page_handler(httpd_req_t *req)
-{
-    httpd_resp_set_type(req, "text/html; charset=utf-8");
-    return httpd_resp_send(req, (const char *)menu_html_start, menu_html_end - menu_html_start - 1);
 }
 
 static esp_err_t usb_page_handler(httpd_req_t *req)
@@ -3268,11 +3252,10 @@ static esp_err_t ajustes_get_handler(httpd_req_t *req)
     httpd_resp_set_type(req, "application/json");
     snprintf(item, sizeof(item),
              "{\"brillo\":%d,\"volumen\":%d,\"aod\":%d,\"aod_brillo\":%d,"
-             "\"menu\":%d,\"ahorro\":%d,\"cuidar\":%d,\"panel_slp\":%d,\"chip_slp\":%d,"
+             "\"ahorro\":%d,\"cuidar\":%d,\"panel_slp\":%d,\"chip_slp\":%d,"
              "\"noche\":%d,",
              aos_hal_brightness_get(), aos_hal_volume_get(),
              aos_hal_aod_enabled() ? 1 : 0, aos_hal_aod_brightness_get(),
-             (int)aos_ui_launcher_get_style(),
              aos_hal_power_saving_enabled() ? 1 : 0,
              aos_hal_battery_care_enabled() ? 1 : 0,
              aos_hal_panel_sleep_enabled() ? 1 : 0,
@@ -3527,10 +3510,6 @@ static esp_err_t ajustes_post_handler(httpd_req_t *req)
         aos_ui_request_watchface(v);
         aplicados++;
     }
-    if (httpd_query_key_value(body, "menu", v, sizeof(v)) == ESP_OK) {
-        aos_ui_request_launcher_style(atoi(v));
-        aplicados++;
-    }
 
     /* Last, and after answering: it takes this very connection down. */
     bool apagar_wifi = false;
@@ -3716,101 +3695,6 @@ static esp_err_t icons_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
-/* GET /api/menu: menu.txt as it is, text/plain; an empty body when there is
- * none (the launcher then shows every app in its usual order). The page puts
- * that together with /api/apps and /api/icons. X-Menu-Path says where it
- * lives, card or SPIFFS. */
-static esp_err_t menu_get_handler(httpd_req_t *req)
-{
-    httpd_resp_set_type(req, "text/plain; charset=utf-8");
-    httpd_resp_set_hdr(req, "X-Menu-Path", aos_hal_path_menu());
-    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-    FILE *f = fopen(aos_hal_path_menu(), "rb");
-    if (!f) {
-        return httpd_resp_send(req, "", 0);
-    }
-    char buf[512];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) {
-        if (httpd_resp_send_chunk(req, buf, (ssize_t)n) != ESP_OK) {
-            fclose(f);
-            return ESP_FAIL;
-        }
-    }
-    fclose(f);
-    return httpd_resp_send_chunk(req, NULL, 0);
-}
-
-/* POST /api/menu: the whole new menu.txt as the body. Checked with the same
- * parser the launcher uses BEFORE anything is written, then written to a
- * temporary file and renamed over the old one, so the launcher can never
- * read half a menu. An empty body deletes the file: back to the usual order.
- * The launcher is rebuilt on the UI's next tick. */
-static esp_err_t menu_post_handler(httpd_req_t *req)
-{
-    const char *path = aos_hal_path_menu();
-    httpd_resp_set_type(req, "application/json");
-
-    if (req->content_len <= 0) {
-        remove(path);
-        aos_ui_request_menu();
-        return httpd_resp_sendstr(req, "{\"ok\":true,\"borrado\":true}");
-    }
-    if (req->content_len > AOS_MENU_FILE_MAX) {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "menu demasiado grande");
-        return ESP_FAIL;
-    }
-
-    /* Over 1 KB: PSRAM. Read whole, since it has to be validated before a
-     * byte of it reaches the card. */
-    char *body = malloc((size_t)req->content_len);
-    if (!body) {
-        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "sin memoria");
-        return ESP_FAIL;
-    }
-    int got = 0;
-    while (got < req->content_len) {
-        int r = httpd_req_recv(req, body + got, (size_t)(req->content_len - got));
-        if (r == HTTPD_SOCK_ERR_TIMEOUT) {
-            continue;
-        }
-        if (r <= 0) {
-            free(body);
-            return ESP_FAIL;
-        }
-        got += r;
-    }
-
-    char err[64];
-    if (!aos_menu_validate(body, (size_t)got, err, sizeof(err))) {
-        free(body);
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, err);
-        return ESP_FAIL;
-    }
-
-    char tmp[96];
-    snprintf(tmp, sizeof(tmp), "%s.new", path);
-    FILE *f = fopen(tmp, "wb");
-    bool ok = f && fwrite(body, 1, (size_t)got, f) == (size_t)got;
-    if (f) {
-        ok = (fclose(f) == 0) && ok;
-    }
-    free(body);
-    /* FAT's rename does not replace: the old file goes first. */
-    if (ok) {
-        remove(path);
-        ok = rename(tmp, path) == 0;
-    }
-    if (!ok) {
-        remove(tmp);
-        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no se pudo escribir");
-        return ESP_FAIL;
-    }
-    ESP_LOGI(TAG, "menu saved: %s (%d bytes)", path, got);
-    aos_ui_request_menu();
-    return httpd_resp_sendstr(req, "{\"ok\":true}");
-}
-
 /* --------------------------------------------------------------------------
  * Backup and restore of the preferences
  *
@@ -3821,9 +3705,8 @@ static esp_err_t menu_post_handler(httpd_req_t *req)
  * firmware never needs a JSON parser. The card apps' own preferences
  * (<card>/data/<app>.prefs, since v0.20.0) come after them, under "apps",
  * and go back as the same lines with "@<app><TAB>" in front.
- * menu.txt travels in the same file and
- * goes back through /api/menu. Most preferences are read at boot, so the page
- * offers the restart afterwards.
+ * Most preferences are read at boot, so the page offers the restart
+ * afterwards.
  * -------------------------------------------------------------------------- */
 
 /* Preferences that belong to THIS watch and must not arrive from another:
@@ -4277,8 +4160,6 @@ static const httpd_uri_t ROUTES[] = {
         { .uri = "/aos.css",     .method = HTTP_GET,  .handler = css_handler },
         { .uri = "/aos.js",      .method = HTTP_GET,  .handler = js_handler },
         { .uri = "/aic.js",      .method = HTTP_GET,  .handler = aic_js_handler },
-        { .uri = "/glifos.js",   .method = HTTP_GET,  .handler = glifos_js_handler },
-        { .uri = "/menu",        .method = HTTP_GET,  .handler = menu_page_handler },
         { .uri = "/tienda",      .method = HTTP_GET,  .handler = tienda_page_handler },
         { .uri = "/red",         .method = HTTP_GET,  .handler = red_page_handler },
         { .uri = "/api/lang",    .method = HTTP_GET,  .handler = lang_get_handler },
@@ -4288,8 +4169,6 @@ static const httpd_uri_t ROUTES[] = {
         { .uri = "/api/clima",   .method = HTTP_POST, .handler = clima_set_handler },
         { .uri = "/iconos",      .method = HTTP_GET,  .handler = iconos_page_handler },
         { .uri = "/api/icons",   .method = HTTP_GET,  .handler = icons_handler },
-        { .uri = "/api/menu",    .method = HTTP_GET,  .handler = menu_get_handler },
-        { .uri = "/api/menu",    .method = HTTP_POST, .handler = menu_post_handler },
         { .uri = "/api/respaldo", .method = HTTP_GET,  .handler = respaldo_get_handler },
         { .uri = "/api/respaldo", .method = HTTP_POST, .handler = respaldo_post_handler },
         { .uri = "/api/cotiz",   .method = HTTP_GET,  .handler = cotiz_get_handler },

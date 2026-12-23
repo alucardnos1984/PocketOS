@@ -3005,17 +3005,57 @@ static void dnd_time_cb(lv_event_t *event)
     aos_button(fila_b, _("Guardar"),  AOS_C_GREEN, dnd_box_save_cb,   NULL);
 }
 
-/* Menu: the three styles as cards with a sketch of each. */
-/* PocketOS: the home screen is the eight categories, so there is no style
- * to choose; the list, grid and honeycomb went with that (the honeycomb's
- * name also ran off this page at 240 px). What is left to set is menu.txt:
- * which apps are hidden and their order inside a category, from the portal. */
+/* ---- Home screen (PocketOS, docs/LAUNCHER.md) ----
+ * The home is the favourites, the recent apps and the eight categories
+ * (aos_launcher.c). What is left to set here is the two lists: pinning is a
+ * long press on an app, so this page explains it and clears them. */
+
+static void recent_toggle_cb(lv_event_t *event)
+{
+    lv_obj_t *sw = lv_event_get_target(event);
+    aos_shell_recent_set_enabled(lv_obj_has_state(sw, LV_STATE_CHECKED));
+}
+
+/* Clearing takes a second tap within three seconds: the lists are the
+ * user's own and there is no undo. */
+static uint64_t s_clear_at;
+static int      s_clear_what;
+
+static void clear_lists_cb(lv_event_t *event)
+{
+    int what = (int)(intptr_t)lv_event_get_user_data(event);
+    uint64_t now = aos_hal_uptime_ms();
+    if (s_clear_what != what || now - s_clear_at > 3000) {
+        s_clear_what = what;
+        s_clear_at = now;
+        aos_ui_toast(_("Tap again to clear"), 1600);
+        return;
+    }
+    s_clear_what = 0;
+    if (what == 1) {
+        aos_shell_favorites_clear();
+        aos_ui_toast(_("Favourites cleared"), 1400);
+    } else {
+        aos_shell_recent_clear();
+        aos_ui_toast(_("Recent apps cleared"), 1400);
+    }
+}
+
 static void build_menu(lv_obj_t *p)
 {
-    note(p, _("Las apps se ordenan en las ocho categorías de la pantalla de inicio. "
-              "Cuáles se ocultan y en qué orden aparecen se elige en el portal."));
-    caption(p, _("ORDEN Y APPS OCULTAS"));
-    portal_qr(p, "/menu", _("Abrir en el portal"));
+    note(p, _("The home screen shows your favourite apps, the ones you opened last "
+              "and the eight categories."));
+    caption(p, _("FAVOURITES"));
+    note(p, _("Touch and hold an app in a category to pin it to the home screen, "
+              "and again to unpin it. Up to 8."));
+    lv_obj_t *c = card(p);
+    nav_row(c, NULL, AOS_C_CARD, _("Clear favourites"), NULL, clear_lists_cb, (void *)1);
+    caption(p, _("RECENT APPS"));
+    c = card(p);
+    switch_row2(c, _("Show recent apps"), _("The last 4 apps you opened"),
+                aos_shell_recent_enabled(), recent_toggle_cb);
+    nav_row(c, NULL, AOS_C_CARD, _("Clear recent apps"), NULL, clear_lists_cb, (void *)2);
+    note(p, _("A card can move or hide apps with pocketos/categories.txt."));
 }
 
 static void build_time(lv_obj_t *p)

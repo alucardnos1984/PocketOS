@@ -647,18 +647,7 @@ static void key_cb(lv_event_t *event)
         break;
     }
 
-    case 'l':
-        aos_ui_launcher_set_style(AOS_LAUNCHER_LIST);
-        aos_ui_show_launcher();
-        break;
-
-    case 'g':
-        aos_ui_launcher_set_style(AOS_LAUNCHER_GRID);
-        aos_ui_show_launcher();
-        break;
-
-    case 'p':
-        aos_ui_launcher_set_style(AOS_LAUNCHER_HONEYCOMB);
+    case 'l':                           /* the launcher's only style since Beta 1.1 */
         aos_ui_show_launcher();
         break;
 
@@ -1567,7 +1556,7 @@ static void print_help(void)
            "  ESC / backspace / left arrow ....... back\n"
            "  H / Home key ....................... watch\n"
            "  M / up arrow ....................... app menu\n"
-           "  L / G / P .......................... list/grid/honeycomb menu\n"
+           "  L .................................. the launcher\n"
            "  1..9 ............................... open app N\n"
            "  W .................................. change watchface\n"
            "  T .................................. cycle language\n"
@@ -1635,7 +1624,7 @@ int main(void)
     aos_apps_register_builtin();
     sim_register_dynamic_apps();
 
-    /* AOS_SIM_VIEW=launcher|grid|honeycomb|<app.id> starts straight on that
+    /* AOS_SIM_VIEW=launcher|control|<app.id> starts straight on that
      * screen, to iterate on the design without having to navigate every
      * time. */
     const char *sdump = getenv("AOS_SIM_STOREDUMP");
@@ -1657,12 +1646,6 @@ int main(void)
     const char *view = getenv("AOS_SIM_VIEW");
     if (view) {
         if (strcmp(view, "launcher") == 0) {
-            aos_ui_show_launcher();
-        } else if (strcmp(view, "grid") == 0) {
-            aos_ui_launcher_set_style(AOS_LAUNCHER_GRID);
-            aos_ui_show_launcher();
-        } else if (strcmp(view, "honeycomb") == 0) {
-            aos_ui_launcher_set_style(AOS_LAUNCHER_HONEYCOMB);
             aos_ui_show_launcher();
         } else if (strcmp(view, "control") == 0) {
             aos_control_open();             /* the control centre, v0.5.1 */

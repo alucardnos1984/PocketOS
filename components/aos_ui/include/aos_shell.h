@@ -169,6 +169,37 @@ const char *aos_shell_wallpaper_problem(aos_shell_wp_t which);
 struct _lv_obj_t;
 struct _lv_obj_t *aos_shell_wallpaper_add(struct _lv_obj_t *parent, aos_shell_wp_t which);
 
+/* ---- Favourites and recently used apps (aos_shell_favorites.c) ----------- */
+/* App ids kept in the preferences "fav" and "recent". An id whose app is not
+ * installed stays and is simply not shown. Nothing runs in the background. */
+
+#define AOS_SHELL_FAV_MAX    8
+#define AOS_SHELL_RECENT_MAX 4
+
+typedef enum {
+    AOS_SHELL_FAV_ADDED = 0,
+    AOS_SHELL_FAV_REMOVED,
+    AOS_SHELL_FAV_FULL,         /* AOS_SHELL_FAV_MAX already: nothing changed */
+    AOS_SHELL_FAV_INVALID,      /* not an app id: nothing changed */
+} aos_shell_fav_result_t;
+
+/* Fills out with up to max ids, in the order they were pinned; the count. */
+int  aos_shell_favorites(const char **out, int max);
+bool aos_shell_favorite_is(const char *id);
+aos_shell_fav_result_t aos_shell_favorite_toggle(const char *id);
+void aos_shell_favorites_clear(void);
+
+/* Newest first; none while the list is switched off. */
+int  aos_shell_recent(const char **out, int max);
+/* Called when an app opens. Writes only when the order changes. */
+void aos_shell_recent_note(const char *id);
+void aos_shell_recent_clear(void);
+bool aos_shell_recent_enabled(void);
+/* Off also forgets the list. */
+void aos_shell_recent_set_enabled(bool on);
+/* Changes whenever either list changes: the home rebuilds when it differs. */
+uint32_t aos_shell_lists_generation(void);
+
 #ifdef __cplusplus
 }
 #endif

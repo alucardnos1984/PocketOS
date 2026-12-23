@@ -1,28 +1,28 @@
 /*
- * AmoledOS - Launcher.
+ * PocketOS - the launcher (Beta 1.1, docs/LAUNCHER.md).
  *
- * Three styles:
- *   LIST       vertical list with large icons, the ends shrinking and fading
- *              (the watchOS effect).
- *   GRID       3-column grid.
- *   HONEYCOMB  hexagonal honeycomb, radial scaling from the centre.
+ * Two pages in one frame:
+ *   the home      the PocketOS name, the favourite and the recently used
+ *                 apps when there are any, and the eight category tiles;
+ *   a category    a list of its apps, its name at the top as the way back,
+ *                 sliding in over the home.
+ * aos_ui.c slides and hides the frame aos_launcher_create() returns and never
+ * looks inside it.
  *
- * What it shows and in which order comes from menu.txt (aos_menu.h): apps
- * and folders at the top level, and a folder opens as a second page in the
- * same style, over the first. The object aos_launcher_create() returns is a
- * frame that holds the two pages; aos_ui.c slides and hides that frame and
- * never looks inside it.
+ * The apps are the registered ones (built in, and the card's modules), in
+ * the category aos_shell_categories.c gives each, sorted by their
+ * descriptor's order and then by name. An app whose category is hidden (it
+ * needs a speaker the board lacks, or the card's categories.txt hides it)
+ * is in no list.
  *
- * PocketOS (Beta 1.1): the top level is the category home, eight tiles in
- * two columns under the PocketOS name, and a category opens as the second
- * page: a list of its apps in menu.txt's order, with its name at the top as
- * the way back. The sorting is aos_shell_categories.c's. menu.txt still
- * hides and orders apps; its folders no longer show, since every app is in
- * a category.
+ * Inherited from AmoledOS and removed in Beta 1.1 (D-19): the grid and
+ * honeycomb styles, menu.txt's order and folders and the folder icons. Their
+ * exported names stay as stubs (aos_launcher_compat.c), so the card modules'
+ * compatibility identifier does not change.
+ *
+ * A long press on an app, in a list or in the favourites, pins or unpins it.
  */
 #include "aos_ui.h"
-#include "aos_menu.h"
-#include "aos_folder_icon.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
 #include "aos_i18n.h"
@@ -32,14 +32,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 /* The list was laid out for a 368 px wide screen: 40 px left, a 66 px icon,
  * a 20 px gap and the 28 px font left a 94 px name column on the 1.91-M's
  * 240 px, and LVGL broke the names inside words ("Activit / y", "Stopw /
  * atch"). Below 300 px the list uses a 52 px icon, smaller margins and the
- * 20 px font on one line: a 152 px column, where every built-in app's name
- * in Spanish, English and German fits except "Benachrichtigungen", which
- * ends in "...". Wider screens keep the original layout. */
+ * 20 px font on one line: a 152 px column. Wider screens keep the original
+ * layout. */
 #define LIST_NARROW     (AOS_SCREEN_W < 300)
 #define ROW_H           (LIST_NARROW ? 72 : 92)
 #define ICON_LIST       (LIST_NARROW ? 52 : 66)
@@ -47,62 +47,27 @@
 #define LIST_ROW_W      (AOS_SCREEN_W - (LIST_NARROW ? 24 : 40))
 #define LIST_GAP        (LIST_NARROW ? 12 : 20)
 #define LIST_TEXT_W     (LIST_ROW_W - ICON_LIST - LIST_GAP - (LIST_NARROW ? 0 : 20))
-#define ICON_GRID       82
-#define ICON_HONEY      74
-#define HONEY_STEP_X    88
-#define HONEY_STEP_Y    76
 
 /* --------------------------------------------------------------------------
- * Scaling effect: the further from the useful centre, the smaller and more
- * transparent
+ * The ends of a list fade
+ *
+ * Opacity only, on the row's children. transform_* and opa_layered make LVGL
+ * draw the object into a layer of its own (a buffer, a memset, a composite):
+ * the first version did that to whole rows and froze the board the moment
+ * the menu opened (task_wdt on taskLVGL). Plain opacity is multiplied into
+ * each draw and costs nothing. It is written only when it changes:
+ * lv_obj_set_style_opa() invalidates even when given the same value, and
+ * with every row invalidated on every scroll event LVGL's invalid-area
+ * buffer overflowed and the whole screen was repainted on each frame.
  * -------------------------------------------------------------------------- */
 
-/*
- * The ends effect, the cheap version.
- *
- * The first version applied transform_scale and opa to the whole ROW. In LVGL
- * that turns each row into a layer: a 328x92 buffer (60 KB) that has to be
- * allocated, cleared with memset, drawn separately and only then composited.
- * Eight rows per frame, executing out of PSRAM. On the Mac it is unnoticeable;
- * on the board it saturated the CPU and the system froze the moment you opened
- * the menu (measured: "task_wdt ... CPU 0: taskLVGL" and a dead screen).
- *
- * Now the scaling goes only on the icon (66x66, an 8 KB layer instead of 60)
- * and the opacity only on the text, which LVGL blends directly without
- * creating any layer.
- */
-static void apply_falloff(lv_obj_t *row, int32_t distance, int32_t fade_start,
-                          int32_t fade_span, int32_t min_scale)
+static void apply_falloff(lv_obj_t *row, int32_t distance, int32_t fade_span)
 {
-    int32_t scale = 256;
-    int32_t opa   = LV_OPA_COVER;
-
-    if (distance > fade_start) {
-        int32_t over = distance - fade_start;
-        if (over > fade_span) {
-            over = fade_span;
-        }
-        scale = 256 - (256 - min_scale) * over / fade_span;
-        opa   = LV_OPA_COVER - (LV_OPA_COVER - 40) * over / fade_span;
+    int32_t opa = LV_OPA_COVER;
+    if (distance > 0) {
+        int32_t over = distance > fade_span ? fade_span : distance;
+        opa = LV_OPA_COVER - (LV_OPA_COVER - 40) * over / fade_span;
     }
-
-    /* Opacity only. Verified in LVGL's calculate_layer_type(): transform_* and
-     * opa_layered force a LAYER (separate buffer + memset + render +
-     * compositing); ordinary opacity is multiplied into each drawing operation
-     * and costs nothing. Dragging the menu recomputes this for every row on
-     * every frame, so there cannot be a single layer here. */
-    (void)scale;
-
-    /* And it is only written when it CHANGES. lv_obj_set_style_opa() does not
-     * compare: it sets the property and invalidates the object every time,
-     * even when handed the same value. Since this runs for every row on every
-     * scroll event, with 27 apps that was ~54 invalidations per frame, and
-     * LVGL's invalid-area buffer (LV_INV_BUF_SIZE, 32) overflowed: on
-     * overflowing, LVGL throws everything away and repaints the WHOLE SCREEN.
-     * Which means the ends effect, which touches three or four rows, was
-     * forcing a full redraw on every frame of the drag. By looking at the
-     * current value first, only the rows that really are fading get
-     * invalidated. */
     uint32_t count = lv_obj_get_child_count(row);
     for (uint32_t i = 0; i < count; i++) {
         lv_obj_t *child = lv_obj_get_child(row, i);
@@ -118,7 +83,6 @@ static void list_scroll_cb(lv_event_t *event)
     lv_obj_t *cont = lv_event_get_target(event);
     lv_area_t cont_area;
     lv_obj_get_coords(cont, &cont_area);
-
     const int32_t top    = cont_area.y1;
     const int32_t bottom = cont_area.y2;
 
@@ -128,35 +92,13 @@ static void list_scroll_cb(lv_event_t *event)
         lv_area_t area;
         lv_obj_get_coords(child, &area);
         int32_t center = (area.y1 + area.y2) / 2;
-
         int32_t distance = 0;
         if (center < top + ROW_H) {
             distance = (top + ROW_H) - center;
         } else if (center > bottom - ROW_H) {
             distance = center - (bottom - ROW_H);
         }
-        apply_falloff(child, distance, 0, ROW_H + 40, 130);
-    }
-}
-
-static void honey_scroll_cb(lv_event_t *event)
-{
-    lv_obj_t *cont = lv_event_get_target(event);
-    lv_area_t cont_area;
-    lv_obj_get_coords(cont, &cont_area);
-
-    const int32_t cx = (cont_area.x1 + cont_area.x2) / 2;
-    const int32_t cy = (cont_area.y1 + cont_area.y2) / 2;
-
-    uint32_t count = lv_obj_get_child_count(cont);
-    for (uint32_t i = 0; i < count; i++) {
-        lv_obj_t *child = lv_obj_get_child(cont, i);
-        lv_area_t area;
-        lv_obj_get_coords(child, &area);
-        int32_t dx = (area.x1 + area.x2) / 2 - cx;
-        int32_t dy = (area.y1 + area.y2) / 2 - cy;
-        int32_t distance = (int32_t)lv_sqrt32((uint32_t)(dx * dx + dy * dy));
-        apply_falloff(child, distance, 70, 150, 96);
+        apply_falloff(child, distance, ROW_H + 40);
     }
 }
 
@@ -164,24 +106,21 @@ static void honey_scroll_cb(lv_event_t *event)
  * The launcher's state
  *
  * One launcher exists at a time, so its pieces are file statics, cleared when
- * the frame is deleted. The open folder's id is kept apart from them: the
- * launcher is rebuilt when an app arrives or the portal saves, and a folder
- * that was open when an app was launched from it has to be open again when
- * that app closes, rebuild or not.
+ * the frame is deleted. The open category is kept apart from them: the
+ * launcher is rebuilt when an app arrives or the card changes, and a category
+ * an app was opened from has to be open again when that app closes.
  * -------------------------------------------------------------------------- */
 
 static lv_obj_t *s_frame;
-static lv_obj_t *s_top;                 /* the top level's page */
-static lv_obj_t *s_folder_page;         /* the open folder's page, or NULL */
-static aos_launcher_style_t s_built_style;
-static char s_open_folder[AOS_MENU_FOLDER_ID_MAX];
+static lv_obj_t *s_top;                 /* the home */
+static lv_obj_t *s_folder_page;         /* the open category's page, or NULL */
+static int       s_open_cat = -1;       /* survives a rebuild */
+static uint32_t  s_lists_built;         /* aos_shell_lists_generation() the home shows */
 
-#define FOLDER_ANIM_MS  220
+#define PAGE_ANIM_MS    220
 
-/* One cell of a page: an app, or a folder (app NULL). */
-typedef aos_menu_item_t cell_t;
-
-static void open_folder(int folder, bool animate);
+static void open_category(int cat, bool animate);
+static void rebuild_home_async(void *unused);
 
 static void open_cb(lv_event_t *event)
 {
@@ -190,114 +129,193 @@ static void open_cb(lv_event_t *event)
     aos_ui_open(id);
 }
 
-static void folder_cb(lv_event_t *event)
+/* A long press pins or unpins the app. LVGL still sends CLICKED after a long
+ * press, so the apps open on SHORT_CLICKED. */
+static void pin_cb(lv_event_t *event)
 {
+    const char *id = (const char *)lv_event_get_user_data(event);
     aos_hal_activity();
-    open_folder((int)(intptr_t)lv_event_get_user_data(event), true);
+    switch (aos_shell_favorite_toggle(id)) {
+    case AOS_SHELL_FAV_ADDED:
+        aos_ui_toast(_("Added to favourites"), 1400);
+        break;
+    case AOS_SHELL_FAV_REMOVED:
+        aos_ui_toast(_("Removed from favourites"), 1400);
+        break;
+    case AOS_SHELL_FAV_FULL:
+        aos_ui_toast(_("Favourites are full: unpin one first"), 2000);
+        return;
+    default:
+        return;
+    }
+    /* Not from inside the event: the object pressed may be on the home that
+     * is about to be rebuilt. */
+    lv_async_call(rebuild_home_async, NULL);
 }
 
-static void folder_back_cb(lv_event_t *event)
+static void back_cb(lv_event_t *event)
 {
     (void)event;
     aos_hal_activity();
     aos_launcher_close_folder(true);
 }
 
-static lv_obj_t *make_cell(lv_obj_t *parent, const cell_t *c)
+/* An app's tap target: SHORT_CLICKED opens it, LONG_PRESSED pins it. */
+static lv_obj_t *make_app_cell(lv_obj_t *parent, const aos_app_t *app)
 {
     lv_obj_t *cell = lv_obj_create(parent);
     lv_obj_remove_style_all(cell);
     lv_obj_add_flag(cell, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(cell, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_obj_remove_flag(cell, LV_OBJ_FLAG_SCROLLABLE);
-    if (c->app) {
-        lv_obj_add_event_cb(cell, open_cb, LV_EVENT_CLICKED, (void *)c->app->desc.id);
-    } else {
-        lv_obj_add_event_cb(cell, folder_cb, LV_EVENT_CLICKED, (void *)(intptr_t)c->folder);
-    }
+    lv_obj_add_event_cb(cell, open_cb, LV_EVENT_SHORT_CLICKED, (void *)app->desc.id);
+    lv_obj_add_event_cb(cell, pin_cb, LV_EVENT_LONG_PRESSED, (void *)app->desc.id);
     return cell;
 }
 
-static lv_obj_t *make_icon(lv_obj_t *parent, const cell_t *c, int32_t size)
-{
-    if (c->app) {
-        return aos_icon_create(parent, &c->app->desc, size);
-    }
-    lv_obj_t *icon = aos_folder_icon_create(parent, aos_menu_folder(c->folder), size);
-    if (!icon) {                            /* no memory for the pixels */
-        icon = lv_obj_create(parent);
-        lv_obj_remove_style_all(icon);
-        lv_obj_set_size(icon, size, size);
-    }
-    return icon;
-}
-
-/* The app's name goes through the catalogue; a folder's is the user's own. */
-static const char *cell_name(const cell_t *c)
-{
-    return c->app ? _(c->app->desc.name) : aos_menu_folder(c->folder)->name;
-}
-
-/* A folder's or a category's name at the top of its page, which also
- * closes it. */
-static lv_obj_t *make_header(lv_obj_t *parent, const char *name)
-{
-    lv_obj_t *hdr = lv_label_create(parent);
-    char text[AOS_MENU_NAME_MAX + 40];
-    snprintf(text, sizeof(text), LV_SYMBOL_LEFT "  %s", name);
-    lv_label_set_text(hdr, text);
-    lv_obj_set_style_text_font(hdr, aos_font_title, 0);
-    lv_obj_set_style_text_color(hdr, AOS_C_TEXT, 0);
-    lv_label_set_long_mode(hdr, LV_LABEL_LONG_DOT);
-    lv_obj_add_flag(hdr, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_ext_click_area(hdr, 12);
-    lv_obj_add_event_cb(hdr, folder_back_cb, LV_EVENT_CLICKED, NULL);
-    return hdr;
-}
-
-/* -------------------------------------------------------------------------- */
-
 /* --------------------------------------------------------------------------
- * Pages, built a few cells at a time
- *
- * Measured on the board with menu.txt: a launcher cell costs ~14 ms to build
- * (the icon's objects, the label, the flex layout), 776 ms for the 54 cells
- * of a top level. Built all at once, 245 cells held the UI task for over
- * three seconds and the watchdog restarted the watch. So a page builds the
- * cells that can be on screen when it opens, and a timer adds the rest a
- * handful per tick: the screen answers the whole time, the finger can scroll
- * what is there, and the ceiling on apps is no longer the launcher.
+ * The apps of a category
  * -------------------------------------------------------------------------- */
 
-#define FIRST_CELLS     18      /* more than any style shows on one screen */
-#define CHUNK_CELLS     4       /* per tick afterwards: ~60 ms on the board */
+static int app_cmp(const void *a, const void *b)
+{
+    const aos_app_t *x = *(const aos_app_t *const *)a;
+    const aos_app_t *y = *(const aos_app_t *const *)b;
+    if (x->desc.order != y->desc.order) {
+        return x->desc.order < y->desc.order ? -1 : 1;
+    }
+    int c = strcasecmp(_(x->desc.name), _(y->desc.name));
+    return c ? c : strcmp(x->desc.id, y->desc.id);
+}
+
+/* The registered apps in 'cat', sorted, into out (up to max). With cat < 0
+ * nothing is copied; counts, when given, gets every category's total. */
+static int category_apps(int cat, const aos_app_t **out, int max, int counts[AOS_SHELL_CAT_COUNT])
+{
+    int n = 0;
+    int total = aos_ui_app_count();
+    for (int i = 0; i < total; i++) {
+        const aos_app_t *app = aos_ui_app_at(i);
+        if (!app || !app->desc.id) {
+            continue;
+        }
+        int c = aos_shell_app_category(app->desc.id);
+        if (counts && c >= 0 && c < AOS_SHELL_CAT_COUNT) {
+            counts[c]++;
+        }
+        if (c == cat && out && n < max) {
+            out[n++] = app;
+        }
+    }
+    if (out && n > 1) {
+        qsort(out, (size_t)n, sizeof(*out), app_cmp);
+    }
+    return n;
+}
+
+/* The app for a saved id, if it is installed and shown in some category. */
+static const aos_app_t *shown_app(const char *id)
+{
+    const aos_app_t *app = aos_ui_app_find(id);
+    if (!app || aos_shell_app_category(id) < 0) {
+        return NULL;
+    }
+    return app;
+}
+
+/* --------------------------------------------------------------------------
+ * A category's page, built a few rows at a time
+ *
+ * Measured on the board: a row costs ~14 ms to build (the icon, the label,
+ * the flex layout). Built all at once, 245 rows held the UI task for over
+ * three seconds and the watchdog restarted the watch. So a page builds the
+ * rows that can be on screen when it opens, and a timer adds the rest a
+ * handful per tick: the screen answers the whole time.
+ * -------------------------------------------------------------------------- */
+
+#define FIRST_ROWS      10      /* more than one screen shows */
+#define CHUNK_ROWS      4       /* per tick afterwards: ~60 ms on the board */
 
 typedef struct {
-    aos_launcher_style_t style;
-    cell_t     *cells;          /* our copy; the caller's goes away */
+    const aos_app_t **apps;     /* our copy */
     int         count;
-    int         next;           /* first cell not built yet */
-    int         folder;         /* the folder this page shows, or -1 */
-    int         category;       /* PocketOS: the category it shows, or -1 */
-    int32_t     hx0, hy0;       /* honeycomb: where the lattice starts */
+    int         next;           /* first row not built yet */
+    int         category;
     lv_timer_t *timer;
     uint64_t    t0;
 } page_t;
 
-/* The name over a folder's or a category's page; NULL on the top level. */
-static const char *page_title(const page_t *pg)
+static void add_row(lv_obj_t *cont, const aos_app_t *app)
 {
-    if (pg->category >= 0) {
-        return aos_shell_category_name(pg->category);
+    lv_obj_t *row = make_app_cell(cont, app);
+    lv_obj_set_size(row, LIST_ROW_W, ROW_H);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(row, LIST_GAP, 0);
+
+    lv_obj_t *icon = aos_icon_create(row, &app->desc, ICON_LIST);
+    lv_obj_set_style_transform_scale(icon, 244, LV_STATE_PRESSED);
+    lv_obj_set_style_transform_pivot_x(icon, ICON_LIST / 2, LV_STATE_PRESSED);
+    lv_obj_set_style_transform_pivot_y(icon, ICON_LIST / 2, LV_STATE_PRESSED);
+
+    const lv_font_t *font = LIST_NARROW ? aos_font_body : aos_font_title;
+    lv_obj_t *label = aos_label(row, _(app->desc.name), font, AOS_C_TEXT);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(label, LIST_TEXT_W);
+    if (LIST_NARROW) {
+        /* One line: with the height free, DOTS wraps instead of cutting. */
+        lv_obj_set_height(label, lv_font_get_line_height(font));
     }
-    if (pg->folder >= 0) {
-        return aos_menu_folder(pg->folder)->name;
-    }
-    return NULL;
 }
 
-static void setup_list(lv_obj_t *cont, page_t *pg)
+static void add_rows(lv_obj_t *cont, page_t *pg, int n)
 {
+    int end = pg->next + n;
+    if (end > pg->count) {
+        end = pg->count;
+    }
+    for (; pg->next < end; pg->next++) {
+        add_row(cont, pg->apps[pg->next]);
+    }
+    /* the fading, with the layout already resolved */
+    lv_obj_update_layout(cont);
+    lv_obj_send_event(cont, LV_EVENT_SCROLL, NULL);
+}
+
+static void page_timer_cb(lv_timer_t *t)
+{
+    lv_obj_t *cont = (lv_obj_t *)lv_timer_get_user_data(t);
+    page_t *pg = (page_t *)lv_obj_get_user_data(cont);
+    add_rows(cont, pg, CHUNK_ROWS);
+    if (pg->next >= pg->count) {
+        lv_timer_delete(t);
+        pg->timer = NULL;
+        aos_hal_log("ui", "page complete: %d rows, %u ms", pg->count,
+                    (unsigned)(aos_hal_uptime_ms() - pg->t0));
+    }
+}
+
+static void page_deleted_cb(lv_event_t *event)
+{
+    page_t *pg = (page_t *)lv_event_get_user_data(event);
+    if (pg->timer) {
+        lv_timer_delete(pg->timer);
+    }
+    free(pg->apps);
+    free(pg);
+}
+
+static lv_obj_t *make_category_page(lv_obj_t *parent, int cat)
+{
+    lv_obj_t *cont = lv_obj_create(parent);
+    lv_obj_remove_style_all(cont);
+    lv_obj_set_size(cont, AOS_SCREEN_W, AOS_SCREEN_H);
+    lv_obj_set_pos(cont, 0, 0);
+    lv_obj_set_style_bg_color(cont, AOS_C_BG, 0);
+    lv_obj_set_style_bg_opa(cont, LV_OPA_COVER, 0);
+    lv_obj_add_flag(cont, LV_OBJ_FLAG_SCROLL_MOMENTUM);
+    lv_obj_set_style_clip_corner(cont, true, 0);
     lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_CENTER);
@@ -309,251 +327,45 @@ static void setup_list(lv_obj_t *cont, page_t *pg)
     lv_obj_set_scrollbar_mode(cont, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(cont, list_scroll_cb, LV_EVENT_SCROLL, NULL);
 
-    if (page_title(pg)) {
-        /* A row of its own, so the fading treats it like any other. */
-        lv_obj_t *row = lv_obj_create(cont);
-        lv_obj_remove_style_all(row);
-        lv_obj_set_size(row, LIST_ROW_W, 56);
-        lv_obj_t *hdr = make_header(row, page_title(pg));
-        lv_obj_set_width(hdr, LIST_ROW_W - 40);
-        lv_obj_align(hdr, LV_ALIGN_LEFT_MID, 0, 0);
-    }
-    if (pg->category >= 0 && pg->count == 0) {
-        /* Files, until the file manager exists; or a category whose apps
-         * are not on the card */
-        lv_obj_t *none = aos_label(cont, _("Todavía no hay apps aquí"), aos_font_small, AOS_C_DIM);
-        lv_obj_set_width(none, LIST_ROW_W - 20);
-        lv_label_set_long_mode(none, LV_LABEL_LONG_MODE_WRAP);
-    }
-}
-
-static void add_list(lv_obj_t *cont, page_t *pg, int i)
-{
-    const cell_t *c = &pg->cells[i];
-    lv_obj_t *row = make_cell(cont, c);
-    lv_obj_set_size(row, LIST_ROW_W, ROW_H);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
-                          LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(row, LIST_GAP, 0);
-
-    lv_obj_t *icon = make_icon(row, c, ICON_LIST);
-    lv_obj_set_style_transform_scale(icon, 244, LV_STATE_PRESSED);
-    lv_obj_set_style_transform_pivot_x(icon, ICON_LIST / 2, LV_STATE_PRESSED);
-    lv_obj_set_style_transform_pivot_y(icon, ICON_LIST / 2, LV_STATE_PRESSED);
-
-    const int32_t text_w = LIST_TEXT_W;
-    const lv_font_t *font = LIST_NARROW ? aos_font_body : aos_font_title;
-    if (c->app) {
-        lv_obj_t *label = aos_label(row, cell_name(c), font, AOS_C_TEXT);
-        lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-        lv_obj_set_width(label, text_w);
-        if (LIST_NARROW) {
-            /* One line: with the height free, DOTS wraps instead of cutting. */
-            lv_obj_set_height(label, lv_font_get_line_height(font));
-        }
-        return;
-    }
-    /* A folder says how much is inside, the one thing its icon cannot. */
-    lv_obj_t *col = lv_obj_create(row);
-    lv_obj_remove_style_all(col);
-    lv_obj_set_size(col, text_w, LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
-    lv_obj_remove_flag(col, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_t *label = aos_label(col, cell_name(c), font, AOS_C_TEXT);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(label, text_w);
-    if (LIST_NARROW) {
-        lv_obj_set_height(label, lv_font_get_line_height(font));
-    }
-    int n = aos_menu_folder_apps(c->folder, NULL, 0);
-    char sub[32];
-    snprintf(sub, sizeof(sub), "%d %s", n, n == 1 ? _("app") : _("apps"));
-    aos_label(col, sub, aos_font_small, AOS_C_DIM);
-}
-
-static void setup_grid(lv_obj_t *cont, page_t *pg)
-{
-    lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW_WRAP);
-    /* The rows start at the top. They were centred as a block, which with
-     * more rows than fit opened the grid at its middle and left the first
-     * apps above the top edge - harmless while the order was arbitrary, not
-     * once it is the user's (menu.txt). */
-    lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
-                          LV_FLEX_ALIGN_START);
-    lv_obj_set_style_pad_row(cont, 18, 0);
-    lv_obj_set_style_pad_column(cont, 14, 0);
-    lv_obj_set_style_pad_top(cont, 56, 0);
-    lv_obj_set_style_pad_bottom(cont, 40, 0);
-    lv_obj_set_scroll_dir(cont, LV_DIR_VER);
-    lv_obj_set_scrollbar_mode(cont, LV_SCROLLBAR_MODE_OFF);
-
-    if (page_title(pg)) {
-        lv_obj_t *hdr = make_header(cont, page_title(pg));
-        lv_obj_set_width(hdr, AOS_SCREEN_W - 60);
-        lv_obj_add_flag(hdr, LV_OBJ_FLAG_FLEX_IN_NEW_TRACK);
-    }
-}
-
-static void add_grid(lv_obj_t *cont, page_t *pg, int i)
-{
-    const cell_t *c = &pg->cells[i];
-    lv_obj_t *cell = make_cell(cont, c);
-    if (i == 0 && page_title(pg)) {
-        lv_obj_add_flag(cell, LV_OBJ_FLAG_FLEX_IN_NEW_TRACK);
-    }
-    lv_obj_set_size(cell, 106, 124);
-    lv_obj_set_flex_flow(cell, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(cell, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
-                          LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_row(cell, 8, 0);
-
-    make_icon(cell, c, ICON_GRID);
-    lv_obj_t *label = aos_label(cell, cell_name(c), aos_font_small, AOS_C_DIM);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-    /* fixed one-line height: long names are clipped with an ellipsis
-     * instead of splitting in two and knocking the grid out of line */
-    lv_obj_set_size(label, 104, 20);
-    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-}
-
-static void setup_honeycomb(lv_obj_t *cont, page_t *pg)
-{
-    lv_obj_set_scroll_dir(cont, LV_DIR_ALL);
-    lv_obj_set_scrollbar_mode(cont, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_event_cb(cont, honey_scroll_cb, LV_EVENT_SCROLL, NULL);
-
-    /* hexagonal lattice: 3 columns per row, odd rows shifted half a cell,
-     * centred across. Down, it is centred only while it fits: it used to be
-     * centred always, which opened a long menu at its middle rows, and since
-     * the order is the user's (menu.txt) the first rows are the ones that
-     * must be on screen when it opens. The radial effect is measured from the
-     * screen's centre either way. */
-    const int per_row = 3;
-    const int rows = (pg->count + per_row - 1) / per_row;
-
-    const int32_t block_w = per_row * HONEY_STEP_X;
-    const int32_t block_h = rows * HONEY_STEP_Y;
-    pg->hx0 = (AOS_SCREEN_W - block_w) / 2 + (HONEY_STEP_X - ICON_HONEY) / 2
-              - (rows > 1 ? HONEY_STEP_X / 4 : 0);
-    pg->hy0 = (AOS_SCREEN_H - block_h) / 2;
-    /* Not right under the status bar: the radial effect dims what is far
-     * from the centre, and at y=44 the first row -the user's first choice-
-     * came out half faded. At 80 it is within a few percent of full. */
-    if (pg->hy0 < 80) {
-        pg->hy0 = 80;
-    }
-
-    if (page_title(pg)) {
-        /* The name above the block, and the block no higher than leaves room
-         * for it under the status bar. */
-        if (pg->hy0 < 96) {
-            pg->hy0 = 96;
-        }
-        lv_obj_t *hdr = make_header(cont, page_title(pg));
-        lv_obj_set_width(hdr, AOS_SCREEN_W - 60);
-        lv_obj_set_pos(hdr, 30, pg->hy0 - 56);
-    }
-}
-
-static void add_honeycomb(lv_obj_t *cont, page_t *pg, int i)
-{
-    const int per_row = 3;
-    int row = i / per_row;
-    int col = i % per_row;
-    int32_t x = pg->hx0 + col * HONEY_STEP_X + (row % 2 ? HONEY_STEP_X / 2 : 0);
-    int32_t y = pg->hy0 + row * HONEY_STEP_Y;
-
-    lv_obj_t *cell = make_cell(cont, &pg->cells[i]);
-    lv_obj_set_size(cell, ICON_HONEY, ICON_HONEY);
-    lv_obj_set_pos(cell, x, y);
-    make_icon(cell, &pg->cells[i], ICON_HONEY);
-}
-
-/* Adds up to n cells, then lets the style's effect see them. */
-static void add_cells(lv_obj_t *cont, page_t *pg, int n)
-{
-    int end = pg->next + n;
-    if (end > pg->count) {
-        end = pg->count;
-    }
-    for (; pg->next < end; pg->next++) {
-        switch (pg->style) {
-        case AOS_LAUNCHER_GRID:      add_grid(cont, pg, pg->next);      break;
-        case AOS_LAUNCHER_HONEYCOMB: add_honeycomb(cont, pg, pg->next); break;
-        case AOS_LAUNCHER_LIST:
-        default:                     add_list(cont, pg, pg->next);      break;
-        }
-    }
-    /* apply the effect with the layout already resolved */
-    lv_obj_update_layout(cont);
-    lv_obj_send_event(cont, LV_EVENT_SCROLL, NULL);
-}
-
-static void page_timer_cb(lv_timer_t *t)
-{
-    lv_obj_t *cont = (lv_obj_t *)lv_timer_get_user_data(t);
-    page_t *pg = (page_t *)lv_obj_get_user_data(cont);
-    add_cells(cont, pg, CHUNK_CELLS);
-    if (pg->next >= pg->count) {
-        lv_timer_delete(t);
-        pg->timer = NULL;
-        aos_hal_log("ui", "page complete: %d cells, %u ms", pg->count,
-                    (unsigned)(aos_hal_uptime_ms() - pg->t0));
-    }
-}
-
-static void page_deleted_cb(lv_event_t *event)
-{
-    page_t *pg = (page_t *)lv_event_get_user_data(event);
-    if (pg->timer) {
-        lv_timer_delete(pg->timer);
-    }
-    free(pg->cells);
-    free(pg);
-}
-
-/* A full-screen scrolling page with the cells laid out in the given style.
- * The cells are copied; the caller may free its array. */
-static lv_obj_t *make_page(lv_obj_t *parent, aos_launcher_style_t style,
-                           const cell_t *cells, int count, int folder, int category)
-{
-    lv_obj_t *cont = lv_obj_create(parent);
-    lv_obj_remove_style_all(cont);
-    lv_obj_set_size(cont, AOS_SCREEN_W, AOS_SCREEN_H);
-    lv_obj_set_pos(cont, 0, 0);
-    lv_obj_set_style_bg_color(cont, AOS_C_BG, 0);
-    lv_obj_set_style_bg_opa(cont, LV_OPA_COVER, 0);
-    lv_obj_add_flag(cont, LV_OBJ_FLAG_SCROLL_MOMENTUM);
-    lv_obj_set_style_clip_corner(cont, true, 0);
+    /* The name, which also goes back: a row of its own, so the fading
+     * treats it like any other. */
+    lv_obj_t *head = lv_obj_create(cont);
+    lv_obj_remove_style_all(head);
+    lv_obj_set_size(head, LIST_ROW_W, 56);
+    lv_obj_t *hdr = lv_label_create(head);
+    char text[64];
+    snprintf(text, sizeof(text), LV_SYMBOL_LEFT "  %s", aos_shell_category_name(cat));
+    lv_label_set_text(hdr, text);
+    lv_obj_set_style_text_font(hdr, aos_font_title, 0);
+    lv_obj_set_style_text_color(hdr, AOS_C_TEXT, 0);
+    lv_label_set_long_mode(hdr, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(hdr, LIST_ROW_W - 40);
+    lv_obj_align(hdr, LV_ALIGN_LEFT_MID, 0, 0);
+    lv_obj_add_flag(hdr, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(hdr, 12);
+    lv_obj_add_event_cb(hdr, back_cb, LV_EVENT_CLICKED, NULL);
 
     page_t *pg = calloc(1, sizeof(*pg));
-    cell_t *copy = count > 0 ? malloc(sizeof(cell_t) * (size_t)count) : NULL;
-    if (!pg || (count > 0 && !copy)) {
+    const aos_app_t **apps = malloc(sizeof(*apps) * AOS_MAX_APPS);
+    if (!pg || !apps) {
         free(pg);
-        free(copy);
+        free(apps);
         return cont;                        /* an empty page beats a crash */
     }
-    if (count > 0) {
-        memcpy(copy, cells, sizeof(cell_t) * (size_t)count);
-    }
-    pg->style = style;
-    pg->cells = copy;
-    pg->count = count;
-    pg->folder = folder;
-    pg->category = category;
+    pg->apps = apps;
+    pg->count = category_apps(cat, apps, AOS_MAX_APPS, NULL);
+    pg->category = cat;
     pg->t0 = aos_hal_uptime_ms();
     lv_obj_set_user_data(cont, pg);
     lv_obj_add_event_cb(cont, page_deleted_cb, LV_EVENT_DELETE, pg);
 
-    switch (style) {
-    case AOS_LAUNCHER_GRID:      setup_grid(cont, pg);      break;
-    case AOS_LAUNCHER_HONEYCOMB: setup_honeycomb(cont, pg); break;
-    case AOS_LAUNCHER_LIST:
-    default:                     setup_list(cont, pg);      break;
+    if (pg->count == 0) {
+        /* no app in it is installed: the card is out, or holds none */
+        lv_obj_t *none = aos_label(cont, _("Todavía no hay apps aquí"), aos_font_small, AOS_C_DIM);
+        lv_obj_set_width(none, LIST_ROW_W - 20);
+        lv_label_set_long_mode(none, LV_LABEL_LONG_MODE_WRAP);
     }
-
-    add_cells(cont, pg, FIRST_CELLS);
+    add_rows(cont, pg, FIRST_ROWS);
     if (pg->next < pg->count) {
         pg->timer = lv_timer_create(page_timer_cb, 1, cont);
     }
@@ -561,55 +373,17 @@ static lv_obj_t *make_page(lv_obj_t *parent, aos_launcher_style_t style,
 }
 
 /* --------------------------------------------------------------------------
- * PocketOS: the category home
+ * The home
  * -------------------------------------------------------------------------- */
 
 #define HOME_PAD        10
 #define HOME_GAP        10
 #define HOME_TOP        (30 + 50)       /* the status bar, then the name */
 #define HOME_ICON       44
-
-static void open_category(int cat, bool animate);
-
-/* Every app menu.txt shows, folders flattened, in its order, that goes in
- * 'cat' (or in any category with cat < 0, to count). Returns how many; with
- * 'out' NULL it only counts. */
-static int category_apps(int cat, cell_t *out, int max, int counts[AOS_SHELL_CAT_COUNT])
-{
-    const int imax = AOS_MAX_APPS + AOS_MENU_FOLDERS_MAX;
-    aos_menu_item_t *items = malloc(sizeof(*items) * (size_t)imax);
-    const aos_app_t **inner = malloc(sizeof(*inner) * AOS_MAX_APPS);
-    if (!items || !inner) {
-        free(items);
-        free(inner);
-        return 0;
-    }
-    int n = 0;
-    int count = aos_menu_root(items, imax);
-    for (int i = 0; i < count; i++) {
-        int k = 1;
-        const aos_app_t *one = items[i].app;
-        const aos_app_t **list = &one;
-        if (!one) {
-            k = aos_menu_folder_apps(items[i].folder, inner, AOS_MAX_APPS);
-            list = inner;
-        }
-        for (int j = 0; j < k; j++) {
-            int c = aos_shell_app_category(list[j]->desc.id);
-            if (counts && c >= 0) {
-                counts[c]++;
-            }
-            if (c == cat && out && n < max) {
-                out[n].app = list[j];
-                out[n].folder = -1;
-                n++;
-            }
-        }
-    }
-    free(items);
-    free(inner);
-    return n;
-}
+#define STRIP_COLS      4
+#define STRIP_ICON      48
+#define STRIP_CELL_H    (STRIP_ICON + 10)
+#define STRIP_TITLE_H   24
 
 static void category_cb(lv_event_t *event)
 {
@@ -630,21 +404,84 @@ static void make_wordmark(lv_obj_t *parent)
     aos_make_decorative(row);
 }
 
+/* A titled row (or two) of app icons, from y; returns the y under it.
+ * Nothing, and y unchanged, without apps. Icons only, like a dock: at 55 px
+ * a cell held four letters of a name in the small font ("Stop...", "Calc..."),
+ * which said less than the icon. */
+static int32_t make_strip(lv_obj_t *home, int32_t y, const char *title,
+                          const aos_app_t *const *apps, int n)
+{
+    if (n <= 0) {
+        return y;
+    }
+    lv_obj_t *t = aos_label(home, title, aos_font_small, AOS_C_DIM);
+    lv_obj_set_pos(t, HOME_PAD + 4, y);
+    y += STRIP_TITLE_H;
+
+    const int32_t cell_w = (AOS_SCREEN_W - 2 * HOME_PAD) / STRIP_COLS;
+    for (int i = 0; i < n; i++) {
+        lv_obj_t *cell = make_app_cell(home, apps[i]);
+        lv_obj_set_size(cell, cell_w, STRIP_CELL_H);
+        lv_obj_set_pos(cell, HOME_PAD + (i % STRIP_COLS) * cell_w,
+                       y + (i / STRIP_COLS) * STRIP_CELL_H);
+        lv_obj_t *icon = aos_icon_create(cell, &apps[i]->desc, STRIP_ICON);
+        lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, 0);
+        lv_obj_set_style_transform_scale(icon, 240, LV_STATE_PRESSED);
+        lv_obj_set_style_transform_pivot_x(icon, STRIP_ICON / 2, LV_STATE_PRESSED);
+        lv_obj_set_style_transform_pivot_y(icon, STRIP_ICON / 2, LV_STATE_PRESSED);
+    }
+    int rows = (n + STRIP_COLS - 1) / STRIP_COLS;
+    return y + rows * STRIP_CELL_H + HOME_GAP;
+}
+
 static lv_obj_t *make_home(lv_obj_t *parent)
 {
+    uint64_t t0 = aos_hal_uptime_ms();
     lv_obj_t *home = lv_obj_create(parent);
     lv_obj_remove_style_all(home);
     lv_obj_set_size(home, AOS_SCREEN_W, AOS_SCREEN_H);
     lv_obj_set_pos(home, 0, 0);
     lv_obj_set_style_bg_color(home, AOS_C_BG, 0);
     lv_obj_set_style_bg_opa(home, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(home, LV_OBJ_FLAG_SCROLLABLE);
-    aos_shell_wallpaper_add(home, AOS_SHELL_WP_HOME);
+    lv_obj_set_scrollbar_mode(home, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scroll_dir(home, LV_DIR_VER);
+    lv_obj_add_flag(home, LV_OBJ_FLAG_SCROLL_MOMENTUM);
+    /* The wallpaper stays put while the strips and tiles scroll over it. */
+    lv_obj_t *wp = aos_shell_wallpaper_add(home, AOS_SHELL_WP_HOME);
+    if (wp) {
+        lv_obj_add_flag(wp, LV_OBJ_FLAG_FLOATING);
+    }
     make_wordmark(home);
 
-    int counts[AOS_SHELL_CAT_COUNT] = { 0 };
-    category_apps(-2, NULL, 0, counts);
+    /* The favourites and the recent apps, those installed and shown. A
+     * recent app that is also a favourite is not repeated. */
+    const char *ids[AOS_SHELL_FAV_MAX];
+    const aos_app_t *favs[AOS_SHELL_FAV_MAX];
+    const aos_app_t *recent[AOS_SHELL_RECENT_MAX];
+    int nf = 0, nr = 0;
+    int k = aos_shell_favorites(ids, AOS_SHELL_FAV_MAX);
+    for (int i = 0; i < k; i++) {
+        const aos_app_t *a = shown_app(ids[i]);
+        if (a) {
+            favs[nf++] = a;
+        }
+    }
+    k = aos_shell_recent(ids, AOS_SHELL_RECENT_MAX);
+    for (int i = 0; i < k; i++) {
+        const aos_app_t *a = shown_app(ids[i]);
+        if (a && !aos_shell_favorite_is(ids[i])) {
+            recent[nr++] = a;
+        }
+    }
+    int32_t y = HOME_TOP;
+    y = make_strip(home, y, _("Favourites"), favs, nf);
+    y = make_strip(home, y, _("Recent"), recent, nr);
 
+    int counts[AOS_SHELL_CAT_COUNT] = { 0 };
+    category_apps(-1, NULL, 0, counts);
+
+    /* The tiles keep the size they have on a home with nothing above them,
+     * so the strips push them down and the home scrolls. */
     const int32_t tile_w = (AOS_SCREEN_W - 2 * HOME_PAD - HOME_GAP) / 2;
     const int32_t tile_h = (AOS_SCREEN_H - HOME_TOP - HOME_PAD - 3 * HOME_GAP) / 4;
     /* A vector icon where the firmware has one that reads at 44 px; a
@@ -663,7 +500,7 @@ static lv_obj_t *make_home(lv_obj_t *parent)
         lv_obj_remove_style_all(tile);
         lv_obj_set_size(tile, tile_w, tile_h);
         lv_obj_set_pos(tile, HOME_PAD + (cat % 2) * (tile_w + HOME_GAP),
-                       HOME_TOP + (cat / 2) * (tile_h + HOME_GAP));
+                       y + (cat / 2) * (tile_h + HOME_GAP));
         lv_obj_set_style_radius(tile, 20, 0);
         lv_obj_set_style_bg_color(tile, AOS_C_CARD, 0);
         lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
@@ -696,7 +533,49 @@ static lv_obj_t *make_home(lv_obj_t *parent)
         lv_obj_add_flag(tile, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(tile, category_cb, LV_EVENT_CLICKED, (void *)(intptr_t)cat);
     }
+    /* Room under the last row, as on a home without strips. */
+    if (nf || nr) {
+        lv_obj_t *end = lv_obj_create(home);
+        lv_obj_remove_style_all(end);
+        lv_obj_set_size(end, 1, HOME_PAD);
+        lv_obj_set_pos(end, 0, y + 4 * tile_h + 3 * HOME_GAP);
+    } else {
+        lv_obj_remove_flag(home, LV_OBJ_FLAG_SCROLLABLE);
+    }
+    s_lists_built = aos_shell_lists_generation();
+    aos_hal_log("ui", "home built: %d favourites, %d recent, %u ms", nf, nr,
+                (unsigned)(aos_hal_uptime_ms() - t0));
     return home;
+}
+
+/* The home again, in place, under the category page if one is open. */
+static void rebuild_home(void)
+{
+    if (!s_frame) {
+        return;
+    }
+    if (s_top) {
+        lv_obj_delete(s_top);
+    }
+    s_top = make_home(s_frame);
+    lv_obj_move_to_index(s_top, 0);
+    if (s_folder_page && lv_obj_get_x(s_folder_page) == 0 &&
+        !lv_anim_get(s_folder_page, NULL)) {
+        lv_obj_add_flag(s_top, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+static void rebuild_home_async(void *unused)
+{
+    (void)unused;
+    aos_shell_launcher_sync();
+}
+
+void aos_shell_launcher_sync(void)
+{
+    if (s_frame && s_lists_built != aos_shell_lists_generation()) {
+        rebuild_home();
+    }
 }
 
 static void frame_deleted_cb(lv_event_t *event)
@@ -709,6 +588,7 @@ static void frame_deleted_cb(lv_event_t *event)
 
 lv_obj_t *aos_launcher_create(lv_obj_t *parent, aos_launcher_style_t style)
 {
+    (void)style;                /* the list is the only style since Beta 1.1 */
     lv_obj_t *frame = lv_obj_create(parent);
     lv_obj_remove_style_all(frame);
     lv_obj_set_size(frame, AOS_SCREEN_W, AOS_SCREEN_H);
@@ -716,24 +596,19 @@ lv_obj_t *aos_launcher_create(lv_obj_t *parent, aos_launcher_style_t style)
     lv_obj_remove_flag(frame, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(frame, frame_deleted_cb, LV_EVENT_DELETE, NULL);
     s_frame = frame;
-    s_built_style = style;
     s_folder_page = NULL;
-
-    (void)style;                /* PocketOS: the category home is the only top level */
     s_top = make_home(frame);
 
     /* A category that was open when the launcher went stale opens again,
      * without the animation: it never visibly closed. */
-    if (s_open_folder[0] == '#') {
-        open_category(atoi(s_open_folder + 1), false);
-    } else {
-        s_open_folder[0] = '\0';
+    if (s_open_cat >= 0) {
+        open_category(s_open_cat, false);
     }
     return frame;
 }
 
 /* --------------------------------------------------------------------------
- * Folders
+ * Opening and closing a category
  * -------------------------------------------------------------------------- */
 
 static void anim_x_cb(void *obj, int32_t v)
@@ -741,8 +616,8 @@ static void anim_x_cb(void *obj, int32_t v)
     lv_obj_set_x((lv_obj_t *)obj, v);
 }
 
-/* The top page stops being drawn once the folder covers it. */
-static void folder_shown_cb(lv_anim_t *a)
+/* The home stops being drawn once the category covers it. */
+static void page_shown_cb(lv_anim_t *a)
 {
     (void)a;
     if (s_top && s_folder_page) {
@@ -750,7 +625,7 @@ static void folder_shown_cb(lv_anim_t *a)
     }
 }
 
-static void folder_gone_cb(lv_anim_t *a)
+static void page_gone_cb(lv_anim_t *a)
 {
     lv_obj_delete((lv_obj_t *)a->var);
 }
@@ -761,70 +636,31 @@ static void slide_x(lv_obj_t *obj, int32_t from, int32_t to, lv_anim_completed_c
     lv_anim_init(&a);
     lv_anim_set_var(&a, obj);
     lv_anim_set_values(&a, from, to);
-    lv_anim_set_duration(&a, FOLDER_ANIM_MS);
+    lv_anim_set_duration(&a, PAGE_ANIM_MS);
     lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
     lv_anim_set_exec_cb(&a, anim_x_cb);
     lv_anim_set_completed_cb(&a, done);
     lv_anim_start(&a);
 }
 
-static void open_folder(int folder, bool animate)
-{
-    const aos_menu_folder_t *f = aos_menu_folder(folder);
-    if (!s_frame || !f) {
-        return;
-    }
-    if (s_folder_page) {
-        lv_obj_delete(s_folder_page);
-        s_folder_page = NULL;
-    }
-
-    cell_t *cells = malloc(sizeof(cell_t) * AOS_MAX_APPS);
-    const aos_app_t **apps = malloc(sizeof(*apps) * AOS_MAX_APPS);
-    int count = (cells && apps) ? aos_menu_folder_apps(folder, apps, AOS_MAX_APPS) : 0;
-    for (int i = 0; i < count; i++) {
-        cells[i].app = apps[i];
-        cells[i].folder = -1;
-    }
-    uint64_t t0 = aos_hal_uptime_ms();
-    s_folder_page = make_page(s_frame, s_built_style, cells, count, folder, -1);
-    aos_hal_log("ui", "folder %s opened: %d apps, %u ms", f->id, count,
-                (unsigned)(aos_hal_uptime_ms() - t0));
-    free(apps);
-    free(cells);
-
-    snprintf(s_open_folder, sizeof(s_open_folder), "%s", f->id);
-    if (animate) {
-        lv_obj_remove_flag(s_top, LV_OBJ_FLAG_HIDDEN);
-        slide_x(s_folder_page, AOS_SCREEN_W, 0, folder_shown_cb);
-    } else {
-        lv_obj_add_flag(s_top, LV_OBJ_FLAG_HIDDEN);
-    }
-}
-
 static void open_category(int cat, bool animate)
 {
     if (!s_frame || cat < 0 || cat >= AOS_SHELL_CAT_COUNT) {
-        s_open_folder[0] = '\0';
+        s_open_cat = -1;
         return;
     }
     if (s_folder_page) {
         lv_obj_delete(s_folder_page);
         s_folder_page = NULL;
     }
-    cell_t *cells = malloc(sizeof(cell_t) * AOS_MAX_APPS);
-    int count = cells ? category_apps(cat, cells, AOS_MAX_APPS, NULL) : 0;
     uint64_t t0 = aos_hal_uptime_ms();
-    /* always the list: one column of names reads best at 240 px */
-    s_folder_page = make_page(s_frame, AOS_LAUNCHER_LIST, cells, count, -1, cat);
-    aos_hal_log("ui", "category %d opened: %d apps, %u ms", cat, count,
+    s_folder_page = make_category_page(s_frame, cat);
+    aos_hal_log("ui", "category %d opened, %u ms", cat,
                 (unsigned)(aos_hal_uptime_ms() - t0));
-    free(cells);
-
-    snprintf(s_open_folder, sizeof(s_open_folder), "#%d", cat);
+    s_open_cat = cat;
     if (animate) {
         lv_obj_remove_flag(s_top, LV_OBJ_FLAG_HIDDEN);
-        slide_x(s_folder_page, AOS_SCREEN_W, 0, folder_shown_cb);
+        slide_x(s_folder_page, AOS_SCREEN_W, 0, page_shown_cb);
     } else {
         lv_obj_add_flag(s_top, LV_OBJ_FLAG_HIDDEN);
     }
@@ -832,7 +668,7 @@ static void open_category(int cat, bool animate)
 
 bool aos_launcher_close_folder(bool animate)
 {
-    s_open_folder[0] = '\0';
+    s_open_cat = -1;
     if (!s_folder_page) {
         return false;
     }
@@ -843,7 +679,7 @@ bool aos_launcher_close_folder(bool animate)
     }
     if (animate) {
         lv_anim_delete(page, anim_x_cb);
-        slide_x(page, lv_obj_get_x(page), AOS_SCREEN_W, folder_gone_cb);
+        slide_x(page, lv_obj_get_x(page), AOS_SCREEN_W, page_gone_cb);
     } else {
         lv_obj_delete(page);
     }

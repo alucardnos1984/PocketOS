@@ -401,6 +401,9 @@ page, and a battery complication for the faces from `aos_hal_batt_history()`.
 
 ### Reordering on the watch
 
+> Superseded in PocketOS Beta 1.1: `menu.txt` and the folders are gone (D-19)
+> and a long press on an app pins it as a favourite (docs/LAUNCHER.md).
+
 Long-press an icon to enter an edit mode, drag it to a new place, drop it on
 another app to make a folder, on a folder to put it inside. It writes the
 same `menu.txt` the portal writes (`aos_menu.h`), so the two never disagree.

@@ -1,5 +1,13 @@
 # The launcher's order and folders
 
+> **Retired in PocketOS Beta 1.1 (decision D-19).** `menu.txt`, folders, the
+> list/grid/honeycomb styles and the portal's `/menu` page are gone. The
+> launcher is the category home with favourites and recent apps:
+> [LAUNCHER.md](LAUNCHER.md). The exported `aos_menu_*` and `aos_folder_*`
+> names stay as stubs for module compatibility. This page is kept for its
+> history, and for the [256 apps](#256-apps) section, whose limits and
+> measurements still describe the loader and the chunked list building.
+
 The launcher shows its apps in the order the user chose, with folders, and the
 choice is made in the web portal at `/menu`. Folders are hexagons, so they are
 never mistaken for an app, whose icon is a circle. This came in with v0.5.0,

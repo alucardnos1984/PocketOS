@@ -19,7 +19,6 @@
 #include "aos_icon_ops.h"
 #include "aos_hal.h"
 #include "aos_internal.h"
-#include "aos_menu.h"
 #include "aos_control.h"
 #include "aos_watchface.h"
 #include "aos_i18n.h"
@@ -55,7 +54,6 @@ static bool       s_launcher_stale;   /* the contents changed with the menu open
 /* Defined further down, next to the rest of the menu handling; used from the
  * app registry, which comes before. */
 static void launcher_invalidate(void);
-static aos_launcher_style_t s_style = AOS_LAUNCHER_LIST;
 
 /* The HAL reports display state changes from its own task, so we cannot touch
  * LVGL there: we note the news down and apply it on the tick, which already
@@ -71,7 +69,6 @@ static char s_open_requested[48];
 static char s_face_requested[24];
 static char s_toast_requested[64];
 static volatile int  s_nav_requested;          /* aos_ui_nav_t */
-static volatile int  s_launcher_requested = -1;
 
 
 static lv_obj_t *s_watchface;
@@ -573,9 +570,9 @@ static void launcher_ensure(void)
      * of the UI whose cost grows with the card, and the number is how the
      * limit was chosen (docs/MENU.md). */
     uint64_t t0 = aos_hal_uptime_ms();
-    s_launcher = aos_launcher_create(s_stage, s_style);
-    aos_hal_log("ui", "launcher built: %d apps, style %d, %u ms", s_app_count,
-                (int)s_style, (unsigned)(aos_hal_uptime_ms() - t0));
+    s_launcher = aos_launcher_create(s_stage, AOS_LAUNCHER_LIST);
+    aos_hal_log("ui", "launcher built: %d apps, %u ms", s_app_count,
+                (unsigned)(aos_hal_uptime_ms() - t0));
     lv_obj_add_flag(s_launcher, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_y(s_launcher, AOS_SCREEN_H);
 }
@@ -602,6 +599,7 @@ void aos_ui_show_launcher(void)
 {
     aos_control_close(false);
     launcher_ensure();
+    aos_shell_launcher_sync();            /* new favourites or recent apps */
     if (s_launcher_visible) {
         return;
     }
@@ -699,6 +697,9 @@ bool aos_ui_open(const char *id)
     }
 
     s_current = app;
+    if (aos_shell_app_category(app->desc.id) >= 0) {
+        aos_shell_recent_note(app->desc.id);    /* only apps the launcher shows */
+    }
     launcher_hide();
     aos_ui_statusbar_set_visible(!fullscreen);
     if (!fullscreen) {
@@ -858,12 +859,11 @@ void aos_ui_request_menu(void)
     s_menu_requested = true;
 }
 
-/* menu.txt changed: read it again and rebuild the launcher, the same way the
- * icons do. A folder the new file no longer has closes by itself, since the
- * rebuild only reopens folders it can find. */
+/* The apps or their categories changed (the card's categories.txt, an app
+ * installed or removed): read the categories again and rebuild the
+ * launcher, the same way the icons do. Beta 1.1 (D-19): menu.txt is gone. */
 static void apply_menu(void)
 {
-    aos_menu_load();
     aos_shell_categories_load();
     bool was_visible = s_launcher_visible;
     if (s_launcher) {
@@ -911,9 +911,10 @@ void aos_ui_request_watchface(const char *id)
     snprintf(s_face_requested, sizeof(s_face_requested), "%s", id ? id : "");
 }
 
+/* Beta 1.1 (D-19): the list is the only style; kept for the modules. */
 void aos_ui_request_launcher_style(int style)
 {
-    s_launcher_requested = style;
+    (void)style;
 }
 
 void aos_ui_request_toast(const char *text)
@@ -949,12 +950,6 @@ static void portal_requests_tick(void)
         snprintf(id, sizeof(id), "%s", s_face_requested);
         s_face_requested[0] = '\0';
         aos_watchface_select(id);
-    }
-
-    int style = s_launcher_requested;
-    if (style >= 0) {
-        s_launcher_requested = -1;
-        aos_ui_launcher_set_style((aos_launcher_style_t)style);
     }
 
     if (s_icons_requested) {
@@ -1197,27 +1192,16 @@ static void apply_language(const char *code)
     aos_watchface_remount();
 }
 
+/* Beta 1.1 (D-19): the grid and the honeycomb are gone and the list is the
+ * only style. The names stay, for the modules that call them. */
 void aos_ui_launcher_set_style(aos_launcher_style_t style)
 {
-    if (style == s_style) {
-        return;
-    }
-    s_style = style;
-    aos_hal_pref_set_i32("launcher", (int32_t)style);
-    if (s_launcher) {
-        bool was_visible = s_launcher_visible;
-        lv_obj_delete(s_launcher);
-        s_launcher = NULL;
-        s_launcher_visible = false;
-        if (was_visible) {
-            aos_ui_show_launcher();
-        }
-    }
+    (void)style;
 }
 
 aos_launcher_style_t aos_ui_launcher_get_style(void)
 {
-    return s_style;
+    return AOS_LAUNCHER_LIST;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1880,7 +1864,6 @@ void aos_ui_init(void)
     aos_theme_init();
     aos_i18n_init();
     aos_icon_scan_files();      /* <id>.aic files on the card, docs/ICONS.md */
-    aos_menu_load();            /* order and folders, docs/MENU.md */
     aos_shell_categories_load();    /* PocketOS: the card's category overrides */
 
     lv_obj_t *screen = lv_screen_active();
@@ -1929,11 +1912,6 @@ void aos_ui_init(void)
 
     statusbar_build(screen);
     aos_ui_statusbar_set_visible(false);
-
-    int32_t saved_style = 0;
-    if (aos_hal_pref_get_i32("launcher", &saved_style)) {
-        s_style = (aos_launcher_style_t)saved_style;
-    }
 
     aos_hal_set_display_state_cb(display_state_cb);
     aos_ui_statusbar_refresh();

@@ -11,8 +11,10 @@ can change that, and how Home and Back move between the screens.
 ## What it shows
 
 Under the status bar, the PocketOS name ("Pocket" in white, "OS" in red),
-then eight tiles in two columns. Each tile has an icon, the category's name
-and how many apps it holds.
+then, when there are any, the **Favourites** and **Recent** rows, then eight
+tiles in two columns. Each tile has an icon, the category's name and how many
+apps it holds. With no favourites and no recent apps the home fits the
+screen exactly; with them, the tiles keep their size and the home scrolls.
 
 | Category | What goes in it |
 | --- | --- |
@@ -21,8 +23,8 @@ and how many apps it holds.
 | Wireless | Link, the BLE and Wi-Fi scanners, radar, flights |
 | Media | photos, video, music, pixel art, cameras, maps, 3D viewer |
 | Clock | alarms, calendar, timer, stopwatch, world clock, Pomodoro |
-| Files | nothing yet: no file manager exists (audit decision D-11) |
-| Live | Life, pets and animations |
+| Files | the File Manager (D-11) |
+| Live | Life, pets and animations, Rubber Duck (D-4) |
 | Settings | Settings |
 
 Tapping a tile opens the category: a list of its apps, with the category's
@@ -41,10 +43,10 @@ In this order:
    built-in app and the 74 loadable apps of the inventory.
 3. **Tools**, for any other app.
 
-The order inside a category is `menu.txt`'s (see [MENU.md](MENU.md)). An app
-hidden there is hidden here too. `menu.txt` folders no longer show on the
-device: every app is in a category. The portal's `/menu` page still edits
-the order and hidden apps.
+Inside a category the apps are sorted by their descriptor's `order` field,
+then by name. To hide an app, or to move it, the card's file names it (see
+below). `menu.txt`, which ordered the AmoledOS launcher and grouped apps into
+folders, is no longer read (D-19, below).
 
 ### Apps that need missing hardware
 
@@ -82,7 +84,8 @@ and skipped:
 [shell] categories: 3 from the card, 3 lines skipped
 ```
 
-The file is read at start-up and whenever `menu.txt` is reloaded. With no
+The file is read at start-up, and again when the firmware asks the UI to
+reload the menu (`aos_ui_request_menu()`, which modules can call). With no
 card, or with no file, the firmware's table alone decides. Nothing in the
 file can stop PocketOS from starting.
 
@@ -105,34 +108,92 @@ screen. Home is the new firmware-internal `aos_shell_go_home()`, which no
 module can reach. So the module symbol table and the compatibility
 identifier are unchanged.
 
-## What went away
+## Favourites and recent apps
 
-- **The launcher style.** List, grid and honeycomb are no longer offered,
-  in Settings or in the portal. The honeycomb's name also ran off the Settings
-  page at 240 px. The grid and honeycomb code is still in the firmware,
-  unused; removing it is a size clean-up for later.
-- **Folders on the device**, as above.
+- **Favourites.** Touch and hold an app in a category list to pin it; touch
+  and hold it again, in the list or on the home, to unpin it. A toast says
+  which happened. Up to 8; a ninth is refused with a toast, and nothing
+  changes. They show on the home in the order they were pinned, 4 icons to a
+  row.
+- **Recent.** The last 4 apps opened, newest first, in a row under the
+  favourites. An app that is already a favourite is not repeated there. Only
+  apps the launcher shows are noted (not hidden ones). Settings → Home screen
+  switches the row off, which also forgets it.
+- **Icons only.** At 240 px a row of four leaves 55 px a cell, where the
+  small font fitted four letters of a name ("Stop…", "Calc…"). The icon says
+  more, as on a dock.
+- **Saved** in the preferences `fav` and `recent`, each a comma-separated
+  list of app ids, and `recent_on`. The recent list is written only when its
+  order changes: opening the app already at the front writes nothing.
+  Nothing runs in the background.
+- **Missing apps.** An id whose app is not installed (a module off the card,
+  the card out) stays in the list and is simply not shown; it comes back with
+  the app. An id that could not be an app id (spaces, commas, 48 characters
+  or more) is dropped when the list is read.
+- **Clearing.** Settings → Home screen → Clear favourites, or Clear recent
+  apps. Each takes a second tap within three seconds.
+- **The home is rebuilt** only when a list changed since it was built, just
+  before the launcher shows: about 3 ms in the simulator.
+- **Backups.** The portal's backup carries `fav`, `recent` and `recent_on`
+  with the other preferences.
+- The functions are firmware-internal (`aos_shell_favorites*`,
+  `aos_shell_recent*` in `aos_shell.h`): `aos_shell_` names are not exported,
+  so the module symbol table and the compatibility identifier do not change.
 
-Settings → **Home screen** (formerly Menu) now says how sorting works and
-links to the portal's `/menu` page.
+## What went away (D-19)
 
-## Favourites and recents: the plan
+The AmoledOS launcher infrastructure, after checking nothing kept depends on
+it:
 
-Not built in Beta 1.1. The plan, for review:
+- **The launcher styles.** List, grid and honeycomb are gone; the category
+  list is the only layout. `aos_ui_launcher_set_style()` does nothing and
+  `aos_ui_launcher_get_style()` always says list. The saved `launcher`
+  preference is no longer read.
+- **`menu.txt`** (order, folders and hidden apps), its parser
+  (`aos_menu.c`), the folder icons (`aos_folder_icon.c`), their glyph font
+  and table (`aos_folder_font.c`, `aos_folder_glyphs.c`), the portal's
+  `/menu` page (`menu.html`), its glyph catalogue (`glifos.js`) and
+  `/api/menu`. The portal's backup no longer carries a menu; a `menu` in an
+  older backup file is ignored.
+- **The launcher style in the portal's Settings page** and the `menu` field
+  of `/api/ajustes`.
+- `tools/gen_folder_glyphs.py` is now `tools/gen_settings_glyphs.py`: it
+  only generates the Settings app's icon font, which stays.
 
-- **Recents.** The last four apps opened, as a row of small icons under the
-  PocketOS name. Kept in RAM and saved in NVS (`recent`, four ids) at most once
-  a minute, so it costs no flash wear per launch.
-- **Favourites.** Up to four apps pinned by holding an app in a category
-  list. Shown in the same row before the recents. Saved in NVS.
-- **Room.** The row takes about 56 px. The tiles shrink from 103 px to
-  about 89 px, which still fits the icon, the name and the count.
-- **Neither one** changes what a module can call, nor the compatibility
-  identifier.
+Removed from the image, measured in the link map against Beta 3: 133.2 KB
+(the `/menu` page 40.1 KB, the folder font 38.3 KB, the parser 29.5 KB, the
+portal's glyph catalogue 22.8 KB, the folder icons 2.0 KB, the glyph table
+0.5 KB). The stubs cost 0.24 KB. Favourites and recent apps add about 2 KB
+(`aos_shell_favorites.c`) and 0.9 KB in the launcher.
+
+**Compatibility.** These names were exported to the card's modules, and the
+modules' compatibility identifier is computed from the exported names. They
+stay, with the same signatures, as stubs in `aos_launcher_compat.c`
+(decision D-23): no menu file and no folder (`aos_menu_folder_count()` is 0),
+`aos_menu_root()` lists every app the launcher shows, `aos_menu_validate()`
+refuses with a message, the folder font has no glyphs and a folder icon is an
+empty object of the size asked for. No module in the repository uses any of
+them. The identifier is unchanged.
+
+Settings → **Home screen** explains favourites and recent apps, switches the
+recent row and clears either list.
 
 ## Validation
 
-In the simulator, at 240 × 536:
+In the simulator, at 240 × 536 (Beta 1.1, with D-19):
+
+- Home with 5 favourites and 3 recent apps (one of them also a favourite,
+  shown once): two strips, tiles pushed down, home scrolls. Layout audit: no
+  problem.
+- Home with a favourite that names no installed app, and one whose app is
+  hidden (Music, no speaker): neither shown, nothing else disturbed.
+- Long press on Activity in Tools: "Added to favourites", and after Back the
+  home shows it.
+- Opening Activity from Tools with Timer and Calculator recent: back on the
+  home the row is Activity, Timer, Calculator, and the preference says so.
+- Settings → Home screen: no layout problem.
+
+Earlier (Beta 1.1, before D-19):
 
 - The home screen and every category page: no overflow, clipping or
   off-screen object in the layout audit.

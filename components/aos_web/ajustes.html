@@ -48,15 +48,6 @@
       <span data-t="esferas_mod_pie">Instaladas en la memoria del reloj. Quitar una la borra de la memoria y de la tarjeta; sus ajustes quedan.</span></div>
     <div id="esferas-mod"></div>
   </div>
-  <!-- PocketOS: the home screen is the categories; no launcher style -->
-  <div class="ajuste" hidden>
-    <div class="texto"><b data-t="menu">Menú de apps</b></div>
-    <select id="menu">
-      <option value="0" data-t="menu_lista">Lista</option>
-      <option value="1" data-t="menu_grilla">Grilla</option>
-      <option value="2" data-t="menu_panal">Panal</option>
-    </select>
-  </div>
   <div class="ajuste">
     <div class="texto"><b data-t="aod">Siempre encendido</b>
       <span data-t="aod_pie">La hora se queda a la vista, atenuada, en vez de apagarse.</span></div>
@@ -205,7 +196,7 @@
   <h2 data-t="h_respaldo">Respaldo</h2>
   <div class="ajuste">
     <div class="texto"><b data-t="bajar_resp">Descargar un respaldo</b>
-      <span data-t="bajar_resp_pie">Todos los ajustes del reloj y de las apps, y el menú con sus carpetas, en un archivo.</span>
+      <span data-t="bajar_resp_pie">Todos los ajustes del reloj y de las apps, favoritos incluidos, en un archivo.</span>
       <label style="display:block;margin-top:6px"><input type="checkbox" id="resp-wifi">
         <span data-t="resp_wifi">Incluir la red wifi y su clave</span></label></div>
     <button id="bajar-resp" data-t="btn_bajar">Descargar</button>
@@ -251,7 +242,6 @@ const TR = {
     esferas_mod_pie: "Installed in the device's memory. Removing one deletes it from the memory and from the card; its settings stay.",
     quitar: "Remove", puesta: "on the device", quitada: "watchface removed",
     quitar_seguro: "Remove %s from the device and the card?",
-    menu: "App menu", menu_lista: "List", menu_grilla: "Grid", menu_panal: "Honeycomb",
     aod: "Always on", aod_pie: "The time stays visible, dimmed, instead of switching off.",
     aod_brillo: "Dimmed brightness",
     h_sonido: "Sound", volumen: "Volume", probar: "Test the speaker", b_beep: "Beep",
@@ -281,7 +271,7 @@ const TR = {
     dnd_prog: "Scheduled do not disturb", dnd_prog_pie: "Every day, between these two times.",
     dnd_horas: "From / to", dnd_activo: "active now",
     h_respaldo: "Backup", bajar_resp: "Download a backup",
-    bajar_resp_pie: "Every setting of the device and its apps, and the menu with its folders, in one file.",
+    bajar_resp_pie: "Every setting of the device and its apps, favourites included, in one file.",
     resp_wifi: "Include the Wi-Fi network and its password", btn_bajar: "Download",
     subir_resp: "Restore a backup",
     subir_resp_pie: "Touch calibration, battery, steps and the paired device belong to each device and are left alone.",
@@ -410,7 +400,6 @@ function pintar(s) {
     fila.append(n, b);
     lista.append(fila);
   }
-  $("menu").value = String(s.menu || 0);
 
   const tz = $("tz");
   tz.innerHTML = "";
@@ -485,15 +474,14 @@ const minutos = v => { const [h, m] = v.split(":").map(Number); return h * 60 + 
 $("dnd_desde").onchange = e => { if (e.target.value) guardar({ dnd_desde: minutos(e.target.value) }); };
 $("dnd_hasta").onchange = e => { if (e.target.value) guardar({ dnd_hasta: minutos(e.target.value) }); };
 
-/* El respaldo: las preferencias del reloj (/api/respaldo) y el menu
-   (/api/menu) en un solo archivo, que arma el navegador. Restaurar hace el
-   camino inverso: las preferencias vuelven como lineas simples, para que el
-   firmware no tenga que leer JSON, y el menu por su propia API. */
+/* The backup: the device's preferences (/api/respaldo) in one file the
+   browser puts together. Restoring goes the other way: the preferences go
+   back as plain lines, so the firmware needs no JSON parser. Since Beta 1.1
+   (D-19) there is no menu.txt: a "menu" in an older backup is ignored. */
 $("bajar-resp").onclick = async () => {
   try {
     const r = await fetch("/api/respaldo" + ($("resp-wifi").checked ? "?wifi=1" : ""));
     const d = await r.json();
-    d.menu = await (await fetch("/api/menu")).text();
     d.fecha = new Date().toISOString();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" }));
@@ -530,10 +518,6 @@ $("archivo-resp").onchange = async e => {
     const r = await fetch("/api/respaldo", { method: "POST", body: lineas.join("\n") + "\n" });
     if (!r.ok) throw new Error(await r.text());
     const res = await r.json();
-    if (typeof d.menu === "string") {
-      const rm = await fetch("/api/menu", { method: "POST", body: d.menu });
-      if (!rm.ok) throw new Error(await rm.text());
-    }
     if (confirm(t("resp_ok").replace("%n", res.aplicados))) {
       await fetch("/api/ota/restart", { method: "POST" });
     } else {
@@ -555,7 +539,6 @@ $("wifi").onchange = e => {
 };
 
 $("esfera").onchange = e => guardar({ esfera: e.target.value });
-$("menu").onchange = e => guardar({ menu: e.target.value });
 $("idioma").onchange = e => {
   aos.post("/api/lang", { code: e.target.value })
     .then(() => { aos.brindis(t("guardado")); setTimeout(() => location.reload(), 900); })
