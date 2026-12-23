@@ -122,7 +122,7 @@ static void refresh(void *ctx, const struct tm *now)
         lv_arc_set_value(face->battery, percent);
     }
 
-    snprintf(buf, sizeof(buf), _("%u pasos    %d%%"), (unsigned)steps, percent);
+    snprintf(buf, sizeof(buf), _("%u steps    %d%%"), (unsigned)steps, percent);
     lv_label_set_text(face->caption, buf);
 }
 
@@ -131,12 +131,18 @@ static void destroy(void *ctx)
     lv_free(ctx);
 }
 
-void aos_face_rings_get(aos_watchface_t *face)
+static bool rings_init(aos_watchface_t *face)
 {
     face->id      = "rings";
-    face->name    = N_("Anillos");
+    face->name    = N_("Rings");
     face->create  = create;
     face->refresh = refresh;
     face->set_aod = set_aod;
     face->destroy = destroy;
+    return true;
 }
+
+/* PocketOS Beta 1.1 (D-3): a module on the card since Beta 1.1, no longer
+ * built into the firmware. Same id as before, so a saved choice of it
+ * still finds it. */
+AOS_FACE_ENTRY(rings_init);

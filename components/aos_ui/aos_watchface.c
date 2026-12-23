@@ -788,14 +788,12 @@ static void register_builtin_once(void)
         return;
     }
     s_builtin_done = true;
+    /* PocketOS Beta 1.1 (D-3): Minimal is the only face in the firmware.
+     * The six inherited ones are modules on the card (faces/face_<id>/),
+     * registered by aos_dynapp like any other; aos_face_compat.c keeps their
+     * old entry points for the compatibility identifier. */
     void (*const getters[])(aos_watchface_t *) = {
-        aos_face_digital_get,
-        aos_face_analog_get,
         aos_face_minimal_get,
-        aos_face_rings_get,
-        aos_face_flip_get,
-        aos_face_binary_get,
-        aos_face_nixie_get,
     };
     for (unsigned i = 0; i < sizeof(getters) / sizeof(getters[0]); i++) {
         if (s_face_count >= AOS_MAX_WATCHFACES) {

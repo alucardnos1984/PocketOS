@@ -202,12 +202,18 @@ static void destroy(void *ctx)
     lv_free(ctx);
 }
 
-void aos_face_binary_get(aos_watchface_t *face)
+static bool binary_init(aos_watchface_t *face)
 {
     face->id      = "binary";
-    face->name    = N_("Binaria");
+    face->name    = N_("Binary");
     face->create  = create;
     face->refresh = refresh;
     face->set_aod = set_aod;
     face->destroy = destroy;
+    return true;
 }
+
+/* PocketOS Beta 1.1 (D-3): a module on the card since Beta 1.1, no longer
+ * built into the firmware. Same id as before, so a saved choice of it
+ * still finds it. */
+AOS_FACE_ENTRY(binary_init);
