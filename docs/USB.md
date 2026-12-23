@@ -53,8 +53,12 @@ And in the chip (`soc_caps.h`, `usb_wrap_ll.h`, `usb_serial_jtag_ll.h`):
   PHY belongs to the Serial-JTAG, `1` = to the OTG controller. `usb_new_phy()`
   flips it to OTG (`usb_wrap_ll_phy_enable_external(false)`), and the
   Serial-JTAG driver flips it back (`usb_serial_jtag_ll_phy_enable_external(false)`).
-  Nothing is burnt in eFuse: the choice is made at run time and survives
-  nothing — every reset boots with the PHY on Serial-JTAG.
+  Nothing is burnt in eFuse: the choice is made at run time. It lives in an
+  RTC register, so a power-on, the RESET button, an RTC watchdog or a
+  brownout put it back on the Serial-JTAG, but a software restart does not:
+  `esp_restart()` resets only the CPUs. *(Corrected in Beta 1.1: this line
+  used to say that every reset boots with the PHY on Serial-JTAG. See
+  [RELIABILITY.md](RELIABILITY.md#usb).)*
 * The ROM's download mode uses the Serial-JTAG side. The OTG side has a DFU
   and a CDC in ROM too, but only with the `USB_PHY_SEL` eFuse burnt, which is
   irreversible and would take the current flashing path away. Not planned.

@@ -131,6 +131,7 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 Work in progress, kept local until it is reviewed. Each stage is a separate commit.
 
 - **New version convention.** The machine-readable version is `1.0.0-beta.<major>[.<minor>]`; the screen shows "Beta 1.1". Several builds can share a version: the build ID tells them apart. Beta 1 to Beta 3 keep their numbers. Details: [docs/VERSIONING.md](docs/VERSIONING.md).
+- **USB console at start-up.** PocketOS no longer drops the USB pad at every start: only when the previous run left the PHY in an OTG mode. On Beta 2 the drop left a Windows host with a listed but silent port. Corrected offline, **not yet verified on the board**. Details: [docs/RELIABILITY.md](docs/RELIABILITY.md#usb), with the PSRAM and cold-boot findings.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 

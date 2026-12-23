@@ -148,6 +148,14 @@ static RTC_NOINIT_ATTR uint32_t s_step;
 static uint32_t s_boot_step;                /* what the previous life left, 0 if nothing */
 #define STEP(n) do { s_step_magic = STEP_MAGIC; s_step = (n); } while (0)
 
+/* Whether the previous life had the PHY on the OTG side: set before an OTG
+ * mode starts, cleared once the console is back. It covers the resets that
+ * also clear RTC_CNTL.usb_conf (an RTC watchdog or a brownout from an OTG
+ * mode): the mux is back on the Serial-JTAG then, but the computer may still
+ * hold the OTG device, so the boot still drops the pad. See aos_usb_init(). */
+#define OTG_MAGIC 0x4F544731u
+static RTC_NOINIT_ATTR uint32_t s_otg_magic;
+
 #define ROM_RING 8192
 static char             *s_rom_ring;        /* PSRAM; written from the TinyUSB task and its ISR */
 static volatile uint32_t s_rom_w;
@@ -169,14 +177,42 @@ void aos_usb_init(void)
 {
     s_boot_step = (s_step_magic == STEP_MAGIC) ? s_step : 0;
     STEP(0);
-    /* Pad down for a moment, as in phy_back_to_console(): after a reboot
-     * from an OTG mode the computer may still hold the OTG device's address
-     * (a reset is too short a detach for some hosts), and then the
-     * Serial-JTAG never enumerates until the cable is pulled. */
-    usb_serial_jtag_ll_phy_enable_pad(false);
-    usb_serial_jtag_ll_phy_enable_external(false);
-    vTaskDelay(pdMS_TO_TICKS(100));
-    usb_serial_jtag_ll_phy_enable_pad(true);
+    /* Pad down for a moment, as in phy_back_to_console(), ONLY when the
+     * previous run left the PHY on the OTG side. That happens after a
+     * software restart from an OTG mode: esp_restart() resets only the CPUs
+     * (esp_restart_noos(), esp_system/port/soc/esp32s3/system_internal.c),
+     * so the RTC_CNTL mux bits survive it, and nothing in the bootloader or
+     * the IDF start-up touches them with the Serial-JTAG console. The
+     * computer may then still hold the OTG device's address, and the
+     * Serial-JTAG never enumerates until the cable is pulled. A reset that
+     * does clear the mux from an OTG mode (an RTC watchdog, a brownout) is
+     * caught by s_otg_magic in RTC memory.
+     *
+     * Any other start (power-on, the RESET button, a restart, a panic or a
+     * watchdog from the console mode) finds the mux on the Serial-JTAG, which is
+     * already enumerated and talking to the computer: the ROM and the
+     * bootloader have just printed through it. Dropping the pad then is not
+     * a detach the host notices. On the 1.91-M with a Windows host
+     * (2026-12-23, docs/PHASE42G-FULL-FIRMWARE-FLASH.md 12.5) the port
+     * stayed listed, the connection was never reported lost, and nothing
+     * arrived after this point until the cable was pulled: the console and
+     * the flashing tools both went deaf. So it is skipped there. */
+    const uint32_t usb_conf = RTCCNTL.usb_conf.val;
+    const bool mux_on_otg = RTCCNTL.usb_conf.sw_hw_usb_phy_sel &&
+                            RTCCNTL.usb_conf.sw_usb_phy_sel;
+    const bool otg_life = (s_otg_magic == OTG_MAGIC);
+    const bool phy_left_on_otg = mux_on_otg || otg_life;
+    s_otg_magic = 0;
+    if (phy_left_on_otg) {
+        usb_serial_jtag_ll_phy_enable_pad(false);
+        usb_serial_jtag_ll_phy_enable_external(false);
+        vTaskDelay(pdMS_TO_TICKS(100));
+        usb_serial_jtag_ll_phy_enable_pad(true);
+    }
+    ESP_LOGI(TAG, "boot: rtc usb_conf 0x%08x, previous life %s, PHY %s",
+             (unsigned)usb_conf, otg_life ? "in an OTG mode" : "on the console",
+             phy_left_on_otg ? "pad dropped 100 ms to force a re-enumeration"
+                             : "on the Serial-JTAG: left as it is");
     /* TinyUSB logs through esp_rom_printf, from its ISR included. Level 1
      * (errors and asserts) only: at level 2 it prints on every transfer,
      * from the ISR, and disk mode died of the interrupt watchdog while the
@@ -1320,6 +1356,7 @@ bool aos_usb_mode_set(aos_usb_mode_t mode)
     STEP(11);
     if (s_mode != AOS_USB_CONSOLE) {
         phy_back_to_console();
+        s_otg_magic = 0;
         if (s_pm_lock) esp_pm_lock_release(s_pm_lock);
         s_mode = AOS_USB_CONSOLE;
         mem_line("back on the console");
@@ -1328,6 +1365,7 @@ bool aos_usb_mode_set(aos_usb_mode_t mode)
     bool ok = true;
     if (mode != AOS_USB_CONSOLE) {
         if (s_pm_lock) esp_pm_lock_acquire(s_pm_lock);
+        s_otg_magic = OTG_MAGIC;            /* before the PHY moves: a crash in the start counts */
         ok = (mode == AOS_USB_DEVICE) ? device_start()
            : (mode == AOS_USB_DISK)   ? disk_start()
            :                            host_start();
@@ -1335,6 +1373,7 @@ bool aos_usb_mode_set(aos_usb_mode_t mode)
             s_mode = mode;
         } else {
             phy_back_to_console();
+            s_otg_magic = 0;
             if (s_pm_lock) esp_pm_lock_release(s_pm_lock);
         }
         mem_line(ok ? aos_usb_mode_name(mode) : "mode failed, console");
