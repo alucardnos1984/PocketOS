@@ -36,6 +36,7 @@ void aos_apps_register_builtin(void)
         aos_app_life_get,
         aos_app_notifs_get,     /* the iPhone's notifications over Apple ANCS */
         aos_app_settings_get,
+        aos_shell_files_app_get,    /* PocketOS: Files (D-11) */
     };
 
     /* The loader's ceiling is what is left of AOS_MAX_APPS after this

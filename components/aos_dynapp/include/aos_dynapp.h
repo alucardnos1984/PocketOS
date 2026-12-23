@@ -53,6 +53,15 @@ bool aos_dynapp_is_dynamic(const char *app_id);
 bool aos_dynapp_module_app(const char *file, char *id, size_t id_len,
                            char *name, size_t name_len);
 
+/* PocketOS (Files, D-11): the ids of every app the module 'file' (a .so
+ * name, no path) brought, up to max; how many. */
+int aos_dynapp_module_apps(const char *file, char (*ids)[40], int max);
+
+/* PocketOS (Files, D-11): unregisters every app the module 'file' brought
+ * and closes it, so its file can be deleted. Refuses, changing nothing, if
+ * one of them is running (open or in the background). */
+bool aos_dynapp_unload_module(const char *file);
+
 
 /* --------------------------------------------------------------------------
  * Watchfaces from modules (v0.15.0, docs/FACES.md)

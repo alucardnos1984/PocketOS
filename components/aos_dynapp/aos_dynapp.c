@@ -937,6 +937,45 @@ bool aos_dynapp_unload(const char *app_id)
 }
 
 
+int aos_dynapp_module_apps(const char *file, char (*ids)[40], int max)
+{
+    int n = 0;
+    for (int i = 0; file && i < MAX_DYNAPPS; i++) {
+        if (s_apps[i].in_use && strcmp(s_apps[i].file, file) == 0) {
+            if (ids && n < max) {
+                snprintf(ids[n], 40, "%s", s_apps[i].id);
+            }
+            n++;
+        }
+    }
+    return n < max || !ids ? n : max;
+}
+
+bool aos_dynapp_unload_module(const char *file)
+{
+    if (!file) {
+        return false;
+    }
+    /* All or nothing: first make sure none of them is running. */
+    for (int i = 0; i < MAX_DYNAPPS; i++) {
+        if (s_apps[i].in_use && strcmp(s_apps[i].file, file) == 0) {
+            const aos_app_t *a = aos_ui_app_find(s_apps[i].id);
+            if (a && a->running) {
+                return false;
+            }
+        }
+    }
+    bool ok = true;
+    for (int i = 0; i < MAX_DYNAPPS; i++) {
+        if (s_apps[i].in_use && strcmp(s_apps[i].file, file) == 0) {
+            char id[sizeof(s_apps[i].id)];
+            snprintf(id, sizeof(id), "%s", s_apps[i].id);
+            ok = aos_dynapp_unload(id) && ok;
+        }
+    }
+    return ok;
+}
+
 /* Which modules are still loaded and how much executable memory they hold.
  *
  * An app with AOS_APP_FLAG_BACKGROUND is not destroyed on exit, so its .so

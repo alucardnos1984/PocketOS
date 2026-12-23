@@ -30,6 +30,10 @@ void aos_app_life_get(aos_app_t *app);
 void aos_app_notifs_get(aos_app_t *app);
 void aos_app_settings_get(aos_app_t *app);
 
+/* PocketOS: Files, the file manager (D-11). An aos_shell_ name: not lent to
+ * modules, so the compatibility identifier does not change. */
+void aos_shell_files_app_get(aos_app_t *app);
+
 /* Alarm service: it has to be called periodically from the main loop so the
  * alarms sound even with the app closed. */
 void aos_alarm_service_tick(void);

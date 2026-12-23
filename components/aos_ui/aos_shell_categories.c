@@ -146,6 +146,9 @@ static const cat_entry_t TABLE[] = {
     { "aos.timer",       AOS_SHELL_CAT_CLOCK, 0 },
     { "aos.worldclock",  AOS_SHELL_CAT_CLOCK, 0 },
 
+    /* Files: the file manager (D-11) */
+    { "aos.files",       AOS_SHELL_CAT_FILES, 0 },
+
     /* Live: pets, animations */
     { "aos.life",        AOS_SHELL_CAT_LIVE, 0 },
     { "demo.claudito",   AOS_SHELL_CAT_LIVE, 0 },
