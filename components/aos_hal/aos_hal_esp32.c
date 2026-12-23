@@ -180,7 +180,7 @@ static bool          s_aod_enabled = true;
 static int           s_aod_brightness = 10;
 static uint32_t      s_active_s = 0;        /* 0 = AOD_TIMEOUT_MS / OFF_NO_AOD_MS */
 static uint32_t      s_aod_s    = OFF_TIMEOUT_MS / 1000;   /* 0 = never          */
-static bool          s_raise_wake = true;
+static bool          s_raise_wake = false;  /* Beta 1.1 (D-21): off until chosen */
 static void        (*s_display_cb)(aos_display_state_t state);
 static char          s_board_name[48] = "desconocida";
 

@@ -500,7 +500,7 @@ void aos_hal_activity(void)
 
 /* Same timing policy as the board; called by the simulator's loop. */
 static uint32_t s_active_s = 0, s_aod_s = 300;
-static bool s_raise_wake = true;
+static bool s_raise_wake = false;   /* Beta 1.1 (D-21): off until chosen */
 
 void aos_hal_raise_wake_enable(bool on)
 {
