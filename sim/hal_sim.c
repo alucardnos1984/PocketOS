@@ -103,11 +103,31 @@ uint64_t aos_hal_uptime_ms(void)
 
 /* -------------------------------------------------------------------------- */
 
+/* The simulator stands in for the 1.91-M as it is today: no battery, so the
+ * board can only be running from USB and there is no percentage (the board's
+ * aos_board_pmu_read() does the same). AOS_SIM_BATTERY=<percent> fits a
+ * battery and runs on it, to see the other power states (Beta 1.1). */
+static bool sim_battery_fitted(void)
+{
+    const char *b = getenv("AOS_SIM_BATTERY");
+    return b && *b;
+}
+
 bool aos_hal_battery_read(aos_battery_t *out)
 {
     if (!out) {
         return false;
     }
+    if (!sim_battery_fitted()) {
+        memset(out, 0, sizeof(*out));
+        out->percent     = -1;
+        out->voltage     = 4.35f;        /* the charger's output on the pin */
+        out->current     = NAN;
+        out->temperature = NAN;
+        out->usb_present = true;
+        return true;
+    }
+    s_battery = (float)atoi(getenv("AOS_SIM_BATTERY"));
     /* drops 1% every 30 s so the indicator can be seen moving */
     float drained = (float)aos_hal_uptime_ms() / 30000.0f;
     float level = s_battery - drained;
@@ -120,7 +140,7 @@ bool aos_hal_battery_read(aos_battery_t *out)
     out->current     = -142.0f;
     out->temperature = 28.5f;
     out->charging    = false;
-    out->usb_present = true;
+    out->usb_present = false;
     return true;
 }
 
@@ -2837,7 +2857,7 @@ bool aos_hal_power_info(aos_power_info_t *out)
     out->vbus                  = batt.usb_present ? 5.02f : 0.0f;
     out->vsys                  = batt.voltage;
     out->board_temperature     = 27.4f;
-    out->battery_present       = true;
+    out->battery_present       = sim_battery_fitted();
     out->charge_ma             = s_sim_battery_care ? 150 : 300;
     out->charge_target_mv      = s_sim_battery_care ? 4100 : 4200;
     out->warn_pct              = 10;

@@ -27,6 +27,7 @@
 #include "aos_pair_ui.h"
 #include "aos_access.h"   /* the portal asks the watch to let a browser in */
 #include "aos_shell.h"    /* PocketOS: CONFIG_AOS_PHONE_LINK, the power line */
+#include "aos_fonts.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -128,11 +129,21 @@ static void statusbar_build(lv_obj_t *parent)
     lv_obj_remove_flag(s_statusbar, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(s_statusbar, LV_OBJ_FLAG_CLICKABLE);
 
-    s_sb_time = aos_label(s_statusbar, "--:--", aos_font_small, AOS_C_TEXT);
-    lv_obj_align(s_sb_time, LV_ALIGN_LEFT_MID, 26, 0);
+    /* PocketOS on a narrow, square-cornered panel (the 1.91-M, 240 px):
+     * the 26 px margins were for a round-cornered screen, and the power line
+     * ("USB Powered") is wider than a percentage, so the radios sit after
+     * the time instead of in the middle. Wider screens keep the old layout. */
+    const bool narrow = AOS_SCREEN_W < 300;
+    const int32_t margin = narrow ? 10 : 26;
 
-    s_sb_batt = aos_label(s_statusbar, "", aos_font_small, AOS_C_DIM);
-    lv_obj_align(s_sb_batt, LV_ALIGN_RIGHT_MID, -26, 0);
+    s_sb_time = aos_label(s_statusbar, "--:--", aos_font_small, AOS_C_TEXT);
+    lv_obj_align(s_sb_time, LV_ALIGN_LEFT_MID, margin, 0);
+
+    /* 14 px on the narrow panel: "USB Powered" is 135 px in the 20 px
+     * font and would run into the radios. */
+    s_sb_batt = aos_label(s_statusbar, "", narrow ? &aos_montserrat_14 : aos_font_small,
+                          AOS_C_DIM);
+    lv_obj_align(s_sb_batt, LV_ALIGN_RIGHT_MID, -margin, 0);
 
     /* The two radios go together in a centred row, and they are hidden with
      * LV_OBJ_FLAG_HIDDEN rather than by emptying their text.
@@ -151,11 +162,15 @@ static void statusbar_build(lv_obj_t *parent)
     s_sb_radios = lv_obj_create(s_statusbar);
     lv_obj_remove_style_all(s_sb_radios);
     lv_obj_set_size(s_sb_radios, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_align(s_sb_radios, LV_ALIGN_CENTER, 0, 0);
+    if (narrow) {
+        lv_obj_align(s_sb_radios, LV_ALIGN_LEFT_MID, margin + 54, 0);
+    } else {
+        lv_obj_align(s_sb_radios, LV_ALIGN_CENTER, 0, 0);
+    }
     lv_obj_set_flex_flow(s_sb_radios, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(s_sb_radios, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(s_sb_radios, 10, 0);
+    lv_obj_set_style_pad_column(s_sb_radios, narrow ? 6 : 10, 0);
     lv_obj_remove_flag(s_sb_radios, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(s_sb_radios, LV_OBJ_FLAG_CLICKABLE);
 
@@ -177,17 +192,25 @@ void aos_ui_statusbar_refresh(void)
     snprintf(buf, sizeof(buf), "%02d:%02d", now.tm_hour, now.tm_min);
     lv_label_set_text(s_sb_time, buf);
 
-    aos_battery_t batt;
-    if (aos_hal_battery_read(&batt) && batt.percent >= 0) {
-        char text[24];
-        snprintf(text, sizeof(text), "%s%d%%",
-                 batt.charging ? LV_SYMBOL_CHARGE " " : "", batt.percent);
-        lv_label_set_text(s_sb_batt, text);
-        lv_obj_set_style_text_color(s_sb_batt,
-                                    batt.percent <= 15 ? AOS_C_RED : AOS_C_DIM, 0);
+    /* The power line (aos_shell_power.c): "USB Powered" with a plug while
+     * no battery is configured, never a percentage then; the percentage on
+     * battery; charging only where the hardware confirms it. */
+    aos_shell_power_t pw;
+    aos_shell_power_get(&pw);
+    char ptext[48], text[64];
+    aos_shell_power_text(&pw, ptext, sizeof(ptext));
+    if (pw.kind == AOS_SHELL_POWER_USB) {
+        snprintf(text, sizeof(text), LV_SYMBOL_USB " %s", ptext);
+    } else if (pw.kind == AOS_SHELL_POWER_BATTERY) {
+        snprintf(text, sizeof(text), "%s%s",
+                 pw.charging ? LV_SYMBOL_CHARGE " " : "", ptext);
     } else {
-        lv_label_set_text(s_sb_batt, "");
+        text[0] = '\0';
     }
+    if (strcmp(lv_label_get_text(s_sb_batt), text) != 0) {
+        lv_label_set_text(s_sb_batt, text);
+    }
+    lv_obj_set_style_text_color(s_sb_batt, pw.low ? AOS_C_RED : AOS_C_DIM, 0);
 
     radios_refresh();
 }

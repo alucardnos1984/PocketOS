@@ -15,6 +15,27 @@ the board's schematic, Waveshare's `90_axp2101_pmu` example and their Arduino
 `components/aos_board/axp2101.c` did until then. The numbers marked *measured*
 were read on a board; the rest come from the datasheet and are marked as such.
 
+## The power line (PocketOS Beta 1.1)
+
+Sections 1 onward describe the inherited AXP2101 board. The Waveshare 1.91-M
+has no PMU. On it, PocketOS shows power through one function,
+`aos_shell_power_get()` in `components/aos_ui/aos_shell_power.c`. The status
+bar and the lock screen both use it, so they cannot disagree.
+
+| State | What is shown |
+| --- | --- |
+| No battery configured (`CONFIG_AOS_BOARD_BATTERY_FITTED` off, the default) | A plug icon and **USB Powered**. Never a percentage: with no cell, the battery pin reads the charger's output, and the board can only be running from USB or the 5 V pin. |
+| Battery configured, USB plugged in | **USB Powered**. On USB the pin reads the charger, so no percentage. |
+| Battery configured, on battery | The percentage, in red at or below the warning level |
+| Charging | Shown only where the hardware reports the charger's state (a PMU). The 1.91-M has no charge-status signal, so it never claims charging. `aos_board_pmu_read()` no longer guesses charging from "data host + voltage below 4.15 V". |
+
+The battery restrictions are unchanged. No battery is connected, and the
+firmware cannot set the charge current
+([PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md)).
+
+The simulator stands in for the board without a battery.
+`AOS_SIM_BATTERY=<percent>` fits one, so the other states can be seen.
+
 ## 1. What was there
 
 The firmware's driver read five things from the PMU — percentage, VBAT, VBUS,

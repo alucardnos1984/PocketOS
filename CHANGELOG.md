@@ -138,6 +138,7 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - The board has no speaker, so there is nothing for the Sound page to control.
   - The exported functions stay, so the module symbol table and the compatibility identifier are unchanged.
   - The audit behind this: [docs/BETA11-OS-AUDIT.md](docs/BETA11-OS-AUDIT.md).
+- **"USB Powered" in the status bar.** With no battery configured, the status bar shows a plug and "USB Powered" instead of a percentage. With a battery, it shows the percentage. Charging is shown only where the hardware confirms it, which the 1.91-M cannot, so it is no longer guessed from the voltage. Details: [docs/POWER.md](docs/POWER.md#the-power-line-pocketos-beta-11).
 - **English only.** PocketOS no longer offers Spanish or German, on the device or in the portal.
   - Saved language choices are ignored.
   - Every built-in screen and every app and watchface name is in English.

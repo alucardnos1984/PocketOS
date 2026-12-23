@@ -379,10 +379,13 @@ bool aos_board_pmu_read(aos_pmu_state_t *out)
     out->board_temperature = NAN;
     out->battery_present   = fitted;                /* declared, not detected */
     out->usb_present       = !fitted || host;
-    /* An estimate, and only with a cell: a data host and a voltage below
-     * the charger's float. */
-    out->charging          = fitted && host && v.vbat_mv < 4150;
-    out->charge_state      = out->charging ? 2 /* CC */ : 5 /* idle */;
+    /* Never claimed. The 1.91-M has no charge-status signal the firmware
+     * can read, and a voltage below the charger's float with a data host
+     * attached is a guess, not a measurement: Beta 1.1 does not infer
+     * charging from voltage (docs/POWER.md, "The power line"). The
+     * shell shows the state as unknown instead. */
+    out->charging          = false;
+    out->charge_state      = 5 /* idle: the AXP2101 enum has no "unknown" */;
     out->percent           = fitted ? percent_from_mv(v.vbat_mv) : -1;
     out->valid             = true;
     return true;
