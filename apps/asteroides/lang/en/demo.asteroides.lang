@@ -1,0 +1,91 @@
+# demo.asteroides: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.asteroides.lang.
+Ajustes	Settings
+Campaña	Campaign
+Campaña nueva	New campaign
+Cañón	Cannon
+Con el dedo: donde lo apoyás nace una palanca. Arrastrá y la nave gira hacia donde apuntás; llevado más allá de la mitad, además empuja. Sin nada que la frene, la nave sigue de largo: para parar hay que darse vuelta y empujar.	With your finger: a stick appears where you put it down. Drag and the ship turns towards where you point; pushed past halfway, it also thrusts. With nothing to slow it, the ship keeps going: to stop, turn around and thrust.
+Con la inclinación: inclinar el reloj a un lado o al otro hace girar la nave, y un dedo en cualquier lugar de la pantalla empuja.	With tilt: tilting the device to one side or the other turns the ship, and a finger anywhere on the screen thrusts.
+Controles: inclinación	Controls: tilt
+Cómo se juega	How to play
+Difícil	Hard
+El %d.º mejor	%d. best
+El Coloso	The Colossus
+El cañón dispara solo. Dos toques rápidos son el salto, que te lleva a un lugar despejado y tarda en volver a cargarse. El botón redondo de arriba pausa.	The cannon fires by itself. Two quick taps are the jump, which takes you to a clear spot and takes a while to recharge. The round button at the top pauses.
+Empezar la campaña de cero	Start the campaign over
+Fácil	Easy
+Imán	Magnet
+La Colmena	The Hive
+La Serpiente	The Serpent
+La campaña son doce sectores, con un jefe cada cuatro. El arcade son oleadas sin fin y el récord.	The campaign is twelve sectors, with a boss every four. Arcade is endless waves and the high score.
+La campaña vuelve a empezar	The campaign starts again
+Las rocas comunes se parten en dos, las violetas en tres. Las de metal aguantan varios tiros. Las naranjas explotan y se llevan lo que tienen cerca. Las verdes se te pegan: cada una te frena y tres te aplastan; un salto o un escudo te las sacan.	Common rocks split in two, violet ones in three. Metal ones take several shots. Orange ones explode and take out what is near them. Green ones stick to you: each one slows you down and three crush you; a jump or a shield gets them off.
+Los cristales y las mejoras quedan	Crystals and upgrades are kept
+Los doce sectores, limpios. Ahora, el arcade.	All twelve sectors cleared. Now, arcade.
+Los enemigos y las rocas grandes dejan mejoras: disparo triple, escudo, rayo e imán. Los cristales se juntan pasando cerca y en la campaña se gastan en el taller entre sectores.	Enemies and big rocks drop upgrades: triple shot, shield, beam and magnet. Crystals are collected by passing close, and in the campaign you spend them in the workshop between sectors.
+Menú	Menu
+Música: no	Music: off
+Música: sí	Music: on
+No hay memoria para el juego	Not enough memory for the game
+Probar el sector otra vez	Try the sector again
+Repetir el sector	Replay the sector
+Récord	High score
+Récord del arcade: %d (oleada %d)	Arcade high score: %d (wave %d)
+Sacudidas: sí	Shake: on
+Salir al menú	Back to the menu
+Sin naves	No ships left
+Sonido: sí	Sound: on
+Una nave más	One more ship
+Vacío	Empty
+cada sector empieza con escudo	every sector starts with a shield
+dispara más seguido y más lejos	fires more often and further
+el salto carga antes	the jump recharges sooner
+empuja más y llega más rápido	more thrust and a higher top speed
+los cristales vienen de más lejos	crystals come from further away
+una vida más para lo que queda	one more life for the rest of the run
+¡Campaña completa!	Campaign complete!
+¡Cuidado!	Watch out!
+¡Récord nuevo!	New high score!
+Ámbar	Amber
+Índigo	Indigo
+# Beta 1.1: English for the strings that had none.
+%d puntos y %d cristales	%d points and %d crystals
+Abismo	Abyss
+Al sector %d	To sector %d
+Aurora	Aurora
+Blindaje	Armour
+Ceniza	Ash
+Controles: dedo	Controls: finger
+Coral	Coral
+Cristales: %d	Crystals: %d
+Cuarzo	Quartz
+Dificultad: %s	Difficulty: %s
+Disparo triple	Triple shot
+Empezar de nuevo	Start again
+Escudo	Shield
+Faltan cristales	Not enough crystals
+Forja	Forge
+Jade	Jade
+Magma	Magma
+Motor	Engine
+Nave extra (%d)  ·  %d	Extra ship (%d)  ·  %d
+Normal	Normal
+Oleada	Wave
+Oleada %d  ·  %d puntos	Wave %d  ·  %d points
+Otra vez	Again
+Panal	Honeycomb
+Pausa	Pause
+Rayo	Beam
+Sacudidas: no	Shaking: off
+Salto	Jump
+Sector	Sector
+Sector %d  ·  %d puntos	Sector %d  ·  %d points
+Sector %d, oleada %d de %d  ·  %d puntos	Sector %d, wave %d of %d  ·  %d points
+Sector limpio	Sector clear
+Seguir	Continue
+Seguir: sector %d	Continue: sector %d
+Sonido: no	Sound: off
+Taller	Workshop
+Volver	Back
+completo	complete
+Asteroides	Asteroids

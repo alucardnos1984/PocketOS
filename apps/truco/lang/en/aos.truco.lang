@@ -1,0 +1,32 @@
+# aos.truco: the module's English (PocketOS Beta 1.1, Section 6).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.truco.lang.
+# The calls (envido, real envido, falta envido, truco, retruco, vale cuatro)
+# are the names of the plays and keep their names; see the note in truco.c.
+RE TRUCO	RETRUCO
+QUIERO	ACCEPT
+NO QUIERO	DECLINE
+AL MAZO	FOLD
+ME VOY AL MAZO	I FOLD
+VOS	YOU
+ELLOS	THEM
+NOS	US
+MANO	FIRST
+PIE	LAST
+ESPERANDO A %s	WAITING FOR %s
+tengo %d	I have %d
+ENVIDO NO QUERIDO: %d PARA %s	ENVIDO DECLINED: %d FOR %s
+%d A %d: %d PARA %s	%d TO %d: %d FOR %s
+LA MANO ES DE %s  (+%d)	THE HAND GOES TO %s  (+%d)
+%s LA PARTIDA  %d-%d	%s THE GAME  %d-%d
+GANASTE	YOU WON
+PERDISTE	YOU LOST
+SE DESINCRONIZO	OUT OF SYNC
+SE PERDIO EL ENLACE	THE LINK WAS LOST
+SE FUE %s	%s LEFT
+Sin memoria	Out of memory
+CONTRA QUIEN?	AGAINST WHOM?
+LA MAQUINA	THE MACHINE
+Sin enlace: jugas contra la maquina	No link: you play against the machine
+BUSCANDO A %s	LOOKING FOR %s
+LA PAREJA	THE PARTNER
+Toca de nuevo para dejar la mano	Tap again to leave the hand

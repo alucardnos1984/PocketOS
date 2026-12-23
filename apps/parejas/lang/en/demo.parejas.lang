@@ -1,0 +1,59 @@
+# demo.parejas: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.parejas.lang.
+%s salió del juego	%s left the game
+Buscando al otro reloj...	Looking for the other device...
+Cancelar	Cancel
+Contra el otro reloj, por turnos	Against the other device, taking turns
+Contra reloj	Time trial
+Distraída	Absent-minded
+El enlace no arrancó	The link did not start
+El tablero lo elige el anfitrión	The host chooses the board
+Encontrá los pares	Find the pairs
+La máquina piensa...	The machine is thinking...
+Menú	Menu
+Máquina	Machine
+Récord	Record
+Se cortó	Disconnected
+Se desincronizó con %s	Out of sync with %s
+Sin memoria	Out of memory
+Sin pareja: apareá los relojes en Enlace	Not paired: pair the devices in Link
+Sin señal de %s	No signal from %s
+Sonido: sí	Sound: on
+Todos los pares, con pocos intentos	All the pairs, in few tries
+Todos los pares, lo antes posible	All the pairs, as fast as possible
+el otro reloj	the other device
+¡Ganaste!	You won!
+¡Listo!	Done!
+¡Par!	Pair!
+¡Par! Seguís vos	Pair! Your turn again
+¡Par! Sigue jugando	Pair! It plays again
+¡Récord nuevo!	New record!
+# Beta 1.1: English for the strings that had none.
+%s quiere otra	%s wants another
+Animales	Animals
+Atenta	Attentive
+De a dos	Two players
+Empate	Draw
+Empezar de nuevo	Start again
+Esperando a %s...	Waiting for %s...
+Formas	Shapes
+Frutas	Fruit
+Infalible	Infallible
+Intentos	Tries
+Jugar	Play
+Memoriosa	Sharp memory
+Nivel	Level
+Otra	Another
+Parejas	Pairs
+Pares	Pairs
+Partidas	Games
+Pausa	Pause
+Perdiste	You lost
+Revancha	Rematch
+Seguir	Continue
+Sonido: no	Sound: off
+Tiempo	Time
+Tu turno	Your turn
+Turno de %s	%s's turn
+Vos	You
+intentos	tries

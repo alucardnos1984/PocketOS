@@ -1,0 +1,12 @@
+# aos.qr: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.qr.lang.
+Demasiado largo para un QR	Too long for a QR code
+Deslizá hacia arriba para ver más	Swipe up to see more
+El reloj no tiene una red guardada	The device has no saved network
+Sin conexión	Not connected
+# Beta 1.1: English for the strings that had none.
+Enlace	Link
+Mi WiFi	My Wi-Fi
+Mi contacto	My contact
+Mostrar QR	Show QR
+Tu contacto y tus enlaces se cargan en	Your contact and links are set up at

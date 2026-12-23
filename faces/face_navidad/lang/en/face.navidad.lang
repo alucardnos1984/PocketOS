@@ -1,0 +1,14 @@
+# face.navidad: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.navidad.lang.
+falta 1 día para Año Nuevo	1 day to New Year
+falta 1 día para Navidad	1 day to Christmas
+faltan %d días para Año Nuevo	%d days to New Year
+faltan %d días para Navidad	%d days to Christmas
+faltan %d h %02d min para Año Nuevo	%d h %02d min to New Year
+faltan %d h %02d min para Navidad	%d h %02d min to Christmas
+faltan %d min para Año Nuevo	%d min to New Year
+faltan %d min para Navidad	%d min to Christmas
+¡Feliz Año Nuevo!	Happy New Year!
+¡Feliz Navidad!	Merry Christmas!
+# Beta 1.1: English for the strings that had none.
+Navidad	Christmas

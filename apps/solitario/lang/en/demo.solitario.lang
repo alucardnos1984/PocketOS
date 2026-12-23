@@ -1,0 +1,52 @@
+# demo.solitario: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.solitario.lang.
+Con solución	Solvable
+El reloj no tiene la fecha.	The device does not have the date.
+Esta mano ya no tiene solución.	This hand can no longer be solved.
+Estadísticas	Statistics
+Estándar	Standard
+La mano está perdida.	The hand is lost.
+Mano del día	Hand of the day
+Menú	Menu
+No hay jugadas.	No moves.
+Pasá a la pila de abajo la última carta de una columna si es uno más o uno menos que la de arriba; el as no sigue al rey. Cuando no haya ninguna, tocá el mazo. Se gana vaciando las siete columnas.	Move the last card of a column to the pile below if it is one higher or one lower than the top card; the ace does not follow the king. When there is none, tap the stock. You win by emptying the seven columns.
+Pasá a la pila de abajo una carta destapada que sea uno más o uno menos que la de arriba; el as va con el rey y con el dos. Cuando no haya ninguna, tocá el mazo. Se gana limpiando los tres picos, y cuantas más cartas seguidas sin tocar el mazo, más puntos.	Move a face-up card to the pile below if it is one higher or one lower than the top card; the ace goes with the king and with the two. When there is none, tap the stock. You win by clearing the three peaks, and the more cards in a row without touching the stock, the more points.
+Pirámide	Pyramid
+Pirámide: mazo	Pyramid: stock
+Sacá parejas de cartas libres que sumen 13: la J vale 11, la Q 12, y el rey sale solo. Una carta está libre si no la tapa ninguna de la fila de abajo; la de arriba del descarte también juega. Tocá el mazo para dar vuelta otra. Se gana desarmando la pirámide.	Remove pairs of free cards that add up to 13: the J is worth 11, the Q 12, and the king goes on its own. A card is free if no card of the row below covers it; the top of the discard pile plays too. Tap the stock to turn another. You win by taking the pyramid apart.
+Sin límite	No limit
+Sin puntaje	No score
+Sí	Yes
+Todas las cartas están a la vista. En las columnas se baja de a una alternando colores; las cuatro celdas de la izquierda guardan una carta cada una y las bases de la derecha se llenan por palo, del as al rey. Tocá una carta para mandarla a su mejor lugar, o dos veces para mandarla a la base; o arrastrala.	All the cards are face up. In the columns you build down one at a time, alternating colours; the four cells on the left hold one card each and the foundations on the right are filled by suit, from ace to king. Tap a card to send it to its best place, or twice to send it to the foundation; or drag it.
+del día	of the day
+¡Ganaste!	You won!
+# Beta 1.1: English for the strings that had none.
+3 vueltas	3 passes
+Barajando...	Shuffling...
+Deshacer	Undo
+Ganadas	Won
+Jugadas	Played
+Mano nueva	New hand
+Mejor puntaje	Best score
+Mejor racha	Best streak
+Mejor tiempo	Best time
+Mirar	Look
+No quedan jugadas	No moves left
+Nueva	New
+Otra mano	Another hand
+Pista	Hint
+Puntaje	Score
+Racha	Streak
+Reglas	Rules
+Reiniciar	Restart
+Salir	Quit
+Seguir	Continue
+Solitario	Solitaire
+Sonido	Sound
+Tiempo jugado	Time played
+Volver	Back
+de	of
+mov.	moves
+movidas	moves
+puntos	points
+racha	streak

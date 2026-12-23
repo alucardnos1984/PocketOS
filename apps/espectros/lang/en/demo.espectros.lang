@@ -1,0 +1,42 @@
+# demo.espectros: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.espectros.lang.
+Atrapá	Catch
+Dejá el dedo apoyado	Keep your finger down
+Fácil	Easy
+La pantalla es una ventana: girá el cuerpo y mové el reloj para mirar alrededor. Lo que apuntás al empezar es adelante.\n\nLa flecha del borde señala el fantasma más cercano a la mira, aunque esté a tu espalda, y el zumbido sube cuando te acercás.\n\nFácil: con un fantasma en la mira, se engancha; tocá la pantalla en cualquier lado.\nNormal: sostenelo en la mira hasta que se cargue.\n\nTímido: se aleja si lo apuntás; seguilo hasta que se canse. Parpadeante: atrapalo cuando se ve. Violeta: solo aparece si te quedás quieto. El grande, al final de cada nivel, pide sostenerlo más.\n\nSentado: los fantasmas quedan adelante y a los costados.\n\nEl botón recentra la vista; apretado largo, pausa.	The screen is a window: turn your body and move the device to look around. Where you point when you start is ahead.\n\nThe arrow on the edge points to the ghost nearest the sight, even behind you, and the buzz rises as you get closer.\n\nEasy: with a ghost in the sight, it locks on; tap anywhere on the screen.\nNormal: hold it in the sight until it charges.\n\nShy: it moves away if you aim at it; follow it until it tires. Flickering: catch it while it shows. Violet: it only appears if you keep still. The big one, at the end of each level, must be held longer.\n\nSeated: the ghosts stay ahead and to the sides.\n\nThe button recentres the view; a long press pauses.
+Llenando el cielo de fantasmas...	Filling the sky with ghosts...
+Menú	Menu
+Mirá alrededor: girá y mové el reloj	Look around: turn and move the device
+No hay memoria para el cielo	Not enough memory for the sky
+Récord	Record
+Sin fin	Endless
+Sin récord todavía	No record yet
+Sostenelo en la mira	Hold it in the sight
+¡El grande!	The big one!
+¡Enganchado! Tocá la pantalla	Locked on! Tap the screen
+¡Es tímido! Seguilo hasta que se canse	It is shy! Follow it until it tires
+¡Nivel superado!	Level complete!
+¡Récord nuevo!	New record!
+¡Se acabó el tiempo!	Time is up!
+¡Se escapó!	It got away!
+# Beta 1.1: English for the strings that had none.
+Espectros	Specters
+Jugar	Play
+Nivel	Level
+Niveles	Levels
+Normal	Normal
+Oleada	Wave
+Otra vez	Again
+Parado	Standing
+Pausa	Pause
+Quedate quieto	Keep still
+Recentrado	Recentred
+Recentrar	Recentre
+Se escaparon demasiados	Too many got away
+Seguir	Continue
+Sentado	Seated
+Silencio	Silence
+Volver	Back
+Zumbido	Buzz
+atrapados	caught
+puntos	points

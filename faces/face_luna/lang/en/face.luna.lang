@@ -1,0 +1,32 @@
+# face.luna: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.luna.lang.
+llena en %d días	full in %d days
+llena mañana	full tomorrow
+nueva en %d días	new in %d days
+nueva mañana	new tomorrow
+# Beta 1.1: English for the strings that had none.
+Abril	April
+Agosto	August
+Cuarto creciente	First quarter
+Cuarto menguante	Last quarter
+Diciembre	December
+Enero	January
+Febrero	February
+Gibosa creciente	Waxing gibbous
+Gibosa menguante	Waning gibbous
+Julio	July
+Junio	June
+Llena	Full
+Luna	Moon
+Luna creciente	Waxing crescent
+Luna llena	Full moon
+Luna menguante	Waning crescent
+Luna nueva	New moon
+Marzo	March
+Mayo	May
+Noviembre	November
+Nueva	New
+Octubre	October
+Septiembre	September
+llena hoy	full today
+nueva hoy	new today

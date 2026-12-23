@@ -1,0 +1,25 @@
+# demo.sorteos: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.sorteos.lang.
+Armalas desde el portal:	Make them in the portal:
+Salió el %d	It's %d
+Sin repetir: no	No repeats: off
+Sin repetir: sí	No repeats: on
+Todavía no hay listas.	There are no lists yet.
+o sacudí el reloj	or shake the device
+¡Salieron todos!	All have been drawn!
+# Beta 1.1: English for the strings that had none.
+%d nombre	%d name
+%d nombres	%d names
+CARA	HEADS
+CECA	TAILS
+Cara %d  ·  Ceca %d	Heads %d  ·  Tails %d
+GIRAR	SPIN
+LANZAR	TOSS
+Lista	List
+Moneda	Coin
+Nombres	Names
+Otra vuelta: vuelven todos	Another round: all are back
+Ruleta	Wheel
+SACAR	DRAW
+antes:	before:
+quedan %d de %d	%d of %d left

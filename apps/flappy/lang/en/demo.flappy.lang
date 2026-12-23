@@ -4,3 +4,6 @@ tocar para empezar\nrecord  %d	tap to start\nbest  %d
 Perdiste	You lost
 Pausa	Paused
 tocar para reiniciar	tap to restart
+# Beta 1.1: English for the strings that had none.
+%d puntos\nnuevo record!	%d points\nnew record!
+%d puntos\nrecord  %d	%d points\nrecord  %d

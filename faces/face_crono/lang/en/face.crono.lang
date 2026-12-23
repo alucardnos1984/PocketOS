@@ -1,0 +1,5 @@
+# face.crono: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.crono.lang.
+CRONÓGRAFO	CHRONOGRAPH
+# Beta 1.1: English for the strings that had none.
+Crono	Chrono

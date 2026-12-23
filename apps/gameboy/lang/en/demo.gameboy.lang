@@ -1,0 +1,38 @@
+# demo.gameboy: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.gameboy.lang.
+Copiá archivos .gb o .gbc a la carpeta	Copy .gb or .gbc files to the folder
+El archivo es demasiado grande	The file is too large
+El parlante está ocupado	The speaker is busy
+Este tipo de cartucho no está soportado	This type of cartridge is not supported
+Guardado rápido	Quick save
+Guardar	Save
+La app no trae juegos: usá los tuyos.	The app has no games: use your own.
+No hay juegos	No games
+No hay memoria	Not enough memory
+No hay nada guardado	Nothing saved
+No hay tarjeta	No card
+No se pudo abrir el archivo	The file could not be opened
+No se pudo abrir el juego	The game could not be opened
+No se pudo cargar el juego	The game could not be loaded
+No se pudo guardar	Could not save
+No se pudo leer el juego	The game could not be read
+Para este juego vale al volver a abrirlo	For this game it applies when you open it again
+Sí	Yes
+Tocá otra vez para reiniciar	Tap again to restart
+Tocá para volver	Tap to go back
+¿Seguro?	Sure?
+# Beta 1.1: English for the strings that had none.
+Cargando...	Loading...
+Cargar	Load
+Continuar	Continue
+Este juego es solo de color	This game is colour only
+Gris	Grey
+Guardando...	Saving...
+No es un juego de Game Boy	Not a Game Boy game
+Paleta	Palette
+Partida guardada	Game saved
+Reiniciar	Restart
+Salir	Quit
+Seguir	Continue
+Sonido	Sound
+Verde	Green

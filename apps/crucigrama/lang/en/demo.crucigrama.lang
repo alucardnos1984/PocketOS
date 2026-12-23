@@ -1,0 +1,63 @@
+# demo.crucigrama: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.crucigrama.lang.
+%d crucigramas, uno por día	%d crosswords, one a day
+%d letras no van: están en rojo	%d letters are wrong: they are in red
+%s (el del reloj)	%s (the device's)
+Alemán	German
+Crucigrama de otro día: no cuenta para la racha	Another day's crossword: it does not count for the streak
+Días anteriores	Previous days
+El crucigrama de hoy	Today's crossword
+En %s, con ayuda	In %s, with help
+En %s, sin ayuda	In %s, without help
+Español	Spanish
+Falta crucigrama.pak en la tarjeta	crucigrama.pak is missing from the card
+Idioma de los crucigramas	Crossword language
+Inglés	English
+La grilla está llena, pero algo no cuadra	The grid is full, but something does not fit
+Menú	Menu
+Miércoles	Wednesday
+Racha: %d días	Streak: %d days
+Racha: %d · mejor: %d\nResueltos: %d · sin ayuda: %d	Streak: %d · best: %d\nSolved: %d · without help: %d
+Racha: 1 día	Streak: 1 day
+Revelar la letra	Reveal the letter
+Revelar la palabra	Reveal the word
+Revisar la grilla	Check the grid
+Se baja con la app desde la Tienda del portal	Copy it to the card together with the app
+Seguir sin ayuda	Go on without help
+Sin empezar	Not started
+Sábado	Saturday
+Todo lo escrito está bien	Everything written is correct
+Una letra no va: está en rojo	One letter is wrong: it is in red
+Verde: resuelto. Amarillo: con ayuda.\nNaranja: empezado. Azul: hoy.	Green: solved. Yellow: with help.\nOrange: started. Blue: today.
+¡Resuelto!	Solved!
+# Beta 1.1: English for the strings that had none.
+%s %d de %s	%s %d %s
+Abril	April
+Agosto	August
+Anteriores	Previous
+Crucigrama	Crossword
+D	S
+Diciembre	December
+Domingo	Sunday
+Empezado, %s	Started, %s
+Enero	January
+Febrero	February
+J	T
+Jueves	Thursday
+Julio	July
+Junio	June
+L	M
+Lunes	Monday
+M	T
+Martes	Tuesday
+Marzo	March
+Mayo	May
+Noviembre	November
+Octubre	October
+Resuelto en %s	Solved in %s
+Septiembre	September
+V	F
+Vertical	Down
+Horizontal	Across
+Viernes	Friday
+X	W

@@ -1,0 +1,38 @@
+# aos.vuelos: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.vuelos.lang.
+1 avión	1 plane
+Buscando la ruta...	Looking up the route...
+Elegí tu ciudad en Clima	Choose your city in Weather
+Esperando la hora	Waiting for the time
+Los aviones llegan con la red	Planes arrive with the network
+Ningún avión cerca	No planes nearby
+Sin memoria	Out of memory
+Sin ubicación	No location
+Sin wifi	No Wi-Fi
+sin radio	no radio
+sin red	no network
+sin respuesta	no answer
+# Beta 1.1: English for the strings that had none.
+%d aviones	%d planes
+Aviones	Planes
+Buscando aviones...	Looking for planes...
+Demasiadas consultas	Too many requests
+Error %d, reintentando	Error %d, retrying
+NO	NW
+O	W
+Pasa encima	Overhead
+Reintentando...	Retrying...
+Ruta desconocida	Unknown route
+SO	SW
+adsb.fi no responde	adsb.fi does not answer
+adsb.fi pide esperar	adsb.fi asks to wait
+ahora	now
+altura	altitude
+distancia	distance
+emergencia	emergency
+en tierra	on the ground
+hace %u min	%u min ago
+hace %u s	%u s ago
+militar	military
+secuestro	hijack
+velocidad	speed

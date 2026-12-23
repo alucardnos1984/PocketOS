@@ -1,0 +1,29 @@
+# demo.notas: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.notas.lang.
+(nota vacía)	(empty note)
+Café	Coffee
+Cómo se usa	How to use it
+Escribilas desde el portal:	Write them in the portal:
+La borraron desde el portal	It was deleted in the portal
+La nota es muy larga: se ve el principio	The note is very long: the beginning is shown
+Las notas y las listas se escriben en el portal:	Notes and lists are written in the portal:
+Lista vacía	Empty list
+Lista vacía: agregá ítems en el portal	Empty list: add items in the portal
+No se pudo guardar en la tarjeta	Could not save to the card
+Nota vacía	Empty note
+Sin título	Untitled
+Súper	Groceries
+Tocá un ítem de una lista para tacharlo, y otra vez para destacharlo.	Tap an item of a list to cross it out, and again to uncross it.
+Todavía no hay notas ni listas.	There are no notes or lists yet.
+y %d más: el reloj muestra %d	and %d more: the device shows %d
+¡Todo tachado!	All crossed out!
+¿Borrar %d? Tocá otra vez	Delete %d? Tap again
+¿Borrar 1? Tocá otra vez	Delete 1? Tap again
+# Beta 1.1: English for the strings that had none.
+Leche	Milk
+Limpiar tachados (%d)	Clear crossed out (%d)
+Pan	Bread
+Quedan %d de %d	%d of %d left
+Todo tachado (%d)	All crossed out (%d)
+Tomates	Tomatoes
+Yerba	Tea

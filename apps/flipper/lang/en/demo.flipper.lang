@@ -1,0 +1,42 @@
+# demo.flipper: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.flipper.lang.
+Arrastrá hacia abajo	Drag down
+Cómo se juega	How to play
+FIN DEL JUEGO	GAME OVER
+Fin del juego	Game over
+Menú	Menu
+No hay memoria para la mesa	Not enough memory for the table
+Preparando la mesa...	Setting up the table...
+Récord	Record
+Sin récord todavía	No record yet
+Sí	Yes
+Tocá a la izquierda o a la derecha: las paletas. Con dos dedos, las dos.\nCon la bola en el lanzador, arrastrá hacia abajo en el borde derecho y soltá.\nSacudí el reloj para mover la mesa: si te pasás, es TILT.\nEl botón pausa.	Tap left or right: the flippers. With two fingers, both.\nWith the ball in the launcher, drag down on the right edge and let go.\nShake the device to nudge the table: overdo it and it is TILT.\nThe button pauses.
+¡BOLA EXTRA!	EXTRA BALL!
+¡COMBO!	COMBO!
+¡CUIDADO!	CAREFUL!
+¡JACKPOT!	JACKPOT!
+¡MULTIBOLA!	MULTIBALL!
+¡Récord nuevo!	New record!
+¡SALVADA!	SAVED!
+¡TIRO PERFECTO!	PERFECT SHOT!
+¡TIRÁ DE NUEVO!	SHOOT AGAIN!
+# Beta 1.1: English for the strings that had none.
+BOLA	BALL
+BOLA EXTRA ENCENDIDA	EXTRA BALL LIT
+BOLA TRABADA	BALL LOCKED
+BONO	BONUS
+Empezar de nuevo	Start again
+Fuerte	Strong
+Jugar	Play
+MULTIPLICADOR	MULTIPLIER
+Normal	Normal
+Otra vez	Again
+Pausa	Pause
+REBOTE LISTO	BOUNCE READY
+Sacudir	Nudge
+Salir	Quit
+Seguir	Continue
+Sonido	Sound
+Suave	Gentle
+TRABA ENCENDIDA	LOCK LIT
+Volver	Back

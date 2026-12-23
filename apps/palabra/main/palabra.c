@@ -98,7 +98,7 @@ typedef struct {
     lv_obj_t *box, *lbl;
 } kb_key_t;
 
-static const char *const LANG_NAME[PAL_LANGS] = { "Español", "English", "Deutsch" };
+static const char *const LANG_NAME[PAL_LANGS] = { N_("Español"), N_("English"), N_("Deutsch") };
 static const char *const LANG_CODE[PAL_LANGS] = { "ES", "EN", "DE" };
 
 /* the rows of each layout, '1' enter and '2' delete */
@@ -289,8 +289,8 @@ static void build_menu(void)
     char buf[96];
     const pal_stats_t *st = &S.sv.st[S.lang];
     int streak = pal_stats_streak(st, S.today);
-    if (streak > 0) snprintf(buf, sizeof buf, _("%s · racha %d"), LANG_NAME[S.lang], streak);
-    else snprintf(buf, sizeof buf, "%s", LANG_NAME[S.lang]);
+    if (streak > 0) snprintf(buf, sizeof buf, _("%s · racha %d"), _(LANG_NAME[S.lang]), streak);
+    else snprintf(buf, sizeof buf, "%s", _(LANG_NAME[S.lang]));
     line(p, buf, &aos_montserrat_16, C_DIM, 48, 300);
 
     int y = 80, x = 34, w = 300, h = 52, step = 60;
@@ -329,7 +329,7 @@ static void build_menu(void)
     lv_obj_t *b = button(p, B_LANG, x, y, w, h, C_BTN);
     lv_obj_t *l = label(b, _("Idioma"), &aos_montserrat_20, C_TEXT);
     lv_obj_align(l, LV_ALIGN_LEFT_MID, 16, 0);
-    l = label(b, S.sv.lang_pref ? LANG_NAME[S.sv.lang_pref - 1] : _("Del reloj"), &aos_montserrat_20,
+    l = label(b, S.sv.lang_pref ? _(LANG_NAME[S.sv.lang_pref - 1]) : _("Del reloj"), &aos_montserrat_20,
               0x5AB0FF);
     lv_obj_align(l, LV_ALIGN_RIGHT_MID, -16, 0);
     y += step;

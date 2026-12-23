@@ -1,0 +1,34 @@
+# demo.respirar: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.respirar.lang.
+%d respiración	%d breath
+En total: %d sesión, %d min	In total: %d session, %d min
+Exhalá	Breathe out
+Inhalá	Breathe in
+Menos de un minuto: no suma a la racha	Less than a minute: it does not count for the streak
+Menú	Menu
+Racha: %d día	Streak: %d day
+Racha: %d días	Streak: %d days
+Sin hora no hay racha	Without the time there is no streak
+Sostené	Hold
+Sostené vacío	Hold empty
+Todavía sin racha	No streak yet
+día seguido	day in a row
+días seguidos	days in a row
+# Beta 1.1: English for the strings that had none.
+%d respiraciones	%d breaths
+Caja	Box
+Coherencia	Coherence
+Empezar	Start
+En total: %d sesiones, %d min	In total: %d sessions, %d min
+Listo	Done
+Mejor racha: %d	Best streak: %d
+Otra vez	Again
+Pausa	Pause
+Preparate	Get ready
+Propio	Custom
+Respirar	Breathe
+Seguir	Continue
+Terminar	Finish
+Un ciclo: %d s	One cycle: %d s
+hoy: %d	today: %d
+mejor: %d	best: %d

@@ -1,0 +1,66 @@
+# demo.mate: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.mate.lang.
+%s  Racha: %d día	%s  Streak: %d day
+%s  Racha: %d días	%s  Streak: %d days
+Así se resolvía	This was the solution
+Bien. Seguí.	Good. Go on.
+Falta mate.pak en la tarjeta	mate.pak is missing from the card
+Juegan blancas: la mejor jugada	White to play: the best move
+Juegan negras: la mejor jugada	Black to play: the best move
+La solución...	The solution...
+Llevala a la casilla azul	Move it to the blue square
+Mate en 2 · racha: %d día	Mate in 2 · streak: %d day
+Mate en 2 · racha: %d días	Mate in 2 · streak: %d days
+Mate en 2 · sin racha	Mate in 2 · no streak
+Mejor racha: %d · táctica: %d de %d	Best streak: %d · tactics: %d of %d
+Menú	Menu
+Mové la pieza azul	Move the blue piece
+No es esa. Probá otra.	Not that one. Try another.
+No se pudo leer el problema	The puzzle could not be read
+Problema del día	Puzzle of the day
+Resuelto · racha: %d día	Solved · streak: %d day
+Resuelto · racha: %d días	Solved · streak: %d days
+Resuelto, con ayuda	Solved, with help
+Sonido: sí	Sound: on
+Táctica	Tactics
+Ver la solución	Show the solution
+atracción	decoy
+coronación	promotion
+desviación	deflection
+mate de la coz	smothered mate
+mate del pasillo	back-rank mate
+¡Mate!	Checkmate!
+¡Mate! Con ayuda	Checkmate! With help
+¡Nivel completo! Vuelve a empezar	Level complete! Starting again
+¡Resuelto!	Solved!
+# Beta 1.1: English for the strings that had none.
+%d de %d	%d of %d
+%d puntos	%d points
+Bien. Ahora, mate en %d	Good. Now, mate in %d
+Bien...	Good...
+CATDR	NBRQK
+Dificultad %d	Difficulty %d
+Juegan blancas: mate en %d	White to play: mate in %d
+Juegan negras: mate en %d	Black to play: mate in %d
+Mate en 1	Mate in 1
+Mate en 2	Mate in 2
+Mate en 3	Mate in 3
+Mate en dos	Mate in two
+Pausa	Pause
+Pista	Hint
+Problema %d de %d · dificultad %d	Problem %d of %d · difficulty %d
+Problemas de lichess.org (CC0)	Problems from lichess.org (CC0)
+Saltar	Skip
+Seguir	Continue
+Siguiente	Next
+Sonido: no	Sound: off
+ataque descubierto	discovered attack
+captura al paso	en passant
+clavada	pin
+enfilada	skewer
+enroque	castling
+horquilla	fork
+jaque doble	double check
+pieza colgada	hanging piece
+sacrificio	sacrifice
+final	endgame

@@ -1,0 +1,32 @@
+# demo.hockey: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.hockey.lang.
+Apareá los relojes en Enlace	Pair the devices in Link
+Buscando al otro reloj...	Looking for the other device...
+Contra el reloj	Against the device
+Difícil	Hard
+El enlace no arrancó	The link did not start
+El mazo sigue al dedo	The mallet follows your finger
+El otro reloj dejó el partido	The other device left the match
+Esperando al otro reloj...	Waiting for the other device...
+Fácil	Easy
+Menú	Menu
+Pausó el otro reloj	The other device paused
+Que abra Hockey y elija Entre dos relojes	Ask them to open Hockey and choose Two devices
+Se cortó el enlace	The link was cut
+Sin memoria	Out of memory
+Sin pareja	Not paired
+Sin señal del otro reloj	No signal from the other device
+¡GOL!	GOAL!
+# Beta 1.1: English for the strings that had none.
+Crack	Ace
+Entre dos relojes	Two devices
+Ganados	Won
+Ganaste	You won
+Gol en contra	Goal against
+Normal	Normal
+Partido a 7 goles	Match to 7 goals
+Pausa	Pause
+Perdidos	Lost
+Perdiste	You lost
+Revancha	Rematch
+Seguir	Continue

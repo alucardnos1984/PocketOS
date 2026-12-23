@@ -1,0 +1,123 @@
+# demo.sudoku: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.sudoku.lang.
+%s · récord	%s · record
+Ajustes	Settings
+Armando el tablero	Building the board
+Cancelar	Cancel
+Clásico	Classic
+Combinaciones de la jaula	Cage combinations
+Desafío del día	Daily challenge
+Difícil	Hard
+Días seguidos ganando: %u (récord %u)\nMonedas ganadas: %u	Days in a row won: %u (record %u)\nCoins won: %u
+El %d de la celda marcada no va ahí. Aplicar lo borra.	The %d in the marked cell does not go there. Apply erases it.
+El próximo ya va a estar listo	The next one will be ready soon
+El tablero está lleno, pero hay errores	The board is full, but there are mistakes
+En %d columnas el %s sólo puede ir en las mismas %d filas: sale del resto de esas filas.	In %d columns the %s can only go in the same %d rows: it leaves the rest of those rows.
+En %d filas el %s sólo puede ir en las mismas %d columnas: sale del resto de esas columnas.	In %d rows the %s can only go in the same %d columns: it leaves the rest of those columns.
+En esta %s el %d sólo puede ir acá.	In this %s the %d can only go here.
+En esta %s el %s sólo puede ir dentro de una caja: sale del resto de esa caja.	In this %s the %s can only go inside one box: it leaves the rest of that box.
+En esta %s el %s sólo pueden ir en las celdas marcadas: ahí sale todo lo demás.	In this %s the %s can only go in the marked cells: everything else leaves them.
+En esta caja el %s sólo puede ir sobre una %s: sale del resto de esa %s.	In this box the %s can only go along one %s: it leaves the rest of that %s.
+En esta celda sólo puede ir el %d: los demás números ya están en su fila, su columna o su caja.	Only %d can go in this cell: the other numbers are already in its row, its column or its box.
+Entre la celda del medio y sus dos puntas, alguna es %d: el %d sale de las celdas que ven a las tres.	Of the middle cell and its two ends, one is %d: %d leaves the cells that see all three.
+Es la única celda vacía de su %s: le falta el %d.	It is the only empty cell of its %s: it is missing %d.
+Espera a que el reloj tenga hora	Waiting for the clock to have the time
+Esta jaula suma %d: con lo que ya hay alrededor sólo le entran el %s. Lo demás sale.	This cage adds up to %d: with what is already around it only %s fit. The rest leaves.
+Fácil	Easy
+Gasta más batería	Uses more battery
+Jaulas chicas y únicos	Small cages and singles
+Jaulas que suman	Cages that add up
+La celda del medio tiene dos opciones y cada una obliga a una punta a ser %d. Una de las dos puntas lo es: el %d sale de las celdas que ven a las dos.	The middle cell has two options and each forces one end to be %d. One of the two ends is: %d leaves the cells that see both.
+La regla del 45	The rule of 45
+Las celdas marcadas sólo pueden ser %s, entre todas: esos números salen del resto de la %s.	Between them, the marked cells can only be %s: those numbers leave the rest of the %s.
+Lo puesto sale de las notas	What is placed leaves the notes
+Menú	Menu
+Miércoles	Wednesday
+Neón	Neon
+No hay nada que sugerir	There is nothing to suggest
+No hay un paso simple que explicar desde acá: la celda marcada es un %d.	There is no simple step to explain from here: the marked cell is a %d.
+Notas automáticas	Automatic notes
+Océano	Ocean
+Pantalla encendida	Screen stays on
+Para empezar	To begin
+Salir al menú	Back to the menu
+Seguí la cadena: en cada línea llena, uno de los dos es cierto; en cada punteada, no pueden serlo los dos. Una de las dos puntas es cierta, así que lo tachado sale.	Follow the chain: on each solid line, one of the two is true; on each dotted one, they cannot both be. One of the two ends is true, so what is crossed out leaves.
+Si la celda marcada no fuera %d, siguiendo la cadena terminaría siéndolo: es un %d.	If the marked cell were not %d, following the chain it would end up being it: it is a %d.
+Sin ayudas	No help
+Sin errores	No mistakes
+Sin marcarlos se gana más	You win more without marking them
+Sin memoria	Out of memory
+Sin pistas	No hints
+Sin repetir en las diagonales	No repeats on the diagonals
+Sábado	Saturday
+Sí	Yes
+Toda %s suma 45. Las jaulas que caen enteras adentro dejan %d para la celda marcada: es un %d.	Every %s adds up to 45. The cages wholly inside it leave %d for the marked cell: it is a %d.
+Toda %s suma 45. Las jaulas que caen enteras adentro dejan %d para las celdas marcadas: sólo les entran el %s.	Every %s adds up to 45. The cages wholly inside it leave %d for the marked cells: only %s fit.
+Trío desnudo	Naked triple
+Trío oculto	Hidden triple
+Tríos, X-Wing, alas	Triples, X-Wing, wings
+Ya está resuelto. Mañana hay otro.	Already solved. There is another one tomorrow.
+¡Resuelto!	Solved!
+¿Comprar?	Buy?
+Última celda libre	Last free cell
+Único candidato	Single candidate
+Único lugar	Single place
+Únicos	Singles
+# Beta 1.1: English for the strings that had none.
+ y 	 and
+%s · %s · %u errores	%s · %s · %u mistakes
+%s · %s · 1 error	%s · %s · 1 mistake
+9×9, cinco niveles	9×9, five levels
+A tiempo	Timed
+Ala XY	XY-Wing
+Ala XYZ	XYZ-Wing
+Aplicar	Apply
+Bloqueos y pares	Locks and pairs
+Bosque	Forest
+Cadena corta	Short chain
+Cadena larga	Long chain
+Cadenas largas	Long chains
+Candidatos bloqueados	Locked candidates
+Cerrar	Close
+Continuar	Continue
+Cuarteto desnudo	Naked quad
+Cuarteto oculto	Hidden quad
+Cuartetos, cadenas cortas	Quads, short chains
+Domingo	Sunday
+Empezar de nuevo	Start again
+En uso	In use
+Experto	Expert
+Faltan %u monedas	%u more coins needed
+Fila, columna y caja	Row, column and box
+Jaulas grandes, todo	Large cages, everything
+Jaulas medianas, pares	Medium cages, pairs
+Jueves	Thursday
+Limpiar notas	Clear notes
+Lunes	Monday
+Madera	Wood
+Maestro	Master
+Marcar errores	Mark mistakes
+Martes	Tuesday
+Medio	Medium
+Monedas	Coins
+Noche	Night
+Otro	Another
+Papel	Paper
+Par desnudo	Naked pair
+Par oculto	Hidden pair
+Pausa	Pause
+Pez espada	Swordfish
+Pista	Hint
+Racha	Streak
+Rehacer	Redo
+Resaltar vecinas	Highlight neighbours
+Seguir	Continue
+Tablero	Board
+Temas	Themes
+Un error	One mistake
+Usar	Use
+Viernes	Friday
+caja	box
+columna	column
+fila	row
+racha %u	streak %u

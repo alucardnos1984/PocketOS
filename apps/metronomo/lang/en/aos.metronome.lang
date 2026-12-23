@@ -1,0 +1,12 @@
+# aos.metronome: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.metronome.lang.
+Compás	Time signature
+El parlante está ocupado	The speaker is busy
+Seguí tocando al tempo	Keep tapping in time
+# Beta 1.1: English for the strings that had none.
+%d toques: %d BPM	%d taps: %d BPM
+Bip	Beep
+Clic	Click
+Madera	Wood
+Sonido	Sound
+Toque	Tap

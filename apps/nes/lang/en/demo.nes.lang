@@ -1,0 +1,28 @@
+# demo.nes: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.nes.lang.
+Copiá archivos .nes a la carpeta	Copy .nes files to the folder
+El archivo es demasiado grande	The file is too large
+Guardar partida	Save game
+MENÚ	MENU
+No hay juegos	No games
+No hay memoria	Not enough memory
+No se pudo abrir el archivo	The file could not be opened
+No se pudo cargar el juego	The game could not be loaded
+No se pudo guardar	Could not save
+Salir del juego	Quit the game
+Sonido: sí	Sound: on
+Tocá para volver	Tap to go back
+# Beta 1.1: English for the strings that had none.
+%d juegos	%d games
+1 juego	1 game
+Cargando...	Loading...
+Cargar partida	Load game
+Juego reiniciado	Game restarted
+Mapper %d no soportado	Mapper %d not supported
+No es un juego de NES	Not a NES game
+No se pudo cargar	Could not load
+Partida cargada	Game loaded
+Partida guardada	Game saved
+Reiniciar	Restart
+Seguir	Continue
+Sonido: no	Sound: off

@@ -1,0 +1,39 @@
+# face.info: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.info.lang.
+Infográfica	Infographic
+RELOJ	CLOCK
+Reloj	Clock
+Sin alarma	No alarm
+Sin avisos	No notifications
+Sin iPhone	No iPhone
+Sin lugar	No place
+# Beta 1.1: English for the strings that had none.
+ALARMA	ALARM
+AVISOS	NOTIFICATIONS
+Algo nublado	Partly cloudy
+Avisos	Notifications
+CARGA	CHARGE
+Cargando	Charging
+Clima	Weather
+Creciente	Waxing
+Cuarto creciente	First quarter
+Cuarto menguante	Last quarter
+Despejado	Clear
+Gibosa creciente	Waxing gibbous
+Gibosa menguante	Waning gibbous
+LUNA	MOON
+Llovizna	Drizzle
+Lluvia	Rain
+Luna llena	Full moon
+Luna nueva	New moon
+Menguante	Waning
+Niebla	Fog
+Nieve	Snow
+Nublado	Cloudy
+SEG	SEC
+Tormenta	Storm
+de %lu pasos	of %lu steps
+en %d h	in %d h
+en %d h %d min	in %d h %d min
+en %d min	in %d min
+segundos	seconds

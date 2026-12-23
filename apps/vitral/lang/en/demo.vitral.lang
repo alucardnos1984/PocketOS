@@ -1,0 +1,66 @@
+# demo.vitral: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.vitral.lang.
+Caen piezas de vidrio de tres y de cinco cuadros. Una fila completa se rompe y suma puntos; varias juntas suman más.	Glass pieces of three and five squares fall. A complete row breaks and scores points; several at once score more.
+Corazón	Heart
+Cómo se juega	How to play
+Deslizá a los costados para mover la pieza y hacia abajo para bajarla. Un golpe rápido hacia abajo la tira y uno hacia arriba la guarda. Un toque la gira: a la derecha en la mitad derecha, al revés en la izquierda. Tocá la guardada para cambiarla.	Swipe sideways to move the piece and down to lower it. A quick flick down drops it and one up holds it. A tap turns it: clockwise on the right half, the other way on the left. Tap the held piece to swap it.
+En Opciones se puede mover la pieza inclinando el reloj. El botón pausa.	In Options the piece can be moved by tilting the device. The button pauses.
+Maratón	Marathon
+Menú	Menu
+Montañas	Mountains
+Quedó vidrio sin llenar. Deshacé la última o empezá de nuevo.	Some glass was left unfilled. Undo the last one or start again.
+RÉCORD	RECORD
+Récord:	Record:
+Se acabaron las piezas	No pieces left
+Se llenó el vitral	The window is full
+Sombra de la pieza	Piece shadow
+Una fila completa de un solo color es un vitral: vale el triple y se lleva también la fila de abajo. El vidrio transparente va con cualquier color.	A complete row of a single colour is a stained-glass row: it is worth triple and also takes the row below. Clear glass goes with any colour.
+con el dedo	with your finger
+sí	on
+¡Récord nuevo!	New record!
+¡Tiempo!	Time!
+¡Vitral completo!	Window complete!
+¡Vitral!	Stained glass!
+Árbol	Tree
+# Beta 1.1: English for the strings that had none.
+%d filas, %d vitrales, nivel %d	%d rows, %d windows, level %d
+Barco	Boat
+Casa	House
+Cohete	Rocket
+Contrarreloj	Time trial
+Corona	Crown
+Deshacer	Undo
+Empezar de nuevo	Start again
+Escalera	Stairs
+FILAS	ROWS
+Flecha	Arrow
+Gato	Cat
+Gota	Drop
+Listo	Done
+Mover	Move
+NIVEL	LEVEL
+Nivel %d	Level %d
+Nivel inicial	Starting level
+Niveles	Levels
+Opciones	Options
+Otra vez	Again
+PIEZAS	PIECES
+Pausa	Pause
+Pez	Fish
+QUEDA	LEFT
+RESERVA	HOLD
+Rombo	Diamond
+Rompecabezas	Puzzle
+SIGUE	NEXT
+Seguir	Continue
+Sonido	Sound
+TIEMPO	TIME
+Tiempo:	Time:
+Torre	Tower
+VITRALES	WINDOWS
+Ventana	Window
+Volver	Back
+inclinando	tilting
+no	off
+# Beta 1.1: English for the strings that had none.
+Siguiente	Next

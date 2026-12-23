@@ -1,0 +1,30 @@
+# demo.gecko: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.gecko.lang.
+Ajustes	Settings
+El desierto	The desert
+El templo	The temple
+La selva	The jungle
+Menú	Menu
+Para girar en las esquinas: el eje y el sentido del giro de la muñeca. Y- es inclinar a la derecha para girar a la derecha.	To turn at the corners: the axis and direction of the wrist turn. Y- means tilting right to turn right.
+Récord: %d m	Record: %d m
+Sonido: sí	Sound: on
+¡Chocaste!	You crashed!
+¡GIRÁ!	TURN!
+¡NUEVO RÉCORD!	NEW RECORD!
+¡Nuevo récord!	New record!
+¡Te caíste!	You fell!
+# Beta 1.1: English for the strings that had none.
+%d m\n%d monedas	%d m\n%d coins
+Correr	Run
+Giro: %s	Turn: %s
+Monedas: %d	Coins: %d
+Otra vez	Again
+Pausa	Pause
+Piel: azul	Skin: blue
+Piel: leopardo	Skin: leopard
+Piel: naranja	Skin: orange
+Piel: verde	Skin: green
+Salir	Quit
+Seguir	Continue
+Sonido: no	Sound: off
+Volver	Back

@@ -1,0 +1,6 @@
+# aos.python: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.python.lang.
+Esto es MicroPython 1.29.\n\nLos scripts se escriben en el\n  portal, en la página Python, y\n  el reloj los corre.\nhelp('modules') lista los\n  módulos; help(math), uno.\nLa tarjeta es '/' y se empieza\n  en /python: open(), os e\n  import como en cualquier Python.\nUn script que usa el módulo aos\n  dibuja en toda la pantalla.\n	This is MicroPython 1.29.\n\nScripts are written in the\n  portal, on the Python page, and\n  the device runs them.\nhelp('modules') lists the\n  modules; help(math), one.\nThe card is '/' and you start\n  in /python: open(), os and\n  import as in any Python.\nA script that uses the aos\n  module draws on the whole screen.\n
+Los scripts se escriben en el portal:	Scripts are written in the portal:
+No hay scripts en python/apps de la tarjeta	There are no scripts in python/apps on the card
+Y los .py y .mpy de /python y\n/python/lib.\n	And the .py and .mpy files in /python\nand /python/lib.\n

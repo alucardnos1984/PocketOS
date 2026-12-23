@@ -1,0 +1,39 @@
+# aos.marcador: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/aos.marcador.lang.
+Borrar todo	Clear all
+El botón del costado también suma	The side button also adds
+Ganó la partida	Won the match
+Pádel	Padel
+Sonido: sí	Sound: on
+en la esterilla	on the mat
+fósforos, de a cinco	matches, in fives
+sin	none
+# Beta 1.1: English for the strings that had none.
+%s · a %d	%s · to %d
+Al mejor de (sets)	Best of (sets)
+Cambiar saque	Switch serve
+Contador	Counter
+Deshacer	Undo
+Ellos	Them
+En 40 iguales	At deuce
+Ganadas:	Won:
+Jugador %d	Player %d
+Jugadores	Players
+Marcadores	Scoreboards
+Nosotros	Us
+Partida a	Game to
+Partida nueva	New game
+Poner en cero	Reset to zero
+Porotos	Beans
+Revancha	Rematch
+Rival	Opponent
+Sonido: no	Sound: off
+Tenis	Tennis
+Yo	Me
+buenas	good
+cuentaganado	tally
+juegos	games
+malas	bad
+punto de oro	golden point
+terminado	finished
+ventaja	advantage

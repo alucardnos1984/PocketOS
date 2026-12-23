@@ -206,9 +206,9 @@ static void game_over(flappy_t *game)
     if (game->score > game->best) {
         game->best = game->score;
         aos_hal_pref_set_i32("flappy_best", (int32_t)game->best);
-        snprintf(detail, sizeof(detail), "%d puntos\nnuevo record!", game->score);
+        snprintf(detail, sizeof(detail), _("%d puntos\nnuevo record!"), game->score);
     } else {
-        snprintf(detail, sizeof(detail), "%d puntos\nrecord  %d", game->score, game->best);
+        snprintf(detail, sizeof(detail), _("%d puntos\nrecord  %d"), game->score, game->best);
     }
     overlay_show(game, _("Perdiste"), detail);
 }

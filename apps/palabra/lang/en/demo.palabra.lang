@@ -1,0 +1,42 @@
+# demo.palabra: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.palabra.lang.
+Del reloj	The device's
+Estadísticas	Statistics
+Faltan las palabras: palabra.pak no está en la tarjeta.	The words are missing: palabra.pak is not on the card.
+Mañana hay otra	There is another tomorrow
+No está en la lista	Not in the word list
+Otra vez será	Better luck next time
+Palabra del día	Word of the day
+Palabra del día #%d	Word of the day #%d
+Se instala con la app desde la Tienda del portal.	Copy it to the card together with the app.
+Seguir la partida libre	Keep playing freely
+Sin la hora no hay palabra del día.	Without the time there is no word of the day.
+Solo cuenta la palabra del día	Only the word of the day counts
+¡Bien!	Good!
+¡Increíble!	Incredible!
+¡Justo!	Just made it!
+¡Magnífico!	Magnificent!
+¡Muy bien!	Very good!
+¡Por poco!	Close one!
+# Beta 1.1: English for the strings that had none.
+% ganadas	% games won
+%s en %d de 6	%s in %d of 6
+%s · racha %d	%s · streak %d
+Era %s	It was %s
+Faltan letras	Not enough letters
+Idioma	Word language
+Jugadas	Played
+Libres ganadas: %d de %d	Free games won: %d of %d
+Mejor	Best
+Otra libre	Another free game
+Palabra	Word
+Palabras: LibreOffice y OpenSubtitles	Words: LibreOffice and OpenSubtitles
+Partida libre	Free game
+Racha	Streak
+Racha %d · mejor %d	Streak %d · best %d
+Teclado	Keyboard
+Volver	Back
+libre	free
+# Beta 1.1: the names of the word lists.
+Español	Spanish
+Deutsch	German

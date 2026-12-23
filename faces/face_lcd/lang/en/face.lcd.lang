@@ -1,0 +1,8 @@
+# face.lcd: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.lcd.lang.
+DO	SU
+JU	TH
+LU	MO
+MA	TU
+MI	WE
+VI	FR

@@ -1,0 +1,15 @@
+# demo.cauce: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.cauce.lang.
+Desliza las piezas al hueco hasta unir la canaleta.	Slide the pieces into the gap until the channel is joined.
+En %d movimiento. El mínimo es %d.	In %d move. The minimum is %d.
+En %d movimientos. El mínimo es %d.	In %d moves. The minimum is %d.
+Menú	Menu
+Movimientos: %d  ·  mínimo: %d	Moves: %d  ·  minimum: %d
+la bolita, de la entrada a la salida	the marble, from the entrance to the exit
+¡Adentro!	It's in!
+# Beta 1.1: English for the strings that had none.
+CAUCE	CHANNEL
+Estrellas: %d de %d	Stars: %d of %d
+Nivel %d	Level %d
+Siguiente	Next
+Todos resueltos	All solved

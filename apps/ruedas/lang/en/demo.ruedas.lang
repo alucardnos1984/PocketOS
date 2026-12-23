@@ -1,0 +1,22 @@
+# demo.ruedas: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.ruedas.lang.
+En %d movimiento. El mínimo es %d.	In %d move. The minimum is %d.
+En %d movimientos. El mínimo es %d.	In %d moves. The minimum is %d.
+Gira las ruedas con el dedo. Las perlas van en los cruces.	Turn the wheels with your finger. The beads go on the crossings.
+Menú	Menu
+Movimientos: %d  ·  mínimo: %d	Moves: %d  ·  minimum: %d
+Trébol	Clover
+# Beta 1.1: English for the strings that had none.
+Cadena	Chain
+Cruce	Crossing
+Cruz	Cross
+Estrellas: %d de %d	Stars: %d of %d
+Flor	Flower
+Nivel %d  ·  %s	Level %d  ·  %s
+Ocho	Eight
+Par	Pair
+RUEDAS	WHEELS
+Resuelto	Solved
+Siguiente	Next
+Todas resueltas	All solved
+cada color en su rueda	each colour on its wheel

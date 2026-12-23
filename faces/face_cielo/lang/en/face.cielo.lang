@@ -1,0 +1,112 @@
+# face.cielo: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.cielo.lang.
+Elegí tu ciudad en Clima	Choose your city in Weather
+Júpiter	Jupiter
+# Beta 1.1: English for the strings that had none.
+Cenit	Zenith
+Cielo de hoy	Today's sky
+Luna	Moon
+Marte	Mars
+Mercurio	Mercury
+NO	NW
+O	W
+SO	SW
+Saturno	Saturn
+Sol	Sun
+# The constellations (IAU names) and the bright stars, drawn through _().
+Andrómeda	Andromeda
+Máquina Neumática	Antlia
+Ave del Paraíso	Apus
+Acuario	Aquarius
+Águila	Aquila
+Altar	Ara
+Carnero	Aries
+Cochero	Auriga
+Boyero	Boötes
+Cincel	Caelum
+Jirafa	Camelopardalis
+Cangrejo	Cancer
+Lebreles	Canes Venatici
+Perro Mayor	Canis Major
+Perro Menor	Canis Minor
+Capricornio	Capricornus
+Quilla	Carina
+Casiopea	Cassiopeia
+Centauro	Centaurus
+Cefeo	Cepheus
+Ballena	Cetus
+Camaleón	Chamaeleon
+Compás	Circinus
+Paloma	Columba
+Pelo de Berenice	Coma Berenices
+Corona Austral	Corona Australis
+Corona Boreal	Corona Borealis
+Cuervo	Corvus
+Copa	Crater
+Cruz del Sur	Crux
+Cisne	Cygnus
+Delfín	Delphinus
+Pez dorado	Dorado
+Dragón	Draco
+Caballito	Equuleus
+Erídano	Eridanus
+Horno	Fornax
+Gemelos	Gemini
+Grulla	Grus
+Hércules	Hercules
+Reloj	Horologium
+Hidra	Hydra
+Hidra Macho	Hydrus
+Indio	Indus
+Lagarto	Lacerta
+León	Leo
+León Menor	Leo Minor
+Conejo	Lepus
+Balanza	Libra
+Lobo	Lupus
+Lince	Lynx
+Lira	Lyra
+Mesa	Mensa
+Microscopio	Microscopium
+Unicornio	Monoceros
+Mosca	Musca
+Escuadra	Norma
+Octante	Octans
+Ofiuco	Ophiuchus
+Orión	Orion
+Pegaso	Pegasus
+Perseo	Perseus
+Fénix	Phoenix
+Paleta del Pintor	Pictor
+Peces	Pisces
+Pez Austral	Piscis Austrinus
+Popa	Puppis
+Brújula	Pyxis
+Retículo	Reticulum
+Flecha	Sagitta
+Sagitario	Sagittarius
+Escorpión	Scorpius
+Escultor	Sculptor
+Escudo	Scutum
+Serpiente	Serpens
+Sextante	Sextans
+Toro	Taurus
+Telescopio	Telescopium
+Triángulo	Triangulum
+Triángulo Austral	Triangulum Australe
+Tucán	Tucana
+Osa Mayor	Ursa Major
+Osa Menor	Ursa Minor
+Virgen	Virgo
+Pez Volador	Volans
+Zorro	Vulpecula
+Sirio	Sirius
+Canopo	Canopus
+Arturo	Arcturus
+Alfa Centauri	Alpha Centauri
+Proción	Procyon
+Ácrux	Acrux
+Aldebarán	Aldebaran
+Espiga	Spica
+Pólux	Pollux
+Régulo	Regulus

@@ -1,0 +1,62 @@
+# demo.canos: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.canos.lang.
+Abriendo la llave...	Opening the valve...
+Abrir llave	Open valve
+Armando la planta...	Building the plant...
+Caños	Pipes
+Caños llenos	Pipes filled
+Completá 5 niveles del mundo anterior	Complete 5 levels of the previous world
+Corre el líquido: %d caños	The liquid flows: %d pipes
+Cuando se acaba el tiempo, la llave se abre sola.	When time runs out, the valve opens by itself.
+Difícil	Hard
+Elegí un caño de la bandeja	Pick a pipe from the tray
+Faltan caños: poné los que ofrece la bandeja, tal como vienen.	Pipes are missing: place the ones the tray offers, as they come.
+Fundición	Foundry
+Fácil	Easy
+Girá los caños y abrí la llave	Turn the pipes and open the valve
+La llave se abre en %d:%02d	The valve opens in %d:%02d
+Menos tiempo, y el líquido corre más rápido.	Less time, and the liquid flows faster.
+Menú	Menu
+Más despacio	Slower
+Nitrógeno	Nitrogen
+No hay memoria para el tablero	Not enough memory for the board
+Pasá 5 del anterior	Clear 5 of the previous one
+Petróleo	Oil
+Poné los caños y abrí la llave	Place the pipes and open the valve
+Primero pasá el nivel anterior	Clear the previous level first
+Refinería	Refinery
+Récord	Record
+Sin reloj: abrís la llave cuando el recorrido esté listo.	No timer: you open the valve when the route is ready.
+Tocá los caños para girarlos hasta unir el tanque con el desagüe.	Tap the pipes to turn them until the tank is joined to the drain.
+¡Combustible por todos lados!	Fuel everywhere!
+¡Derrame de petróleo!	Oil spill!
+¡El ácido se está comiendo el piso!	The acid is eating the floor!
+¡Fuga!	Leak!
+¡La lava se escapó del canal!	The lava escaped the channel!
+¡Llegó al desagüe!	It reached the drain!
+¡Se abrió la llave!	The valve is open!
+¡Se inundó la planta!	The plant is flooded!
+¡Una nube de nitrógeno helado!	A cloud of frozen nitrogen!
+Ácido	Acid
+# Beta 1.1: English for the strings that had none.
+Acelerar	Speed up
+Agua	Water
+Combustible	Fuel
+Completar	Complete
+Criogenia	Cryogenics
+Estrellas: %d de %d	Stars: %d of %d
+Girar	Turn
+Giros	Turns
+Laboratorio	Laboratory
+Lava	Lava
+Niveles	Levels
+Normal	Normal
+Otra vez	Again
+Pausa	Pause
+Piezas	Pieces
+Planta de agua	Water plant
+Puntos	Points
+Seguir	Continue
+Siguiente	Next
+Yacimiento	Oil field
+nivel	level

@@ -1,0 +1,64 @@
+# demo.tablero: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.tablero.lang.
+%s abandonó	%s resigned
+%s salió del juego	%s left the game
+Buscando al otro reloj...	Looking for the other device...
+Cancelar	Cancel
+Cincuenta jugadas de damas sin comer	Fifty draughts moves without a capture
+Con los relojes apareados en Enlace. El juego lo elige el anfitrión; los colores se sortean y se alternan.	With the devices paired in Link. The host chooses the game; colours are drawn and then alternate.
+Contra el reloj	Against the device
+Cuatro en línea	Four in a row
+Difícil	Hard
+El enlace no arrancó	The link did not start
+El reloj	The device
+El reloj no tiene jugadas: pasa	The device has no moves: it passes
+El reloj piensa	The device is thinking
+El tablero se llenó	The board is full
+Empezás vos	You start
+Empieza el reloj	The device starts
+Fácil	Easy
+Ganó %s	%s won
+Ganó el reloj	The device won
+Menú	Menu
+No tenés jugadas: pasás	You have no moves: you pass
+Se cortó	Disconnected
+Se desincronizó con %s	Out of sync with %s
+Sin jugadas	No moves
+Sin pareja: apareá los relojes en Enlace	Not paired: pair the devices in Link
+Sin señal de %s	No signal from %s
+Sonido: sí	Sound: on
+Tenés que comer	You must capture
+Tocá la pausa para volver	Tap pause to go back
+Tu turno: tocá una columna	Your turn: tap a column
+el otro reloj	the other device
+¡Ganaste!	You won!
+# Beta 1.1: English for the strings that had none.
+%s quiere otra	%s wants another
+Abandonar	Resign
+Abandonaste	You resigned
+Damas	Checkers
+De a dos	Two players
+Empate	Draw
+Empates	Draws
+Esa no se puede mover	That one cannot move
+Esperando a %s...	Waiting for %s...
+Ganadas	Won
+Juega %s...	%s is playing...
+Juega solo...	Playing on alone...
+Jugar	Play
+Le ganaste hasta	You have beaten up to
+Maestro	Master
+Medio	Medium
+Nivel	Level
+No quedan jugadas	No moves left
+Otra	Another
+Partidas	Games
+Pausa	Pause
+Perdidas	Lost
+Principiante	Beginner
+Revancha	Rematch
+Seguir	Continue
+Sonido: no	Sound: off
+Tablero	Board games
+Tu turno	Your turn
+Vos	You

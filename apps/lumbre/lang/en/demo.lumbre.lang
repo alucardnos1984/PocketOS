@@ -1,0 +1,244 @@
+# demo.lumbre: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.lumbre.lang.
+ Da más brasa.	 Gives more ember.
+%s se desarma... por ahora.	%s falls apart... for now.
+%s, %s: ya viene con vos	%s, %s: already comes with you
+Abajo están tus dos habilidades (gastan brasa, que vuelve sola), la poción rápida, la bolsa y esperar. La barra de arriba pausa.	Below are your two skills (they spend ember, which comes back by itself), the quick potion, the bag and wait. The bar at the top pauses.
+Abrís el cofre.	You open the chest.
+Acorazado. Si quedás en línea, embiste.	Armoured. If you stand in line with it, it charges.
+Agarrás: %s.	You pick up: %s.
+Alforja: algo más en la bolsa	Saddlebag: a little more in the bag
+Atraviesa paredes y roba brasa. Le teme a la luz fuerte.	Goes through walls and steals ember. Fears strong light.
+Autómata	Automaton
+Bajar de nuevo con %s	Go down again with %s
+Bajá doce pisos del pozo hasta la Ascua y volvé a encenderla. Cada tres pisos cambia el lugar y espera un guardián.	Go down twelve floors of the pit to the Ember and light it again. Every three floors the place changes and a guardian waits.
+Bajás al pozo. Que no se apague tu luz.	You go down into the pit. Don't let your light go out.
+Bastón	Staff
+Brasero: más brasa al empezar	Brazier: more ember at the start
+Caíste en el piso %d.	You fell on floor %d.
+Cierra heridas y corta el veneno.	Closes wounds and stops poison.
+Cinco turnos: recibís la mitad del daño y devolvés cada golpe.	Five turns: you take half the damage and return every blow.
+Cuando la golpeás fuerte se parte en dos.	When you hit it hard it splits in two.
+Cuenta para el puntaje.	Counts towards the score.
+Cómo se juega	How to play
+Daño %d-%d · Defensa %d · Luz %d	Damage %d-%d · Defence %d · Light %d
+Daño %d-%d.	Damage %d-%d.
+Deja un farol encendido en el piso; ilumina y aleja a las ánimas.	Leaves a lit lantern on the floor; it gives light and keeps the wraiths away.
+Dejás un farol encendido.	You leave a lit lantern.
+Dejás: %s.	You drop: %s.
+Dibuja el piso entero en tu memoria.	Draws the whole floor in your memory.
+Dos cuchillos y una capucha. Pega el doble a quien no la vio venir.	Two knives and a hood. Hits twice as hard whoever did not see her coming.
+Duerme a todos los enemigos que ves.	Puts every enemy you can see to sleep.
+El Herrero de Ceniza	The Ash Smith
+El Herrero llama a sus diablillos.	The Smith calls his imps.
+El Rey Ahogado	The Drowned King
+El Rey Ahogado se hunde.	The Drowned King sinks.
+El altar de la Ascua	The altar of the Ember
+El campamento	The camp
+El esqueleto se vuelve a armar.	The skeleton puts itself back together.
+El ánima te roba brasa.	The wraith steals your ember.
+Encendiendo la lumbre…	Lighting the fire…
+Falta el arte de Lumbre (lumbre.pak). Instalalo desde la Tienda junto con el juego.	Lumbre's artwork is missing (lumbre.pak). Copy it to the card together with the game.
+Guardar y salir	Save and quit
+Hiela a todos los que tenés cerca durante tres turnos.	Freezes everyone near you for three turns.
+Juntás %s.	You collect %s.
+La Abadesa de Hueso	The Bone Abbess
+La Abadesa levanta a los muertos.	The Abbess raises the dead.
+La Ascua	The Ember
+La Ascua arde otra vez	The Ember burns again
+La Cripta	The Crypt
+La Forja	The Forge
+La bolsa está llena.	The bag is full.
+La partida guardada se pierde.	The saved game will be lost.
+Las Cuevas de Hongos	The Mushroom Caves
+Las Ruinas Inundadas	The Flooded Ruins
+Lento y fuerte. En el agua se cura.	Slow and strong. It heals in water.
+Levanta a los muertos y dispara almas.	Raises the dead and shoots souls.
+Leés: %s.	You read: %s.
+Llegá al altar	Reach the altar
+Mantené apretado sobre algo para ver qué es.	Hold your finger on something to see what it is.
+Murciélago	Bat
+Más brasa y se recupera antes.	More ember, and it comes back sooner.
+Más vida mientras lo llevás.	More health while you wear it.
+Más vida y más fuerza	More health and more strength
+No hay a quién apuntarle.	There is no one to aim at.
+No hay adónde saltar.	There is nowhere to jump.
+No hay lugar para el farol.	There is no room for the lantern.
+No sabés qué dice hasta leerlo.	You don't know what it says until you read it.
+No sabés qué hace hasta tomarla.	You don't know what it does until you drink it.
+No tenés pociones para tomar.	You have no potions to drink.
+Ocho turnos invisible; el primer golpe hace el triple.	Eight turns invisible; the first blow does triple damage.
+Para moverte, tocá una casilla al lado de tu héroe o deslizá el dedo hacia donde querés ir. Si hay un enemigo ahí, le pegás.	To move, tap a square next to your hero or swipe towards where you want to go. If there is an enemy there, you hit it.
+Partida del día	Game of the day
+Partida del día (hoy: %u)	Game of the day (today: %u)
+Partida del día: tu mejor puntaje hoy es %u.	Game of the day: your best score today is %u.
+Partidas: %u · Piso más hondo: %d · Victorias: %d	Games: %u · Deepest floor: %d · Wins: %d
+Paso sombrío	Shadow step
+Pegás más fuerte.	You hit harder.
+Pergamino del mapa	Scroll of the map
+Pergamino del salto	Scroll of leaping
+Pergamino del sueño	Scroll of sleep
+Placas, escudo y espada. Aguanta lo que otros no y devuelve los golpes.	Plate, shield and sword. Takes what others cannot and returns the blows.
+Poción blanca	White potion
+Poción celeste	Sky-blue potion
+Poción de brasa	Potion of ember
+Poción de curación	Potion of healing
+Poción de llamarada	Potion of flame
+Poción de luz	Potion of light
+Poción de veneno	Potion of poison
+Poción de vigor	Potion of vigour
+Poción naranja	Orange potion
+Poción roja	Red potion
+Poción verde	Green potion
+Poción violeta	Violet potion
+Raíces: más vida al empezar	Roots: more health at the start
+Rápida y cobarde: huye cuando la lastimás y vuelve con otras.	Fast and cowardly: it flees when you hurt it and comes back with others.
+Salta a una casilla que ves, hasta cinco de distancia.	Leaps to a square you can see, up to five away.
+Salta dos casillas y te trae con la lengua.	Jumps two squares and pulls you in with its tongue.
+Se abre el camino	The way opens
+Se apagó tu luz	Your light went out
+Se hunde en el agua y sale al lado tuyo.	Sinks into the water and comes up beside you.
+Se suma en el campamento.	Added at the camp.
+Se vuelve a armar si no lo rematás con fuego o luz.	It puts itself back together unless you finish it with fire or light.
+Seguir la partida	Continue the game
+Si morís, se pierde todo menos las ascuas: en el campamento compran héroes nuevos y mejoras. La partida del día es el mismo pozo para todos.	If you die, everything is lost except the embers: at the camp they buy new heroes and upgrades. The game of the day is the same pit for everyone.
+Sonido: sí	Sound: on
+Su martillo prende fuego el piso.	His hammer sets the floor on fire.
+Te da más vida para siempre.	Gives you more health for good.
+Te desvanecés.	You fade from sight.
+Te lleva a otro lugar del piso.	Takes you somewhere else on the floor.
+Te llevás %d ascuas al campamento.	You take %d embers back to the camp.
+Te mató: %s, en el piso %d.	Killed by: %s, on floor %d.
+Te plantás detrás del escudo.	You stand firm behind your shield.
+Te ponés: %s.	You put on: %s.
+Te sacás: %s.	You take off: %s.
+Tenés %d ascuas. Las juntás en el pozo y no se pierden al morir.	You have %d embers. You collect them in the pit and they are not lost when you die.
+Tobías	Tobias
+Tocá algo para verlo.	Tap something to see it.
+Tocá un blanco. Fuera de ellos, se cancela.	Tap a target. Anywhere else cancels.
+Tocá una casilla más lejos para caminar hasta ahí. Tocá a tu héroe para esperar, agarrar lo que hay o bajar la escalera.	Tap a square further away to walk there. Tap your hero to wait, pick up what is there or go down the stairs.
+Tomás: %s.	You drink: %s.
+Tu luz llega mucho más lejos por un rato.	Your light reaches much further for a while.
+Tu luz llega más lejos.	Your light reaches further.
+Tu luz vuelve a ser la de siempre.	Your light is back to normal.
+Túnica rúnica	Runic robe
+Un bastón con una brasa viva. Poca carne, mucho fuego.	A staff with a live ember. Little flesh, plenty of fire.
+Un cofre: chocalo para abrirlo	A chest: bump into it to open it
+Un destello: aturde a los que ves cerca y quema a los muertos.	A flash: stuns those you see nearby and burns the dead.
+Un farol en una pértiga: ve más lejos que nadie y espanta a los muertos.	A lantern on a pole: sees further than anyone and scares off the dead.
+Un pedazo de escoria, todavía caliente.	A lump of slag, still warm.
+Un pedazo de la Ascua. Se guarda aunque mueras: se gasta en el campamento.	A piece of the Ember. You keep it even if you die: spend it at the camp.
+Una antorcha	A torch
+Una ascua: se guarda aunque mueras.	An ember: you keep it even if you die.
+Una brasa a un enemigo que ves: lo quema.	An ember at an enemy you can see: it burns.
+Una escalera baja. Tocá a tu héroe (o A) para bajar.	Stairs down. Tap your hero (or A) to go down.
+Una guardia de bronce: lenta, blindada y brutal.	A bronze guard: slow, armoured and brutal.
+Ves lo que alumbra tu luz y lo que alumbran las antorchas. Las pociones y los pergaminos no dicen qué son hasta que los usás.	You see what your light and the torches light up. Potions and scrolls don't say what they are until you use them.
+Vida %d de %d · Daño %d-%d · Coraza %d	Health %d of %d · Damage %d-%d · Armour %d
+Vive en el agua honda y muerde a quien pasa por la orilla.	Lives in deep water and bites whoever passes by the shore.
+Vuela sin rumbo fijo y muy rápido.	Flies about aimlessly and very fast.
+el Farolero	the Lamplighter
+la Bruja	the Witch
+la Guardiana	the Warden
+la Sombra	the Shadow
+¡El escarabajo embiste!	The beetle charges!
+¡Golpe desde las sombras!	A blow from the shadows!
+¡La Ascua arde otra vez!	The Ember burns again!
+¡La lengua del sapo te arrastra!	The toad's tongue drags you in!
+Ánima	Wraith
+# Beta 1.1: English for the strings that had none.
+ A veces aturde.	 Sometimes stuns.
+ A veces pega dos veces.	 Sometimes strikes twice.
+ Golpes muy desparejos.	 Very uneven blows.
+%d monedas	%d coins
+%s queda aturdido.	%s is stunned.
+%s te vio.	%s saw you.
+%s · piso %d	%s · floor %d
+Agua baja	Shallow water
+Agua honda: no se puede cruzar	Deep water: it cannot be crossed
+Ahogado	Drowned One
+Al campamento	To the camp
+Anguila	Eel
+Anillo de brasa	Ring of ember
+Anillo de fuerza	Ring of strength
+Anillo de luz	Ring of light
+Anillo de vida	Ring of life
+Ascua	Ember
+Aturdido.	Stunned.
+Babosa	Slug
+Bajar al pozo	Go down the pit
+Baluarte	Bulwark
+Brasa	Ember
+Cae %s.	%s falls.
+Campamento	Camp
+Ceniza	Ash
+Cerrar	Close
+Congelado.	Frozen.
+Cota de malla	Chain mail
+Cuero	Leather
+Dagas	Daggers
+Defensa %d.	Defence %d.
+Desvanecerse	Vanish
+Diablillo	Imp
+Duerme.	Asleep.
+Embestida	Charge
+Entendido	Got it
+Era: %s.	It was: %s.
+Escalera hacia abajo	Stairs down
+Escarabajo	Beetle
+Escarcha	Frost
+Escoria	Slag
+Escorita	Slagling
+Escupehongo	Spitshroom
+Espada	Sword
+Esqueleto	Skeleton
+Estalla en llamas alrededor tuyo.	Bursts into flames around you.
+Experiencia %d de %d	Experience %d of %d
+Farol	Lantern
+Fogonazo	Flash
+Ganaste	You won
+Golpe de escudo a un vecino: lo empuja y lo deja aturdido.	A shield blow to a neighbour: it pushes it back and leaves it stunned.
+Hacha	Axe
+Lava: no se puede cruzar	Lava: it cannot be crossed
+Leer	Read
+Lenta y dura; su baba envenena.	Slow and tough; its slime poisons.
+Llena tu brasa.	Fills your ember.
+Madre Micelio	Mother Mycelium
+Madre Micelio pare un bicho.	Mother Mycelium spawns a critter.
+Martillo	Hammer
+Maza	Mace
+Mejor no tomarla.	Better not to drink it.
+Nivel %d	Level %d
+Nivel %d · %d monedas · %d enemigos	Level %d · %d coins · %d enemies
+No se mueve, pero escupe esporas venenosas de lejos.	It does not move, but it spits poisonous spores from afar.
+No se mueve: escupe esporas y pare bichos.	It does not move: it spits spores and spawns critters.
+Otra vez	Again
+Pared	Wall
+Pausa	Pause
+Pergamino de sello azul	Scroll with a blue seal
+Pergamino de sello rojo	Scroll with a red seal
+Pergamino de sello verde	Scroll with a green seal
+Piso	Floor
+Piso %d\nNivel %d	Floor %d\nLevel %d
+Piso %d de %d	Floor %d of %d
+Placas	Plate armour
+Ponerse	Put on
+Puerta	Door
+Puntaje: %d	Score: %d
+Rata gigante	Giant rat
+Rendirse	Give up
+Sacar	Take off
+Sapo	Toad
+Se quema.	Burning.
+Seguir	Continue
+Soltar	Drop
+Sonido: no	Sound: off
+Sumar a %s, %s (%d)	Add to %s, %s (%d)
+Te falta brasa (%d).	Not enough ember (%d).
+Te rendiste.	You gave up.
+Tomar	Drink
+Tu farol	Your lantern
+Usar	Use
+Volver	Back
+Vuela, guarda distancia y tira fuego.	Flies, keeps its distance and throws fire.
+Ya dejaste tres faroles en este piso.	You already left three lanterns on this floor.

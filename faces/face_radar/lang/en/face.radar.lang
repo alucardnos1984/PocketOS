@@ -1,0 +1,10 @@
+# face.radar: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/face.radar.lang.
+Recién	Just now
+# Beta 1.1: English for the strings that had none.
+Bluetooth apagado	Bluetooth off
+Buscando...	Searching...
+Hace %d min	%d min ago
+Radar de redes	Network radar
+WiFi apagado	Wi-Fi off
+WiFi y Bluetooth apagados	Wi-Fi and Bluetooth off

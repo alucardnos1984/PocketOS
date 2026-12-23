@@ -727,9 +727,9 @@ static void wide_build_settings(app_t *a, lv_obj_t *root)
     c = side_box(p, 408, 58, 376, 380);
     W.c_full = button(c, _("Pantalla completa"), 24, 14, 328, 48, ACCENT, full_cb, a, NULL);
     label(c, _("Idioma"), aos_font_body, 0xC8C0D8, 0, 76, 376);
-    static const char *const ln[3] = { "Español", "English", "Deutsch" };
+    static const char *const ln[3] = { N_("Español"), N_("English"), N_("Deutsch") };
     for (int i = 0; i < 3; i++) {
-        W.c_lang[i] = button(c, ln[i], 14 + i * 118, 108, 110, 44, ACCENT, lang_cb, a, NULL);
+        W.c_lang[i] = button(c, _(ln[i]), 14 + i * 118, 108, 110, 44, ACCENT, lang_cb, a, NULL);
         lv_obj_set_user_data(W.c_lang[i], (void *)(intptr_t)i);
     }
     W.lang_note = label(c, "", aos_font_small, 0xFFD060, 10, 158, 356);

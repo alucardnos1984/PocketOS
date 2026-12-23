@@ -1,0 +1,56 @@
+# demo.fusion: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.fusion.lang.
+Ahora, %s. Un deshacer más.	Now, %s. One more undo.
+Clásico	Classic
+Contra reloj	Time trial
+Cumplí una meta sin deshacer.	Reach a goal without undoing.
+Deslizá para mover las fichas	Swipe to move the tiles
+Dos minutos para sumar lo que puedas. Cada meta da 20 segundos; deshacer cuesta 10.	Two minutes to score what you can. Each goal gives 20 seconds; an undo costs 10.
+En el tablero de 3×3, llegá a 256.	On the 3×3 board, reach 256.
+FUSIÓN	FUSION
+Hacé 500 movimientos en una partida.	Make 500 moves in one game.
+Hacé tres fusiones en un solo movimiento.	Make three merges in a single move.
+Jugá con los dos temas.	Play with both themes.
+Juntá fichas iguales hasta la meta. Cada meta da otra más alta y un deshacer más.	Merge equal tiles up to the goal. Each goal brings a higher one and one more undo.
+Llegá a 1024.	Reach 1024.
+Llegá a 128.	Reach 128.
+Llegá a 2048.	Reach 2048.
+Llegá a 512 con bloques.	Reach 512 with blocks.
+Llegá a 512.	Reach 512.
+Maratón	Marathon
+Menú	Menu
+Neón	Neon
+Piedras que no se mueven y cortan las filas. Las fichas frenan contra ellas.	Stones that do not move and cut the rows. Tiles stop against them.
+Récord %s · ficha %s	Record %s · tile %s
+Récord: %s	Record: %s
+Sin movimientos	No moves left
+Sin red	No safety net
+Sin récord todavía	No record yet
+Sumá 3000 puntos contra reloj.	Score 3000 points in a time trial.
+¡Meta %s!	Goal %s!
+¡Récord nuevo!	New record!
+¡Tiempo!	Time!
+# Beta 1.1: English for the strings that had none.
+%s · meta %s	%s · goal %s
++20 segundos. Ahora, %s.	+20 seconds. Now, %s.
+A contrarreloj	Against the clock
+Bloques	Blocks
+Buen pulso	Steady hand
+Caramelo	Candy
+De bolsillo	Pocket-sized
+Dos caras	Two faces
+Empezar de nuevo	Start again
+Entre piedras	Among stones
+Ficha mayor: %s	Highest tile: %s
+Jugar	Play
+Leyenda	Legend
+Logro: %s	Achievement: %s
+Logros	Achievements
+Logros %d/%d	Achievements %d/%d
+Meta %s	Goal %s
+Mil y pico	A thousand and change
+Nueva	New
+Otra vez	Again
+Pausa	Pause
+Primeros pasos	First steps
+Seguir	Continue

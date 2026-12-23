@@ -1,0 +1,36 @@
+# demo.habitos: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.habitos.lang.
+En dos semanas: sin cambios	Over two weeks: no change
+Hábitos	Habits
+No hay hábitos.\nAgregalos desde el portal:\n%s.local/habitos	No habits.\nAdd them in the portal:\n%s.local/habitos
+Poné el reloj en hora para anotar	Set the device's time to log
+Promedio de 7 días: %s	7-day average: %s
+Racha: %d días	Streak: %d days
+Racha: 1 día	Streak: 1 day
+Sin hora: poné el reloj en hora	No time: set the device's time
+Sin racha	No streak
+Tocá el número para anotarlo	Tap the number to log it
+Tocá para anotar	Tap to log
+mié	Wed
+sáb	Sat
+Ánimo	Mood
+Último: %s	Last: %s
+Últimos 7 días: %d de 7	Last 7 days: %d of 7
+# Beta 1.1: English for the strings that had none.
+%d de %d %s	%d of %d %s
+%s · mejor: %d	%s · best: %d
+Agua	Water
+Ayer	Yesterday
+Borrado	Deleted
+Caminar	Walk
+En dos semanas: %s	Over two weeks: %s
+Hecho	Done
+Hoy	Today
+Marcar como hecho	Mark as done
+Peso	Weight
+dom	Sun
+jue	Thu
+lun	Mon
+mar	Tue
+vasos	glasses
+vie	Fri

@@ -1,0 +1,72 @@
+# demo.generala: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.generala.lang.
+%s: ¿dónde anotás?	%s: where do you score?
+Contra el reloj	Against the device
+El reloj anota %s: %d	The device scores %s: %d
+El reloj tacha %s	The device crosses out %s
+Escalera: 1-2-3-4-5, 2-3-4-5-6 o 3-4-5-6-1. Servido (en el primer tiro): 5 más; la generala servida gana. La doble pide la generala anotada. Tachar una casilla la deja en 0.	Straight: 1-2-3-4-5, 2-3-4-5-6 or 3-4-5-6-1. On the first roll: 5 more; a generala on the first roll wins. Double generala needs generala scored. Crossing out a box leaves it at 0.
+Ganó %s	%s won
+Ganó el reloj	The device won
+Hasta tres tiros por turno: guardá los dados que te sirven y tirá el resto.	Up to three rolls per turn: keep the dice you want and roll the rest.
+Menú	Menu
+Póker	Four of a kind
+Reloj	Device
+Servida del reloj	The device's generala on the first roll
+Sin memoria	Out of memory
+agitá el reloj o tocá TIRAR	shake the device or tap ROLL
+contra el reloj: %d ganadas, %d perdidas	against the device: %d won, %d lost
+elegí casilla	choose a box
+elegí dónde anotar	choose where to score
+juega el reloj...	the device plays...
+la suma	the sum
+pasale el reloj y tocá Listo	pass the device and tap Done
+récord solo: %d	solo record: %d
+se pasan el reloj de mano en mano	pass the device from hand to hand
+sin récord todavía	no record yet
+tocá un dado para guardarlo	tap a die to keep it
+todavía no tiraste	you have not rolled yet
+¡Empate!	Draw!
+¡GENERALA SERVIDA!	GENERALA ON THE FIRST ROLL!
+¡Ganaste con servida!	You won on the first roll!
+¡Ganaste!	You won!
+¡Generala servida!	Generala on the first roll!
+¡Récord! %d puntos	Record! %d points
+¡Servida! Ganó %s	First roll! %s won
+¿Cuántos juegan?	How many players?
+# Beta 1.1: English for the strings that had none.
+  (servido)	  (first roll)
+1 al 6	1 to 6
+2 a 4 jugadores	2 to 4 players
+ANOTAR	SCORE
+Anotar	Score
+Anotar %d	Score %d
+Cincos	Fives
+Continuar partida	Continue the game
+Cuatros	Fours
+Doble	Double
+Doses	Twos
+Escalera	Straight
+Full	Full house
+Jugador %d	Player %d
+J%d	P%d
+Le toca a	Next up
+Listo	Done
+Mesa	Table
+Otra partida	Another game
+Planilla	Score sheet
+Planilla de %s	%s's score sheet
+Reglas	Rules
+Seises	Sixes
+Solo	Solo
+TIRAR	ROLL
+Tachar	Cross out
+Te toca	Your turn
+Terminaste: %d puntos	You finished: %d points
+Treses	Threes
+Unos	Ones
+Ver todos	See all
+Volver	Back
+Vos	You
+dados: %d %d %d %d %d%s	dice: %d %d %d %d %d%s
+generalas servidas: %d	generalas on the first roll: %d
+turno %d de %d  ·  %d puntos	turn %d of %d  ·  %d points

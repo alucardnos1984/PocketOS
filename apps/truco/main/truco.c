@@ -1,14 +1,15 @@
-/* This app is deliberately NOT translated.
+/* What is translated, and what is not.
  *
- * The calls of truco -envido, quiero retruco, falta envido- and the vocabulary
- * of the table are not interface copy: they are the names of the plays.
- * Translating them would give a game that is no longer truco. That is why
- * there is not a single _() here and the aos.truco.lang catalogue does not
- * exist: the system may be in English and this screen stays in Spanish, which
- * is the right thing.
+ * The calls of truco -envido, real envido, falta envido, truco, retruco and
+ * vale cuatro- are the names of the plays, as "en passant" is in chess, so
+ * they stay as they are in every language (the English rule books keep them
+ * too). Everything else on the table -quiero / no quiero, going to the deck,
+ * who is mano, the banners and the toasts- goes through _() and comes from
+ * aos.truco.lang. PocketOS Beta 1.1 is English only; until Beta 1.1 this
+ * screen was Spanish whatever the system language was.
  *
- * The only thing translated is the menu's "Truco" name, which comes from the
- * system catalogue like any other app's. See docs/I18N.md. */
+ * The menu's "Truco" name comes from the system catalogue like any other
+ * app's. See docs/I18N.md. */
 
 /*
  * AmoledOS - TRUCO
@@ -44,6 +45,7 @@
 #include "aos_theme.h"
 #include "aos_hal.h"
 #include "aos_ui.h"
+#include "aos_i18n.h"
 
 #include "tr_game.h"
 #include "tr_cards.h"
@@ -279,30 +281,31 @@ static void banner_hide(void)
 static const char *btn_text(tr_call_t c)
 {
     switch (c) {
-    case TR_C_ENVIDO:   return "ENVIDO";
-    case TR_C_REAL:     return "REAL";
-    case TR_C_FALTA:    return "FALTA";
-    case TR_C_TRUCO:    return "TRUCO";
-    case TR_C_RETRUCO:  return "RE TRUCO";
-    case TR_C_VALE4:    return "VALE 4";
-    case TR_C_QUIERO:   return "QUIERO";
-    case TR_C_NOQUIERO: return "NO QUIERO";
-    case TR_C_MAZO:     return "AL MAZO";
+    case TR_C_ENVIDO:   return _("ENVIDO");
+    case TR_C_REAL:     return _("REAL");
+    case TR_C_FALTA:    return _("FALTA");
+    case TR_C_TRUCO:    return _("TRUCO");
+    case TR_C_RETRUCO:  return _("RE TRUCO");
+    case TR_C_VALE4:    return _("VALE 4");
+    case TR_C_QUIERO:   return _("QUIERO");
+    case TR_C_NOQUIERO: return _("NO QUIERO");
+    case TR_C_MAZO:     return _("AL MAZO");
     default:            return "";
     }
 }
 
-/* Who is who on the banners: "VOS" for me, the other watch's name when there
- * is one, "ELLOS" for the machine. The scoreboard keeps NOS/ELLOS. */
+/* Who is who on the banners: "VOS" (YOU) for me, the other watch's name when
+ * there is one, "ELLOS" (THEM) for the machine. The scoreboard keeps NOS/ELLOS
+ * (US/THEM). */
 static const char *who_name(int who)
 {
-    if (who == ME) return "VOS";
-    return s_t.link && s_t.pname[0] ? s_t.pname : "ELLOS";
+    if (who == ME) return _("VOS");
+    return s_t.link && s_t.pname[0] ? s_t.pname : _("ELLOS");
 }
 
 static const char *side_name(int who)
 {
-    return who == ME ? "NOS" : "ELLOS";
+    return who == ME ? _("NOS") : _("ELLOS");
 }
 
 static void wait_show(bool on)
@@ -310,7 +313,7 @@ static void wait_show(bool on)
     if (!s_t.wait_lbl) return;
     if (on) {
         static char t[48];
-        lv_snprintf(t, sizeof(t), "ESPERANDO A %s", who_name(THEM));
+        lv_snprintf(t, sizeof(t), _("ESPERANDO A %s"), who_name(THEM));
         lv_label_set_text(s_t.wait_lbl, t);
         lv_obj_remove_flag(s_t.wait_lbl, LV_OBJ_FLAG_HIDDEN);
     } else {
@@ -382,7 +385,7 @@ static void refresh_bar(void)
          * afterwards, so it is put back here WITHOUT a timeout: if something
          * has to be answered, it has to be written down what it is. */
         char q[48];
-        lv_snprintf(q, sizeof(q), "%s: %s", who_name(THEM), tr_call_name(g->pending));
+        lv_snprintf(q, sizeof(q), "%s: %s", who_name(THEM), _(tr_call_name(g->pending)));
         banner(q, 0);
 
         opts[n++] = TR_C_QUIERO;
@@ -415,7 +418,7 @@ static void refresh_bar(void)
     if (s_t.tantos) {
         if (g->trick == 0 && !g->env_closed) {
             static char t[24];
-            lv_snprintf(t, sizeof(t), "tengo %d", g->env_points[ME]);
+            lv_snprintf(t, sizeof(t), _("tengo %d"), g->env_points[ME]);
             lv_label_set_text(s_t.tantos, t);
             lv_obj_remove_flag(s_t.tantos, LV_OBJ_FLAG_HIDDEN);
         } else {
@@ -494,7 +497,7 @@ static void present(const tr_ev_t *ev)
 
     case TR_EV_SAY:
         lv_snprintf(buf, sizeof(buf), "%s: %s", who_name(ev->who),
-                    tr_call_name((tr_call_t)ev->a));
+                    _(tr_call_name((tr_call_t)ev->a)));
         banner(buf, delay(1100));
         aos_hal_beep(ev->who == ME ? 700 : 480, 45);
         s_t.wait_until = now_ms() + (uint32_t)delay(750);
@@ -517,10 +520,10 @@ static void present(const tr_ev_t *ev)
 
     case TR_EV_ENVIDO:
         if (ev->a < 0) {
-            lv_snprintf(buf, sizeof(buf), "ENVIDO NO QUERIDO: %d PARA %s",
+            lv_snprintf(buf, sizeof(buf), _("ENVIDO NO QUERIDO: %d PARA %s"),
                         ev->n, side_name(ev->who));
         } else {
-            lv_snprintf(buf, sizeof(buf), "%d A %d: %d PARA %s",
+            lv_snprintf(buf, sizeof(buf), _("%d A %d: %d PARA %s"),
                         ev->a, ev->b, ev->n, side_name(ev->who));
         }
         banner(buf, delay(1900));
@@ -530,7 +533,7 @@ static void present(const tr_ev_t *ev)
         break;
 
     case TR_EV_HAND:
-        lv_snprintf(buf, sizeof(buf), "LA MANO ES DE %s  (+%d)",
+        lv_snprintf(buf, sizeof(buf), _("LA MANO ES DE %s  (+%d)"),
                     side_name(ev->who), ev->n);
         banner(buf, delay(1900));
         score_refresh();
@@ -546,8 +549,8 @@ static void present(const tr_ev_t *ev)
         break;
 
     case TR_EV_GAME:
-        lv_snprintf(buf, sizeof(buf), "%s LA PARTIDA  %d-%d",
-                    ev->who == ME ? "GANASTE" : "PERDISTE",
+        lv_snprintf(buf, sizeof(buf), _("%s LA PARTIDA  %d-%d"),
+                    ev->who == ME ? _("GANASTE") : _("PERDISTE"),
                     s_t.g.score[ME], s_t.g.score[THEM]);
         banner(buf, 0);
         if (ev->who == ME) s_t.won++; else s_t.lost++;
@@ -652,7 +655,7 @@ static void link_tick(void)
             on_hello((const tl_hello_t *)f.data);
         } else if (f.data[0] == TL_ACT && f.len >= sizeof(tl_act_t)) {
             if (s_t.lk == LK_PLAY && !inbox_push((const tl_act_t *)f.data)) {
-                link_lost("SE DESINCRONIZO");
+                link_lost(_("SE DESINCRONIZO"));
             }
         }
     }
@@ -671,7 +674,7 @@ static void link_tick(void)
     }
     if (s_t.lk != LK_PLAY) return;
     if (aos_hal_link_reliable_lost()) {
-        link_lost("SE PERDIO EL ENLACE");
+        link_lost(_("SE PERDIO EL ENLACE"));
         return;
     }
     /* The partner stopped beaconing (left the link) or offers another app
@@ -692,7 +695,7 @@ static void link_tick(void)
         s_t.unseen_ms = now;
     } else if (now - s_t.unseen_ms > 6000) {
         char buf[48];
-        lv_snprintf(buf, sizeof buf, "SE FUE %s", who_name(THEM));
+        lv_snprintf(buf, sizeof buf, _("SE FUE %s"), who_name(THEM));
         link_lost(buf);
     }
     if (s_t.await_echo && now - s_t.echo_ms > 4000) {
@@ -714,7 +717,7 @@ static bool link_apply_one(void)
             aos_hal_log("truco", "guest move refused: %d/%d", (int)a.call, (int)a.arg);
             return false;               /* not legal here: it is simply not echoed */
         }
-        link_lost("SE DESINCRONIZO");   /* the host's stream must always apply */
+        link_lost(_("SE DESINCRONIZO"));   /* the host's stream must always apply */
         return false;
     }
     if (s_t.is_host) send_act(a.who, (tr_call_t)a.call, a.arg);
@@ -949,7 +952,7 @@ static void *truco_create(aos_app_t *self, lv_obj_t *root)
     /* Scoreboard */
     s_t.score_buf = malloc((size_t)TR_SCORE_W * TR_SCORE_H * 4);
     if (!s_t.score_buf) {
-        aos_ui_toast("Sin memoria", 2000);
+        aos_ui_toast(_("Sin memoria"), 2000);
         return NULL;
     }
     s_t.score_cv = lv_canvas_create(root);
@@ -967,7 +970,7 @@ static void *truco_create(aos_app_t *self, lv_obj_t *root)
         for (int i = 0; i < TR_HAND_N; i++) {
             s_t.card[p][i] = tr_card_canvas(root, &s_t.card_buf[p][i]);
             if (!s_t.card[p][i]) {
-                aos_ui_toast("Sin memoria", 2000);
+                aos_ui_toast(_("Sin memoria"), 2000);
                 return NULL;
             }
             lv_obj_add_flag(s_t.card[p][i], LV_OBJ_FLAG_HIDDEN);
@@ -977,7 +980,7 @@ static void *truco_create(aos_app_t *self, lv_obj_t *root)
     /* The deck, for show: it is where the cards come from and go back to. */
     s_t.deck = tr_card_canvas(root, &s_t.deck_buf);
     if (!s_t.deck) {
-        aos_ui_toast("Sin memoria", 2000);
+        aos_ui_toast(_("Sin memoria"), 2000);
         return NULL;
     }
     tr_card_render(s_t.deck, -1);
@@ -1042,14 +1045,14 @@ static void *truco_create(aos_app_t *self, lv_obj_t *root)
             if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 'a' + 'A');
         }
         s_t.lk = LK_CHOOSE;
-        banner("CONTRA QUIEN?", 0);
+        banner(_("CONTRA QUIEN?"), 0);
         for (int i = 0; i < 2; i++) {
             lv_obj_t *b = make_button(root, BTN_MAX + i);   /* out of the bar: its own callback */
             lv_obj_remove_event_cb(b, btn_cb);
             lv_obj_add_event_cb(b, choose_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
             lv_obj_set_size(b, 280, 46);
             lv_obj_set_pos(b, (AOS_SCREEN_W - 280) / 2, 190 + i * 62);
-            lv_label_set_text(s_t.btn_lbl[BTN_MAX + i], i == 0 ? "LA MAQUINA" : s_t.pname);
+            lv_label_set_text(s_t.btn_lbl[BTN_MAX + i], i == 0 ? _("LA MAQUINA") : s_t.pname);
             lv_obj_remove_flag(b, LV_OBJ_FLAG_HIDDEN);
             s_t.choose[i] = b;
         }
@@ -1122,7 +1125,7 @@ static void link_begin(void)
 {
     s_t.link_up = aos_hal_link_start();
     if (!s_t.link_up) {
-        aos_ui_toast("Sin enlace: jugas contra la maquina", 2500);
+        aos_ui_toast(_("Sin enlace: jugas contra la maquina"), 2500);
         s_t.link = false;
         solo_begin();
         return;
@@ -1133,7 +1136,7 @@ static void link_begin(void)
     s_t.lk = LK_HELLO;
     s_t.hello_ms = 0;
     char buf[48];
-    lv_snprintf(buf, sizeof buf, "BUSCANDO A %s", s_t.pname[0] ? s_t.pname : "LA PAREJA");
+    lv_snprintf(buf, sizeof buf, _("BUSCANDO A %s"), s_t.pname[0] ? s_t.pname : _("LA PAREJA"));
     banner(buf, 0);
 }
 
@@ -1194,7 +1197,7 @@ static bool truco_back(aos_app_t *self, void *inst)
     if (s_t.exit_ms && (int32_t)(now - s_t.exit_ms) < 3000) return false;
 
     s_t.exit_ms = now;
-    aos_ui_toast("Toca de nuevo para dejar la mano", 2500);
+    aos_ui_toast(_("Toca de nuevo para dejar la mano"), 2500);
     return true;
 }
 

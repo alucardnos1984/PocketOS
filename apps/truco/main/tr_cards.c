@@ -5,6 +5,7 @@
 #include "tr_cards.h"
 #include "tr_game.h"
 #include "aos_theme.h"
+#include "aos_i18n.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -617,8 +618,8 @@ void tr_score_render(lv_obj_t *canvas, int nos, int ellos, int mano_yo, int valo
     rect_opa(&l, 6, 2, 156, TR_SCORE_H - 2, 0x000000, 10, 70);
     rect_opa(&l, 212, 2, 362, TR_SCORE_H - 2, 0x000000, 10, 70);
 
-    text(&l, 6, 3, 156, 19, "NOS", aos_font_small, 0xE9E4D2, LV_TEXT_ALIGN_CENTER);
-    text(&l, 212, 3, 362, 19, "ELLOS", aos_font_small, 0xE9E4D2, LV_TEXT_ALIGN_CENTER);
+    text(&l, 6, 3, 156, 19, _("NOS"), aos_font_small, 0xE9E4D2, LV_TEXT_ALIGN_CENTER);
+    text(&l, 212, 3, 362, 19, _("ELLOS"), aos_font_small, 0xE9E4D2, LV_TEXT_ALIGN_CENTER);
 
     /* The block of six squares is 2*M_STEP + M_LEN wide; centring it on the
      * card by hand stops the scoreboard drifting when sizes change. */
@@ -637,7 +638,7 @@ void tr_score_render(lv_obj_t *canvas, int nos, int ellos, int mano_yo, int valo
     ring(&l, cx, 22, 14, 2, 0xC9A227);
     text(&l, cx - 16, 13, cx + 16, 33, VAL[valor > 4 ? 4 : valor], aos_font_body,
          0xF2E7C7, LV_TEXT_ALIGN_CENTER);
-    text(&l, cx - 30, 42, cx + 30, 60, mano_yo ? "MANO" : "PIE", aos_font_small,
+    text(&l, cx - 30, 42, cx + 30, 60, mano_yo ? _("MANO") : _("PIE"), aos_font_small,
          0xBFD8C4, LV_TEXT_ALIGN_CENTER);
 
     lv_canvas_finish_layer(canvas, &l);

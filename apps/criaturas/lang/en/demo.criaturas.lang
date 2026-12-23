@@ -1,0 +1,125 @@
+# demo.criaturas: the module's English (PocketOS Beta 1.1, D-8).
+# Key (the source text) TAB English. Installed to <card>/lang/en/demo.criaturas.lang.
+\nNació: %s.	\nBorn: %s.
+%s de ponzoña	Venom %s
+%s del abismo	Abyss %s
+%s por hora	%s an hour
+Abrir	Open
+Abrir %s	Open %s
+Cancelar	Cancel
+Contra una salvaje · rango %d	Against a wild one · rank %d
+Cruza desde el nivel 5	Breeds from level 5
+Cruzar %s con...	Breed %s with...
+Cruzá %s con %s, las dos adultas	Breed %s with %s, both grown up
+Da %s de esencia por hora	Gives %s essence an hour
+Dragón	Dragon
+El huevo está listo y falta un nido.	The egg is ready and a nest is missing.
+Elegí un huevo	Choose an egg
+Está descansando	It is resting
+Evoluciona en el nivel %d	Evolves at level %d
+Falta criaturas.pak en la tarjeta	criaturas.pak is missing from the card
+Falta un nido libre: abrí uno o liberá una criatura.	No free nest: open one or release a creature.
+Fénix	Phoenix
+Inclinalo o tocá a un lado	Tilt it or tap one side
+Incubá un huevo de %s	Hatch a %s egg
+Jugar con %s	Play with %s
+Juntá polvo de estrellas	Collect stardust
+La incubadora está ocupada: esperá a que nazca el huevo.	The incubator is busy: wait for the egg to hatch.
+Mantícora	Manticore
+Mirá...	Look...
+Nace aunque cierres la app	It hatches even if you close the app
+Nivel máximo	Top level
+Pasaron %s. El santuario juntó %s de esencia.	%s went by. The sanctuary collected %s essence.
+Primero abrí el nido anterior	Open the previous nest first
+Repetí las runas en orden	Repeat the runes in order
+Repetí las runas que enciende	Repeat the runes it lights up
+Tocá una casilla	Tap a square
+Una criatura rara: produce el triple.	A rare creature: it produces three times as much.
+Vuelve al bosque y deja %s de esencia. Sigue en el bestiario.	It goes back to the forest and leaves %s essence. It stays in the bestiary.
+Ya podés incubar un huevo de %s.	You can now hatch a %s egg.
+cría	young
+da: %s · ¡nueva!	gives: %s · new!
+de ponzoña	venom
+del abismo	abyss
+¡%s evolucionó!	%s evolved!
+¡%s te desafía!	%s challenges you!
+¡%u estrellas!	%u stars!
+¡Bien!	Nice!
+¡Bloqueado!	Blocked!
+¡Crítico!	Critical!
+¡Ganaste!	You won!
+¡Golpe!	Hit!
+¡Hola!	Hello!
+¡Listo!	Ready!
+¡Listo! Falta nido	Ready! A nest is missing
+¡Muy pronto!	Too soon!
+¡Nació tu %s!	Your %s hatched!
+¡Te alcanzó!	It caught you!
+¡Tocá cuando el anillo toque el círculo!	Tap when the ring touches the circle!
+¡Tocá en la zona para atacar!	Tap in the zone to attack!
+¡Tu turno!	Your turn!
+¡Uy! Era otra	Oops! That was another one
+¡Victoria!	Victory!
+¿Abrir un nido?	Open a nest?
+¿Liberar %s?	Release %s?
+# Beta 1.1: English for the strings that had none.
+\nAhora descansa %s.	\nNow it rests for %s.
+ Arena: rango %d.	 Arena: rank %d.
+%s de aurora	%s of aurora
+%s de brasa	%s of ember
+%s de escarcha	%s of frost
+%s de esencia · nace en %s	%s of essence · hatches in %s
+%s de jade	%s of jade
+%s de luna	%s of moon
+%s de marea	%s of tide
+%s de oro	%s of gold
+%s de sombra	%s of shadow
+%u estrellas	%u stars
+%u rondas	%u rounds
+(Cuenta hasta 12 horas.)	(It counts up to 12 hours.)
++%s de esencia.	+%s of essence.
+Basilisco	Basilisk
+Bestiario	Bestiary
+Bestiario · %d de 100	Bestiary · %d of 100
+Cruzar	Cross
+Cuesta %s de esencia y nace en %s.	It costs %s of essence and hatches in %s.
+Cuesta %s de esencia.	It costs %s of essence.
+Descansa %s	Resting %s
+Duelo	Duel
+Esta vez no	Not this time
+Fallaste	You missed
+Faltan %s de esencia	%s more essence needed
+Grifo	Griffin
+Hace falta otra criatura adulta, de otro elemento.	Another adult creature, of another element, is needed.
+Hidra	Hydra
+Huevo de %s	%s egg
+Incubadora	Incubator
+Incubar un huevo	Incubate an egg
+Jugar	Play
+Liberar	Release
+Libre	Free
+Mejorar	Upgrade
+Mientras no estabas	While you were away
+Nace en %s	Hatches in %s
+Nivel %d de %d · %s	Level %d of %d · %s
+Perdiste	You lost
+Recoger	Collect
+Ronda %d	Round %d
+Runas	Runes
+Salvaje · rango %d	Wild · rank %d
+Se descubre criando: %s	Discovered by breeding: %s
+Seguir	Continue
+Unicornio	Unicorn
+Vuelo	Flight
+adulta	adult
+ascendida	ascended
+da: %s	gives: %s
+de aurora	of aurora
+de brasa	of ember
+de escarcha	of frost
+de jade	of jade
+de luna	of moon
+de marea	of tide
+de oro	of gold
+de sombra	of shadow
+joven	young
