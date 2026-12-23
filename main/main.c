@@ -15,6 +15,7 @@
 
 #include "aos_hal.h"
 #include "aos_board_hw.h"  /* the safe GPIO state, before any driver */
+#include "aos_boot_logo.h" /* taken down once the UI is built */
 #include "aos_ui.h"
 #include "aos_apps.h"
 #include "aos_dynapp.h"
@@ -236,6 +237,10 @@ void app_main(void)
     if (aos_hal_lock(portMAX_DELAY)) {
         aos_ui_init();
         aos_apps_register_builtin();
+        /* The UI now covers the screen, so the boot logo the HAL put up goes,
+         * in the same locked block: no frame is drawn without one or the
+         * other. */
+        aos_boot_logo_hide();
         aos_hal_unlock();
     }
 

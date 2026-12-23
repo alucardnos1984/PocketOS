@@ -17,6 +17,7 @@
 #include "aos_soc.h"
 
 #include "aos_board_hw.h"
+#include "aos_boot_logo.h"   /* the boot screen, before the brightness comes up */
 #include "esp_codec_dev.h"
 #include "esp_vfs_fat.h"
 #include "esp_spiffs.h"
@@ -7340,6 +7341,24 @@ static lv_display_t *display_start_pinned(void)
     return s_display_started;
 }
 
+/* The boot logo on the glass before the brightness comes up: one refresh,
+ * done here and not left to the LVGL task, so the panel is lit on the logo
+ * and never on what the benchmarks left. aos_boot_logo_hide() is main.c's,
+ * in the same locked block that builds the UI. */
+static void boot_logo_show(void)
+{
+    if (!aos_hal_lock(2000)) {
+        ESP_LOGW(TAG, "boot logo: could not take the LVGL lock, skipped");
+        return;
+    }
+    int64_t t0 = esp_timer_get_time();
+    aos_boot_logo_show(lv_screen_active());
+    lv_refr_now(s_display);
+    int64_t drawn_us = esp_timer_get_time() - t0;
+    aos_hal_unlock();
+    ESP_LOGI(TAG, "boot logo drawn in %.1f ms", drawn_us / 1000.0);
+}
+
 int aos_hal_lvgl_core(void)
 {
     return AOS_LVGL_CORE;
@@ -7491,10 +7510,14 @@ bool aos_hal_init(void)
         ESP_LOGE(TAG, "could not start the display");
         return false;
     }
-    panel_brightness(s_brightness);
+    /* The panel is still at brightness 0 here (its init table), and stays
+     * there while the benchmarks draw their test fills: the first thing lit
+     * is the boot logo, which then stays until main.c has built the UI. */
     perf_hook_install(s_display);
     bench_screen_copy();
     bench_full_refresh();
+    boot_logo_show();
+    panel_brightness(s_brightness);
     touch_disable_autosleep();
     touch_task_start();
 

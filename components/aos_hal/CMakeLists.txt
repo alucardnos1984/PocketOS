@@ -4,7 +4,7 @@ idf_component_register(
     REQUIRES aos_ble aos_board lvgl esp_wifi esp_netif nvs_flash esp_timer espressif__mdns lwip esp_mm
              espressif__esp_lcd_touch espressif__esp_lvgl_port espressif__esp_codec_dev
     # mbedtls es de aos_http.c: el bundle de certificados y el handshake.
-    PRIV_REQUIRES fatfs spiffs bootloader_support esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_lcd mbedtls app_update esp_mm
+    PRIV_REQUIRES aos_bootlogo fatfs spiffs bootloader_support esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_lcd mbedtls app_update esp_mm
                   esp_driver_tsens espressif__esp_h264 espressif__esp_audio_codec picotts
 )
 
