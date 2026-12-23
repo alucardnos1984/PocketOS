@@ -6,7 +6,7 @@ días	days
 máx	max
 mín	min
 pasos: sin datos	steps: no data
-sin avisos	no notifications
+sin avisos	no alerts
 sin datos todavía	no data yet
 sin lugar: elegilo en Clima	no place: choose it in Weather
 # Beta 1.1: English for the strings that had none.
@@ -18,8 +18,8 @@ Niebla	Fog
 Nieve	Snow
 Nublado	Cloudy
 Tormenta	Storm
-aviso	notification
-avisos	notifications
+aviso	alert
+avisos	alerts
 ayer:	yesterday:
 cargada	charged
 cargando	charging

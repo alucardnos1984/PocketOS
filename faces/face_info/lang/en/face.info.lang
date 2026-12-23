@@ -1,17 +1,17 @@
 # face.info: the module's English (PocketOS Beta 1.1, D-8).
 # Key (the source text) TAB English. Installed to <card>/lang/en/face.info.lang.
 Infográfica	Infographic
-RELOJ	CLOCK
-Reloj	Clock
+RELOJ	DEVICE
+Reloj	Device
 Sin alarma	No alarm
-Sin avisos	No notifications
+Sin avisos	No alerts
 Sin iPhone	No iPhone
 Sin lugar	No place
 # Beta 1.1: English for the strings that had none.
 ALARMA	ALARM
-AVISOS	NOTIFICATIONS
+AVISOS	ALERTS
 Algo nublado	Partly cloudy
-Avisos	Notifications
+Avisos	Alerts
 CARGA	CHARGE
 Cargando	Charging
 Clima	Weather

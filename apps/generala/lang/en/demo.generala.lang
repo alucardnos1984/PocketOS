@@ -1,7 +1,7 @@
 # demo.generala: the module's English (PocketOS Beta 1.1, D-8).
 # Key (the source text) TAB English. Installed to <card>/lang/en/demo.generala.lang.
 %s: ¿dónde anotás?	%s: where do you score?
-Contra el reloj	Against the device
+Contra el reloj	Vs. the device
 El reloj anota %s: %d	The device scores %s: %d
 El reloj tacha %s	The device crosses out %s
 Escalera: 1-2-3-4-5, 2-3-4-5-6 o 3-4-5-6-1. Servido (en el primer tiro): 5 más; la generala servida gana. La doble pide la generala anotada. Tachar una casilla la deja en 0.	Straight: 1-2-3-4-5, 2-3-4-5-6 or 3-4-5-6-1. On the first roll: 5 more; a generala on the first roll wins. Double generala needs generala scored. Crossing out a box leaves it at 0.
