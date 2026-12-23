@@ -1,8 +1,0 @@
-dependencies:
-  idf: ">=6.1.1,<6.2"
-  # The same patched loader the firmware links (components/elf_loader):
-  # project_so() comes from it, so modules and firmware agree on it.
-  espressif/elf_loader:
-    version: "^1.3.3"
-    override_path: "../../../components/elf_loader"
-  lvgl/lvgl: "==9.5.0"
