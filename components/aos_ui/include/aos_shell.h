@@ -25,15 +25,16 @@ extern "C" {
  * The board's audio
  *
  * The Waveshare 1.91-M has no speaker, no headphone output and no
- * microphone (docs/HARDWARE.md). The simulator stands in for that board, so
- * it answers the same. Static inline on purpose: no symbol at all.
+ * microphone (docs/HARDWARE.md): CONFIG_AOS_BOARD_HAS_AUDIO_OUT is off. The
+ * simulator stands in for that board, so it answers the same. Static inline
+ * on purpose: no symbol at all.
  * -------------------------------------------------------------------------- */
 static inline bool aos_shell_audio_out(void)
 {
-#if defined(CONFIG_AOS_BOARD_WAVESHARE_AMOLED_1_91M) || !defined(ESP_PLATFORM)
-    return false;
+#if defined(CONFIG_AOS_BOARD_HAS_AUDIO_OUT) && defined(ESP_PLATFORM)
+    return true;                    /* components/aos_board/Kconfig */
 #else
-    return true;
+    return false;
 #endif
 }
 

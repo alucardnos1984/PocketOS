@@ -130,7 +130,7 @@ static const cat_entry_t TABLE[] = {
     { "aos.walkie",      AOS_SHELL_CAT_WIRELESS, NEEDS_MIC | NEEDS_SPEAKER },
 
     /* Media: photos, video, GIFs, drawing */
-    { "aos.music",       AOS_SHELL_CAT_MEDIA, 0 },
+    { "aos.music",       AOS_SHELL_CAT_MEDIA, NEEDS_SPEAKER },   /* D-9: plays nothing without one */
     { "aos.photos",      AOS_SHELL_CAT_MEDIA, 0 },
     { "aos.camaras",     AOS_SHELL_CAT_MEDIA, 0 },
     { "aos.pixel",       AOS_SHELL_CAT_MEDIA, 0 },
