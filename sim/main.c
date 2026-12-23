@@ -624,28 +624,8 @@ static void key_cb(lv_event_t *event)
         aos_hal_sim_rafaga();
         break;
 
-    /* 't' rotates through whatever languages are in sim_fs/lang/, going down
-     * the same deferred path as the Settings dropdown. Changing language by
-     * hand is six taps and it has to be looked at on every screen being
-     * checked, so this gets a lot of use during F2 and F4. */
-    case 't': {
-        aos_lang_t langs[AOS_LANG_MAX];
-        int n = aos_i18n_scan(langs, AOS_LANG_MAX);
-        if (n < 2) {
-            printf("[sim] no packs in sim_fs/lang/\n");
-            break;
-        }
-        int cur = 0;
-        for (int i = 0; i < n; i++) {
-            if (strcmp(langs[i].code, aos_i18n_current()) == 0) {
-                cur = i;
-            }
-        }
-        const char *next = langs[(cur + 1) % n].code;
-        printf("[sim] language -> %s\n", next);
-        aos_ui_request_language(next);
-        break;
-    }
+    /* 't' used to rotate through the languages in sim_fs/lang/. PocketOS is
+     * English only, so there is nothing to rotate. */
 
     case 'l':                           /* the launcher's only style since Beta 1.1 */
         aos_ui_show_launcher();
@@ -1548,18 +1528,17 @@ static void audit_run(const char *tag)
 
 static void print_help(void)
 {
-    printf("\n  AmoledOS - simulator\n"
+    printf("\n  PocketOS - simulator\n"
            "  ---------------------------------------------------------\n"
            "  mouse: drag up = menu, drag right = back\n"
            "  Option + drag: two fingers (pinch around the centre),\n"
            "  Option + Shift + drag: both fingers move together\n"
            "  ESC / backspace / left arrow ....... back\n"
-           "  H / Home key ....................... watch\n"
+           "  H / Home key ....................... home\n"
            "  M / up arrow ....................... app menu\n"
            "  L .................................. the launcher\n"
            "  1..9 ............................... open app N\n"
            "  W .................................. change watchface\n"
-           "  T .................................. cycle language\n"
            "  A .................................. dimmed mode (always-on)\n"
            "  I .................................. board posture (IMU)\n"
            "  SPACE .............................. side button (BOOT)\n"
