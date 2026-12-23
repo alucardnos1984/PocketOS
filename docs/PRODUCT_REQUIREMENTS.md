@@ -123,8 +123,19 @@ The inherited watchface collection (40 modules) is to be reviewed one by one:
 - Redundant designs are **removed, after the owner approves** each removal.
 
 The candidate list is in [APP_INVENTORY.md](APP_INVENTORY.md).
-**Neither the redesign nor any removal has started**: they wait for the
-hardware port and for owner review.
+
+**Beta 1.1 (owner decisions D-3 and D-5):** Minimal is the only clock design in
+the firmware and is the lock screen. The six inherited built-in designs are
+optional modules on the card, refitted to 240 × 536. Notification orbit is
+removed. The rest of the 40 card faces have not been reviewed one by one yet.
+
+## Language
+
+**English only** (owner decision, Beta 1.1). The device, the portal and every
+card module show English. No language choice is offered. The `_()` keys in
+the source stay Spanish; that is an implementation detail
+([I18N.md](I18N.md)). A lightweight catalogue mechanism stays, so a language
+could be added later (D-8).
 
 ## Programming languages (permanent policy)
 

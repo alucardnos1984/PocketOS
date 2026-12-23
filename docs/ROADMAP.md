@@ -18,6 +18,14 @@ first.
 All of it is static and emulator validation. **Nothing has run on the target
 board.**
 
+Since then: the hardware port reached the full firmware on the board
+(Beta 1 and Beta 2, [PROJECT_STATUS.md](PROJECT_STATUS.md)), and **Beta 1.1**
+(built offline, not flashed) reshaped the inherited OS into PocketOS: a
+category launcher, the Minimal lock screen, personalization packages on the
+card, a File Manager, English only, and a firmware 0.7 MB smaller
+([BETA11-REPORT.md](BETA11-REPORT.md)). Its next step is a test flash, with
+the owner's approval, to work through what only the board can show.
+
 ## Phase 4: hardware port
 
 ### Phase 4.1 (done, approved 2026-12-22)

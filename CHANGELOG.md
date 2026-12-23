@@ -143,7 +143,7 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - Saved language choices are ignored.
   - Every built-in screen and every app and watchface name is in English.
   - The German catalogues and dictionaries are gone, along with the Language page.
-  - Card modules that have no English catalogue yet still show Spanish inside the module: 62 of them. See [docs/I18N.md](docs/I18N.md).
+  - The card modules carry their own English (final cleanup, below). See [docs/I18N.md](docs/I18N.md).
 - **Chess clock in English.** Its name in the launcher and its own screens were in Spanish.
 - **Screens fitted to the 240 × 536 panel.** Every built-in screen was reviewed in the simulator at the panel's size.
   - Settings: a sub-page title too wide for the title font (About PocketOS) takes the body font instead of wrapping into the status bar. "Watchfaces (internal memory)" in About is now "Internal storage" and wraps.
@@ -182,6 +182,16 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - Names are no longer cut: a value that does not fit goes under its name.
   - Details: [docs/SYSTEM-MONITOR.md](docs/SYSTEM-MONITOR.md).
 - The Settings caption over Display said "WATCH"; it says "DEVICE".
+- **Final cleanup.** Still Beta 1.1 (`1.0.0-beta.1.1`); the version did not change. Decisions D-1 to D-22 were approved and taken, each in its own commit ([docs/BETA11-REPORT.md](docs/BETA11-REPORT.md) lists them):
+  - **Smaller firmware.** No speech engine (D-1), AAC decoder or internet radio (D-2) on a board with no audio output; the `aos_hal_say*` functions stay and report that speech is unavailable. No USB host stack on a device-only port (D-6). The decoder benchmarks are in developer builds only (D-7). The module translations left the firmware (D-8). The image is 3,669,056 B, 737,424 B (16.7 %) smaller than Beta 3.
+  - **Card modules.** The six inherited clock faces (D-3), Rubber Duck (D-4, named in English: D-20) and Pomodoro, World Clock, Level, Converter and PC Remote (D-10) are now optional modules on the card. Minimal is the only face in the firmware. The six faces were refitted to 240 × 536. Notification orbit (`face.avisos`) is gone (D-5).
+  - **Music** is hidden on a board with no audio output (D-9). **Raise to wake** is off by default (D-21).
+  - **Launcher.** Favourites and recent apps. The old launcher styles, `menu.txt` folders and their code are gone (D-19).
+  - **File Manager** in the Files category (D-11): the card and internal storage, text and picture viewers, copy, move, delete, new folder, and installing a module from the card with its catalogue. System folders are read only. Details: [docs/FILE-MANAGER.md](docs/FILE-MANAGER.md).
+  - **Personalization packages** on the card, in `pocketos/packages/`: wallpapers, clock fonts, small lock-screen animations and themes, each a folder with a versioned `package.txt`. Shown before they are applied; checked against size, pixel and memory limits; anything invalid is refused with the reason, and Minimal is always the fallback. Nothing on the card is needed to boot, and nothing animates when dimmed. Details: [docs/PACKAGES.md](docs/PACKAGES.md).
+  - **English everywhere.** Every card module and face now carries English for every string it shows: 1,916 entries in 63 catalogues. Truco translates everything but the names of its calls. The portal no longer asks the device for a language: `/api/lang` is gone.
+  - The module symbol table (2,987 names) and the compatibility identifier `PCOMPAT1-93f75a5a…` are unchanged. Only the modules whose source changed were rebuilt.
+  - **Not tested on the board.** Nothing was flashed. The simulator, QEMU and hardware results are kept apart in the report.
 - **The development report:** [docs/BETA11-REPORT.md](docs/BETA11-REPORT.md) lists the commits, sizes, compatibility, tests, decisions and what still needs the board. Simulator screenshots are in `docs/img/beta11/`. The earlier wording commit described this change but did not include it.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)

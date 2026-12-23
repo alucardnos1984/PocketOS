@@ -26,9 +26,12 @@ shows a % without a battery, and it never infers charging from the voltage.
 The 12- or 24-hour clock follows the `clock24` preference (24 by default).
 
 The other designs inherited from AmoledOS (Analog, Digital, Flip, Nixie,
-Rings, Binary) are still in the firmware and can still be chosen. Whether
-they stay internal or move to the microSD is decision D-3, which belongs to
-the Personalization stage (docs/PERSONALIZATION.md).
+Rings, Binary) left the firmware (D-3). They are optional face modules on the
+card, refitted to 240 × 536 ([FACES.md](FACES.md#pocketos-beta-11)), and are
+chosen like any other design. A saved choice of one of them that is no longer
+on the card falls back to Minimal. A personalization package can also change
+Minimal's font, clock colour and a small animation
+([PACKAGES.md](PACKAGES.md)).
 
 ### Choosing it
 
@@ -70,10 +73,11 @@ With always-on disabled, the screen goes straight from lit to off.
 
 ## Waking and unlocking
 
-- **Waking.** A touch or the BOOT button lights the screen. So does tilting
-  the device towards you ("Raise to wake" in Settings → Display, on by
-  default, read from the QMI8658). Its thresholds were tuned for a wrist,
-  so whether it is useful in the hand is still to be checked on the board.
+- **Waking.** A touch or the BOOT button lights the screen. So can tilting
+  the device towards you ("Raise to wake" in Settings → Display, read from
+  the QMI8658). It is **off by default** since the final cleanup (D-21): its
+  thresholds were tuned for a wrist, and in a hand or a pocket it would wake
+  the screen too often. A saved choice is kept.
 - **The waking touch only wakes.** The finger that woke the screen is
   ignored until it lifts: the board's touch task swallows it
   (`s_touch_swallow`), and the UI drops a press that lands on a screen that
@@ -128,5 +132,8 @@ not start it.
 | Swipe up unlocks to the category home | simulator | correct |
 | A swipe on a dimmed screen only wakes it | simulator | correct |
 | A saved inherited design is kept after the move | simulator | correct |
+| The six inherited designs, from the card, at 240 × 536 | simulator | correct, no audit problems |
+| A package's wallpaper, font, colour and animation on Minimal; dimmed hides the wallpaper and the animation | simulator | correct |
+| A missing package font or animation falls back to the built-in | simulator | correct |
 | Wake by touch, BOOT and raise, unlock, AOD brightness, pixel shift on the panel | **board** | **not tested** (no flashing in this stage) |
 | Power draw locked, dimmed and off | **board** | **not measured** |
