@@ -4301,8 +4301,10 @@ static const httpd_uri_t ROUTES[] = {
         { .uri = "/api/cotiz",   .method = HTTP_POST, .handler = cotiz_set_handler },
         { .uri = "/api/camaras", .method = HTTP_GET,  .handler = camaras_get_handler },
         { .uri = "/api/camaras", .method = HTTP_POST, .handler = camaras_set_handler },
+#ifdef CONFIG_AOS_BOARD_HAS_AUDIO_OUT
         { .uri = "/api/radio",   .method = HTTP_GET,  .handler = aos_radio_get_handler },
         { .uri = "/api/radio",   .method = HTTP_POST, .handler = aos_radio_set_handler },
+#endif
         { .uri = "/api/remoto/config",   .method = HTTP_GET,  .handler = remoto_config_get },
         { .uri = "/api/remoto/config",   .method = HTTP_POST, .handler = remoto_config_post },
         { .uri = "/api/remoto/perfil",   .method = HTTP_GET,  .handler = remoto_profile_get },

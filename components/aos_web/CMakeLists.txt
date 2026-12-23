@@ -1,5 +1,11 @@
+# Beta 1.1: the radio's station editor only on a board with audio output (D-2).
+set(_aos_web_srcs "aos_web.c" "aos_web_access.c" "aos_log.c" "aos_mem.c" "aos_jpegbench.c" "aos_h264bench.c" "aos_player_api.c" "aos_ble_api.c" "aos_store.c")
+if(CONFIG_AOS_BOARD_HAS_AUDIO_OUT)
+    list(APPEND _aos_web_srcs "aos_radio_api.c")
+endif()
+
 idf_component_register(
-    SRCS "aos_web.c" "aos_web_access.c" "aos_log.c" "aos_mem.c" "aos_jpegbench.c" "aos_h264bench.c" "aos_player_api.c" "aos_radio_api.c" "aos_ble_api.c" "aos_store.c"
+    SRCS ${_aos_web_srcs}
     INCLUDE_DIRS "include"
     PRIV_REQUIRES aos_version
     REQUIRES aos_hal aos_ui mbedtls aos_apps aos_dynapp aos_usb aos_board spi_flash esp_mm esp_http_server espcoredump esp_partition app_update esp_app_format espressif__esp_new_jpeg espressif__esp_h264

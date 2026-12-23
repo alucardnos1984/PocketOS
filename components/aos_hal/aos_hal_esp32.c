@@ -2801,6 +2801,14 @@ bool aos_hal_player_info(aos_player_info_t *out)
 
 bool aos_hal_radio_play(const aos_radio_station_t *list, int count, int index)
 {
+#ifndef CONFIG_AOS_BOARD_HAS_AUDIO_OUT
+    /* Beta 1.1 (D-2): no audio output, no radio. Refused before the player
+     * is touched, so a station never stops something else. */
+    (void)list;
+    (void)count;
+    (void)index;
+    return false;
+#endif
     if (!list || count <= 0 || index < 0 || index >= count || !list[index].url[0]) {
         return false;
     }

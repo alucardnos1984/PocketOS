@@ -9,6 +9,13 @@
  * they land in PSRAM.
  */
 #include "aos_aac.h"
+#include "sdkconfig.h"
+
+/* Beta 1.1 (D-2): esp_audio_codec (about 114 KB) is linked only for a board
+ * with audio output. On the 1.91-M these three stay, because they are lent
+ * to modules (aos_symbols.c), and decode nothing: aos_audio.c already takes
+ * a NULL decoder as "not an AAC file it can play". */
+#ifdef CONFIG_AOS_BOARD_HAS_AUDIO_OUT
 
 #include <stdlib.h>
 #include <string.h>
@@ -61,3 +68,31 @@ void aos_aac_close(aos_aac_t *d)
         free(d);
     }
 }
+
+#else  /* no audio output */
+
+#include <stddef.h>
+
+aos_aac_t *aos_aac_open(void)
+{
+    return NULL;
+}
+
+int aos_aac_decode(aos_aac_t *d, const uint8_t *frame, int len, int16_t *pcm,
+                   uint32_t *rate, uint8_t *channels)
+{
+    (void)d;
+    (void)frame;
+    (void)len;
+    (void)pcm;
+    (void)rate;
+    (void)channels;
+    return -1;
+}
+
+void aos_aac_close(aos_aac_t *d)
+{
+    (void)d;
+}
+
+#endif

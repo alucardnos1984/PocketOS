@@ -37,6 +37,15 @@
 #include "aos_radio.h"
 #include "aos_http_stream.h"
 
+/* Beta 1.1 (D-2): the radio reader is built only for a board with audio
+ * output, and in the simulator. On the 1.91-M the functions at the end of
+ * this file stand in: they are lent to modules (aos_symbols.c), so they stay
+ * and refuse. components/aos_board/Kconfig, CONFIG_AOS_BOARD_HAS_AUDIO_OUT. */
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
+#if defined(CONFIG_AOS_BOARD_HAS_AUDIO_OUT) || !defined(ESP_PLATFORM)
+
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1793,3 +1802,68 @@ bool aos_radio_busy(void)
     UNLOCK();
     return busy;
 }
+
+#else  /* no audio output: the radio is not available */
+
+#include <string.h>
+
+bool aos_radio_start(const char *url)
+{
+    (void)url;
+    return false;
+}
+
+void aos_radio_stop(void)
+{
+}
+
+int aos_radio_ready(void)
+{
+    return -1;
+}
+
+int aos_radio_read(void *ctx, void *buf, int max)
+{
+    (void)ctx;
+    (void)buf;
+    (void)max;
+    return -1;
+}
+
+uint32_t aos_radio_title_at_read(char *title, size_t len)
+{
+    if (title && len) {
+        title[0] = '\0';
+    }
+    return 0;
+}
+
+void aos_radio_fill_status(aos_radio_status_t *out)
+{
+    if (out) {
+        out->state = AOS_RADIO_OFF;
+        strncpy(out->error, "not available on this device", sizeof(out->error) - 1);
+    }
+}
+
+bool aos_radio_busy(void)
+{
+    return false;
+}
+
+void aos_radio_fail(const char *why)
+{
+    (void)why;
+}
+
+uint32_t aos_radio_buffered(void)
+{
+    return 0;
+}
+
+uint32_t aos_radio_stack_free(void)
+{
+    return 0;
+}
+
+#endif
