@@ -324,6 +324,10 @@ void aos_ui_toast(const char *text, uint32_t ms)
     lv_obj_t *label = aos_label(s_toast, text, aos_font_body, AOS_C_TEXT);
     lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(label, LV_SIZE_CONTENT);
+    /* The box's max width does not reach a content-sized label: without its
+     * own the text ran past the box and was cut ("Added to favo" at 240 px).
+     * The box less its padding, so a long message wraps. */
+    lv_obj_set_style_max_width(label, AOS_SCREEN_W - 80 - 2 * 18, 0);
     lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
 
     lv_timer_t *timer = lv_timer_create(toast_done, ms ? ms : 1600, NULL);
