@@ -27,6 +27,7 @@
 #include "aos_quick.h"
 #include "aos_gesture.h"
 #include "aos_update.h"      /* Settings -> Update */
+#include "aos_version.h"     /* the build id, under the version in About */
 #ifdef ESP_PLATFORM
 #include "sdkconfig.h"
 #endif
@@ -1779,7 +1780,8 @@ static void cat_cb(lv_event_t *event)
 /* Below 300 px wide (the 1.91-M's 240) the page keeps 10 px at the sides
  * instead of 18, and a category row puts its value under its name: side by
  * side, the value ("5a42dde7", "no network") left the name ~20 px and LVGL
- * wrote "About this watch" one letter per line, or dropped "Wifi" entirely. */
+ * wrote "About this watch" (now "About PocketOS") one letter per line, or
+ * dropped "Wifi" entirely. */
 #define SET_NARROW  (AOS_SCREEN_W < 300)
 #define PAD_SIDE    (SET_NARROW ? 10 : 18)
 #define CONTENT_W   (AOS_SCREEN_W - 2 * PAD_SIDE)
@@ -1822,7 +1824,7 @@ static const char *sub_title(int kind)
     case SUB_ENERGY:  return _("Batería");
     case SUB_TOUCH:   return _("Tactil");
     case SUB_UPDATE:  return _("Actualizar");
-    case SUB_ABOUT:   return _("Acerca del reloj");
+    case SUB_ABOUT:   return _("Acerca de PocketOS");
     case SUB_DIAG:    return _("Diagnóstico");
     default:          return "";
     }
@@ -2341,13 +2343,9 @@ static void values_refresh(void)
         set_value(SUB_ENERGY, buf);
     }
 
-    /* "0.5.0-3-g1234abc-dirty" says too much for a row: up to the first dash. */
-    snprintf(buf, sizeof(buf), "%s", aos_hal_firmware_version());
-    char *dash = strchr(buf + 1, '-');
-    if (dash) {
-        *dash = '\0';
-    }
-    set_value(SUB_ABOUT, buf);
+    /* The whole version: since version.txt it is "1.0.0-beta.2", and the
+     * part after the dash is part of it (docs/VERSIONING.md). */
+    set_value(SUB_ABOUT, aos_hal_firmware_version());
 
     aos_update_status_t u;
     aos_update_status(&u);
@@ -3321,6 +3319,9 @@ static void build_about(lv_obj_t *p)
     aos_label(c, aos_hal_device_name(), aos_font_title, AOS_C_TEXT);
     char buf[96];
     snprintf(buf, sizeof(buf), "PocketOS %s", aos_hal_firmware_version());
+    aos_label(c, buf, aos_font_small, AOS_C_DIM);
+    /* Which commit: development builds of one version differ only here. */
+    snprintf(buf, sizeof(buf), "%s %s", _("Compilacion"), aos_version_build());
     aos_label(c, buf, aos_font_small, AOS_C_DIM);
     aos_label(c, aos_hal_board_name(), aos_font_small, AOS_C_DIM);
 

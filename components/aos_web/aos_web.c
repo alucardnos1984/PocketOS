@@ -15,6 +15,7 @@
 #include "aos_web_access.h" /* who may talk to the portal */
 #include "aos_update.h"     /* /api/update: the next version, from GitHub */
 #include "aos_store.h"      /* /api/store: the Store, its catalogue and its downloads */
+#include "aos_version.h"    /* the build id, next to the version (docs/VERSIONING.md) */
 #include "esp_timer.h"
 #include "esp_core_dump.h"
 #include "esp_ota_ops.h"     /* which slot's firmware made a core dump */
@@ -534,7 +535,7 @@ static esp_err_t status_handler(httpd_req_t *req)
     if (n > 1 && json[n - 1] == '}') {
         json[--n] = '\0';
     }
-    char extra[864];
+    char extra[896];        /* +32 for "build" (a commit, maybe "-dirty") */
     char ssid[68] = "", peer[68] = "";
     if (aos_hal_net_state() == AOS_NET_CONNECTED) {
         json_escape(ssid, sizeof(ssid), aos_hal_net_ssid());
@@ -578,7 +579,8 @@ static esp_err_t status_handler(httpd_req_t *req)
              "\"app\":\"%s\",\"time_ok\":%s,\"tz\":\"%s\",\"now\":%lld,"
              "\"touch_cal\":%s,\"cal_ax\":%.4f,\"cal_bx\":%.2f,"
              "\"cal_ay\":%.4f,\"cal_by\":%.2f,"
-             "\"face\":\"%s\",\"face_fps\":%d,\"face_busy\":%d,\"fw_upload\":%s}",
+             "\"face\":\"%s\",\"face_fps\":%d,\"face_busy\":%d,\"fw_upload\":%s,"
+             "\"build\":\"%s\"}",
              ssid, ssid[0] ? aos_hal_net_rssi() : 0,
              ssid[0] ? aos_hal_net_ip() : "",
              aos_hal_net_enabled() ? "true" : "false",
@@ -596,7 +598,8 @@ static esp_err_t status_handler(httpd_req_t *req)
              (long long)time(NULL),
              calibrated ? "true" : "false", cal_ax, cal_bx, cal_ay, cal_by,
              face ? face : "", face_fps, face_busy,
-             AOS_WEB_FW_UPLOAD_ENABLED ? "true" : "false");
+             AOS_WEB_FW_UPLOAD_ENABLED ? "true" : "false",
+             aos_version_build());
 
     char power[520];
     aos_hal_power_json(power, sizeof(power));

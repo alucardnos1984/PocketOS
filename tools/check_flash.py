@@ -35,10 +35,16 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 
 BOARD_NAME = b"Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2"
+# The build id components/aos_version keeps in the image: the git commit, with
+# "-dirty" for uncommitted changes. The version is version.txt's, in the app
+# descriptor (docs/VERSIONING.md).
+BUILD_MARKER = b"PocketOS-build="
+VERSION_CONVENTION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.[1-9][0-9]*)?$")
 CHIP_ID_ESP32S3 = 9
 IMAGE_MAGIC = 0xE9
 APP_DESC_MAGIC = 0xABCD5432
@@ -75,6 +81,19 @@ def _cstr(raw):
     return raw.split(b"\0", 1)[0].decode("ascii", "replace")
 
 
+def read_build_id(data):
+    """The build id after BUILD_MARKER, or None for an image without one."""
+    at = data.find(BUILD_MARKER)
+    if at < 0:
+        return None
+    return _cstr(data[at + len(BUILD_MARKER):at + len(BUILD_MARKER) + 64])
+
+
+def version_follows_convention(version):
+    """MAJOR.MINOR.PATCH, optionally -beta.N or -rc.N (docs/VERSIONING.md)."""
+    return bool(VERSION_CONVENTION.match(version))
+
+
 def read_header(data, what):
     if len(data) < APP_DESC_OFFSET or data[0] != IMAGE_MAGIC:
         raise CheckError("%s is not an ESP image (no 0xE9 magic)" % what)
@@ -105,6 +124,7 @@ def check_app_image(path, project):
         "time": _cstr(data[d + 80:d + 96]),
         "date": _cstr(data[d + 96:d + 112]),
         "idf": _cstr(data[d + 112:d + 144]),
+        "build": read_build_id(data),
         "header": header,
         "size": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
@@ -252,8 +272,9 @@ def main(argv=None):
     try:
         if a.cmd == "image":
             d = check_app_image(a.path, a.project)
-            print("OK  %s: project %s, version %s, ESP-IDF %s, %d B, sha256 %s"
-                  % (a.path, d["project"], d["version"], d["idf"], d["size"], d["sha256"]))
+            print("OK  %s: project %s, version %s, build %s, ESP-IDF %s, %d B, sha256 %s"
+                  % (a.path, d["project"], d["version"], d["build"] or "not recorded",
+                     d["idf"], d["size"], d["sha256"]))
             return 0
         r = check_build(a.build_dir, a.project)
     except CheckError as e:
@@ -263,11 +284,16 @@ def main(argv=None):
     mode, freq, size_name = r["settings"]
     d = r["app"]
     print("OK  %s: every check passed" % a.build_dir)
-    print("    application: project %s, version %s, ESP-IDF %s, built %s %s"
-          % (d["project"], d["version"], d["idf"], d["date"], d["time"]))
-    if d["version"].endswith("-dirty"):
+    print("    application: project %s, version %s, build %s, ESP-IDF %s, built %s %s"
+          % (d["project"], d["version"], d["build"] or "not recorded", d["idf"],
+             d["date"], d["time"]))
+    dirty = [v for v in (d["version"], d["build"] or "") if v.endswith("-dirty")]
+    if dirty:
         print("    WARNING: built from uncommitted changes (%s): flash only an image built "
-              "from a reviewed commit" % d["version"])
+              "from a reviewed commit" % dirty[0])
+    if d["project"] == "pocketos" and not version_follows_convention(d["version"]):
+        print("    WARNING: version %s does not follow docs/VERSIONING.md "
+              "(MAJOR.MINOR.PATCH, -beta.N or -rc.N)" % d["version"])
     print("    configured flash mode: %s (header %s; the bootloader switches to QIO itself)"
           % ("QIO" if r["qio"] else mode.upper(), mode))
     print("    on a panic: %s" % ("print and halt" if r["panic_halt"] else "the configured default"))

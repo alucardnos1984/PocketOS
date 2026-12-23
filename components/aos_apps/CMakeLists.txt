@@ -12,4 +12,5 @@ idf_component_register(
     SRCS ${APP_SRCS}
     INCLUDE_DIRS "include"
     REQUIRES aos_hal aos_ui lvgl aos_dynapp espressif__esp_new_jpeg
+    PRIV_REQUIRES aos_version
 )

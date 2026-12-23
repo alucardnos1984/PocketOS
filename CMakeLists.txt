@@ -27,14 +27,14 @@ if(_aos_home)
     idf_build_set_property(COMPILE_OPTIONS "-fdebug-prefix-map=${_aos_home}=~" APPEND)
 endif()
 
-# La version del firmware sale de 'git describe --tags', pero NO se fija aca:
-# lo hace el propio IDF, que la calcula en cada build y la mete en el descriptor
-# de la app. aos_hal_firmware_version() la lee de ahi.
+# The firmware version is version.txt, next to this file, and nothing else
+# (docs/VERSIONING.md). ESP-IDF reads it into the app descriptor and
+# reconfigures whenever it changes; aos_hal_firmware_version() reads it back.
+# Do not set PROJECT_VER here: it would shadow version.txt.
 #
-# Fijarla con PROJECT_VER parecia mas explicito y es peor: CMake la evaluaria en
-# el configure y no en el build, asi que un commit o un tag posterior dejarian la
-# version vieja pegada hasta el siguiente reconfigure. Se probo y pasa
-# exactamente eso.
+# Which commit a build came from is a separate thing, the build id
+# (components/aos_version), worked out at every build rather than at
+# configure time, so a later commit is never missed.
 
 project(pocketos)
 

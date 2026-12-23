@@ -66,7 +66,9 @@
 
 #include "aos_wifi_internal.h"
 
-#define FIRMWARE_VERSION        "0.1.0-dev"
+/* Only if the app descriptor had no version, which a build of this tree
+ * never gives: version.txt is the one source (docs/VERSIONING.md). */
+#define FIRMWARE_VERSION        "unknown"
 #define BOOT_BUTTON_GPIO        AOS_PIN_BOOT_BUTTON
 #define BUTTON_LONG_MS          800
 #define NVS_NAMESPACE           "pocketos"
@@ -5099,8 +5101,9 @@ void aos_hal_heap_info(uint32_t *free_internal, uint32_t *free_psram)
 }
 
 const char *aos_hal_board_name(void)       { return s_board_name; }
-/* From the app descriptor, which CMakeLists fills with 'git describe --tags'.
- * FIRMWARE_VERSION is only the floor for a build with no git repo behind it. */
+/* From the app descriptor, which ESP-IDF fills from version.txt at the
+ * repository's root: the one firmware version (docs/VERSIONING.md). The
+ * commit a build came from is aos_version_build(), not this. */
 const char *aos_hal_firmware_version(void)
 {
     const esp_app_desc_t *d = esp_app_get_description();

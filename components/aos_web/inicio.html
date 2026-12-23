@@ -149,7 +149,7 @@ const TR = {
     l_consumo: "Drain", l_ciclos: "Cycles",
     h_red: "Network", l_ip: "Address", l_senal: "Signal", l_ap: "Access point", l_telefono: "Phone",
     h_memoria: "Memory", l_interna: "Internal RAM", l_ejec: "Executable", l_esferas: "Watchfaces (flash)",
-    h_sistema: "System", l_version: "Version", l_placa: "Board", l_ranura: "Slot",
+    h_sistema: "System", l_version: "Version", l_build: "build", l_placa: "Board", l_ranura: "Slot",
     l_encendido: "Up for", l_arranque: "Last boot", l_cpu: "CPU", l_pantalla: "Screen",
     l_app: "Open app", l_esfera: "Watchface", l_hora: "Watch time",
     m_volver: "Back", m_inicio: "Watchface", m_menu: "Menu",
@@ -181,7 +181,7 @@ const TR = {
     l_consumo: "Verbrauch", l_ciclos: "Zyklen",
     h_red: "Netz", l_ip: "Adresse", l_senal: "Signal", l_ap: "Zugangspunkt", l_telefono: "Telefon",
     h_memoria: "Speicher", l_interna: "Interner RAM", l_ejec: "Ausfuehrbar", l_esferas: "Zifferblaetter (Flash)",
-    h_sistema: "System", l_version: "Version", l_placa: "Platine", l_ranura: "Slot",
+    h_sistema: "System", l_version: "Version", l_build: "Build", l_placa: "Platine", l_ranura: "Slot",
     l_encendido: "Laeuft seit", l_arranque: "Letzter Start", l_cpu: "CPU", l_pantalla: "Bildschirm",
     l_app: "Offene App", l_esfera: "Zifferblatt", l_hora: "Uhrzeit",
     m_volver: "Zur\u00fcck", m_inicio: "Zifferblatt", m_menu: "Men\u00fc",
@@ -210,6 +210,7 @@ const TR = {
 
 /* El espanol vive en el HTML; aca solo lo que arma el JavaScript. */
 const ES = {
+  l_build: "compilación",
   fw_subiendo: "enviando %s...", fw_ok: "instalado, reiniciando...",
   fw_error: "falló: ", fw_grande: "eso no es una imagen de firmware",
   fw_apagado: "Instalar firmware desde el portal está apagado en esta versión de PocketOS hasta que las imágenes puedan autenticarse.",
@@ -306,7 +307,7 @@ function pintar(s) {
   }
 
   /* Sistema */
-  txt("sis-ver", s.version);
+  txt("sis-ver", s.version + (s.build ? " · " + t("l_build") + " " + s.build : ""));
   txt("sis-placa", s.board);
   txt("sis-ranura", s.slot + (s.trial ? " · " + t("a_prueba") : ""));
   clase("sis-ranura", s.trial ? "ojo" : "");

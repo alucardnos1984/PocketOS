@@ -17,7 +17,8 @@ def write(path, data, mode="wb"):
         f.write(data)
 
 
-def image(chip_id=9, project=b"pocketos", board=cf.BOARD_NAME, app=True, mode=2, size=0x40, freq=0xF):
+def image(chip_id=9, project=b"pocketos", board=cf.BOARD_NAME, app=True, mode=2, size=0x40, freq=0xF,
+          build=None):
     hdr = bytearray(24)
     hdr[0] = 0xE9
     hdr[1] = 1
@@ -31,7 +32,8 @@ def image(chip_id=9, project=b"pocketos", board=cf.BOARD_NAME, app=True, mode=2,
         desc[16:16 + 8] = b"abc12345"
         desc[48:48 + len(project)] = project
         desc[112:118] = b"v6.1.1"
-    return bytes(hdr) + seg + bytes(desc) + b"\0" * 64 + board + b"\0" * 32
+    tail = cf.BUILD_MARKER + build + b"\0" if build is not None else b""
+    return bytes(hdr) + seg + bytes(desc) + b"\0" * 64 + board + b"\0" * 32 + tail
 
 
 def partition(ptype, subtype, offset, size, label):
@@ -89,6 +91,20 @@ class ImageTests(unittest.TestCase):
         d = self.check(image())
         self.assertEqual(d["project"], "pocketos")
         self.assertEqual(d["idf"], "v6.1.1")
+
+    def test_build_id_read(self):
+        self.assertEqual(self.check(image(build=b"f20c5760"))["build"], "f20c5760")
+        self.assertEqual(self.check(image(build=b"f20c5760-dirty"))["build"], "f20c5760-dirty")
+
+    def test_no_build_id(self):
+        self.assertIsNone(self.check(image())["build"])
+
+    def test_version_convention(self):
+        for good in ("1.0.0-beta.1", "1.0.0-beta.2", "1.0.0-rc.1", "1.0.0", "1.2.10", "2.0.0-rc.12"):
+            self.assertTrue(cf.version_follows_convention(good), good)
+        for bad in ("5a42dde7", "v1.0.0", "1.0", "1.0.0-beta", "1.0.0-beta.0", "1.0.0-alpha.1",
+                    "01.0.0", "1.0.0-beta.2-dirty", "1.0.0 "):
+            self.assertFalse(cf.version_follows_convention(bad), bad)
 
     def test_amoledos_refused(self):
         with self.assertRaisesRegex(cf.CheckError, "AmoledOS"):

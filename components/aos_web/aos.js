@@ -475,6 +475,9 @@
      Si al volver trae otra version, la pagina se carga de nuevo: sus
      archivos son los del firmware. */
   var fallas = 0, versionVista = null;
+  /* What identifies the firmware: the version, and the build, since two
+   * development builds share a version (docs/VERSIONING.md). */
+  function vista(s) { return s.version + (s.build ? "+" + s.build : ""); }
 
   function avisoRed(on) {
     var el = document.getElementById("aviso-red");
@@ -505,10 +508,10 @@
         fallas = 0;
         if (volvio) {
           avisoRed(false);
-          if (versionVista && s.version && s.version !== versionVista) { location.reload(); return s; }
+          if (versionVista && s.version && vista(s) !== versionVista) { location.reload(); return s; }
           brindis(t("viv_volvio"));
         }
-        if (s.version) versionVista = s.version;
+        if (s.version) versionVista = vista(s);
         ultimo = s;
         pintarViva(s);
         pintarQuien(s);

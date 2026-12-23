@@ -16,6 +16,7 @@
 #include "aos_hal.h"
 #include "aos_board_hw.h"  /* the safe GPIO state, before any driver */
 #include "aos_boot_logo.h" /* taken down once the UI is built */
+#include "aos_version.h"   /* the build id, next to the version */
 #include "aos_ui.h"
 #include "aos_apps.h"
 #include "aos_dynapp.h"
@@ -197,7 +198,8 @@ void app_main(void)
      * (the mux survives a software reset; docs/USB.md). */
     aos_usb_init();
 
-    ESP_LOGI(TAG, "PocketOS %s starting up", aos_hal_firmware_version());
+    ESP_LOGI(TAG, "PocketOS %s (build %s) starting up", aos_hal_firmware_version(),
+             aos_version_build());
 
     /* If the board restarted by itself, this says why. Without that fact, a
      * spontaneous restart is indistinguishable from a power cut. */
