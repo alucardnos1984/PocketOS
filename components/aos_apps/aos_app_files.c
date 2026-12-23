@@ -687,8 +687,12 @@ static bool read_dir(const char *path)
             s_fm.hidden++;
             continue;
         }
-        entry_t *en = &s_fm.entries[s_fm.count++];
-        snprintf(en->name, sizeof(en->name), "%s", n);
+        entry_t *en = &s_fm.entries[s_fm.count];
+        if (snprintf(en->name, sizeof(en->name), "%s", n) >= (int)sizeof(en->name)) {
+            s_fm.hidden++;              /* cannot happen: ok checked the length */
+            continue;
+        }
+        s_fm.count++;
 #ifdef DT_DIR
         if (e->d_type == DT_DIR) {
             en->dir = true;
