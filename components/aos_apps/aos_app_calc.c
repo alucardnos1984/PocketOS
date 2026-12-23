@@ -6,7 +6,7 @@
  * in green, which is the detail that makes it recognisable. Thin typography
  * and a right-aligned display.
  *
- * Four operations, percentage, sign change and decimal comma. No history and
+ * Four operations, percentage, sign change and decimal point. No history and
  * no memory: the ET66 did not have those on show either.
  */
 #include "aos_apps.h"
@@ -75,27 +75,14 @@ static void format_number(double v, char *out, size_t len)
         snprintf(out, len, "%s", _("Error"));
         return;
     }
+    /* A decimal point: PocketOS is English only (the inherited app wrote
+     * the Spanish decimal comma). */
     snprintf(out, len, "%.10g", v);
-
-    /* The Spanish decimal comma. Done at the end, on the already formatted
-     * text, so as not to fight with printf's locale. */
-    for (char *p = out; *p; p++) {
-        if (*p == '.') {
-            *p = ',';
-        }
-    }
 }
 
 static double entry_value(void)
 {
-    char buf[ENTRY_MAX + 1];
-    snprintf(buf, sizeof(buf), "%s", s_calc.entry);
-    for (char *p = buf; *p; p++) {
-        if (*p == ',') {
-            *p = '.';           /* strtod expects a full stop */
-        }
-    }
-    return strtod(buf, NULL);
+    return strtod(s_calc.entry, NULL);
 }
 
 static double current_value(void)
@@ -170,11 +157,11 @@ static void push_digit(char c)
     }
     size_t len = strlen(s_calc.entry);
 
-    if (c == ',') {
-        if (strchr(s_calc.entry, ',')) {
-            return;                     /* it already has a comma */
+    if (c == '.') {
+        if (strchr(s_calc.entry, '.')) {
+            return;                     /* it already has a point */
         }
-        if (len == 0) {                 /* ",5" is written "0,5" */
+        if (len == 0) {                 /* ".5" is written "0.5" */
             s_calc.entry[len++] = '0';
             s_calc.entry[len]   = 0;
         }
@@ -197,8 +184,8 @@ static void key_cb(lv_event_t *event)
 
     if (key >= '0' && key <= '9') {
         push_digit(key);
-    } else if (key == ',') {
-        push_digit(',');
+    } else if (key == '.') {
+        push_digit('.');
     } else if (key == 'C') {
         reset_all();
     } else if (key == '~') {                    /* sign change */
@@ -297,7 +284,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     key(page, "+", '+', C_OP,  3, 3, 1);
 
     key(page, "0", '0', C_NUM, 0, 4, 2);    /* the zero takes up two columns */
-    key(page, ",", ',', C_NUM, 2, 4, 1);
+    key(page, ".", '.', C_NUM, 2, 4, 1);
     key(page, "=", '=', C_EQ,  3, 4, 1);
 
     reset_all();
