@@ -108,13 +108,13 @@ The rows with a REMOVE of 0 are deliberate: see the rule above.
 | Face | Class | Notes |
 | --- | --- | --- |
 | minimal | **CONVERT** → the Minimal lock screen | The only built-in lock screen. Redrawn to the brief: lock icon, large clock, date, power line, swipe up. **Done** (docs/LOCKSCREEN.md); the first start of Beta 1.1 switches to it once. |
-| analog, binary, digital, flip, nixie, rings | **REVIEW** | The brief keeps only Minimal in the firmware. All six can still be chosen, in Settings → Display → Lock screen. See D-3. |
+| analog, binary, digital, flip, nixie, rings | **REVIEW** | The brief keeps only Minimal in the firmware. All six can still be chosen, in Settings → Personalization → Design. See D-3. |
 
 ### Face management
 
 | Part | Class | Notes |
 | --- | --- | --- |
-| Watchface picker (long press or double tap on the face) | **REMOVE from navigation** | **Done**: neither gesture opens it now. Settings → Display → Lock screen opens it. The code stays. |
+| Watchface picker (long press or double tap on the face) | **REMOVE from navigation** | **Done**: neither gesture opens it now. Settings → Personalization → Design opens it. The code stays. |
 | "Watchfaces (internal memory)" in About | **CONVERT** | Becomes a line in the System Monitor's storage section. |
 | Faces copied from the card into the internal SPIFFS | KEEP | That is how a face runs today. |
 
@@ -188,11 +188,11 @@ not exported to modules. Nothing is uninstalled from the card.
 | Wi-Fi | KEEP | |
 | Bluetooth | **CONVERT** | Keeps the on/off switch: BLE apps and the scanner need the stack. Loses phone pairing, "forget phone" and the phone's battery. |
 | USB | KEEP | Console, keyboard, disk. Host mode was already refused on this board. |
-| Display | **CONVERT** | Brightness and timeout stay. The face choice moves to Personalization. |
+| Display | **CONVERT** | Brightness, Raise to wake and the timeouts stay. **Done**: the design choice, Always on and the dimmed brightness moved to Personalization. |
 | Sound | **DISABLE** | Hidden: the board has no speaker. |
 | Notifications | **DISABLE** | Hidden: iPhone notifications are disabled. Its do-not-disturb schedule also sets the night deep-sleep window, which only acts on battery. Until a battery is configured, that schedule is set from the portal only. Move it to the Energy page with battery support. |
 | Menu (launcher style, QR) | **CONVERT** | The style choice is gone: the category launcher is the only home. The honeycomb overflow goes with it. The portal QR stays. |
-| Personalization | **new** | Lock screen, wallpapers, clock colour, 12/24 h, lock brightness, always-on display. |
+| Personalization | **new** | Lock screen, wallpapers, clock colour, 12/24 h, lock brightness, always-on display. **Done** (docs/PERSONALIZATION.md); fonts, themes and animations from the card are not implemented. |
 | Time | KEEP | |
 | Language | KEEP | |
 | Energy / battery | KEEP | Text fixed for 240 px. Shows "USB Powered" with no battery configured. |

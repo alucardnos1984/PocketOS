@@ -28,11 +28,11 @@ The 12- or 24-hour clock follows the `clock24` preference (24 by default).
 The other designs inherited from AmoledOS (Analog, Digital, Flip, Nixie,
 Rings, Binary) are still in the firmware and can still be chosen. Whether
 they stay internal or move to the microSD is decision D-3, which belongs to
-the Personalization stage (docs/PERSONALIZATION.md, to come).
+the Personalization stage (docs/PERSONALIZATION.md).
 
 ### Choosing it
 
-**Settings → Display → Lock screen** opens the list of designs. The
+**Settings → Personalization → Design** opens the list of designs. The
 portal's face setting still works.
 
 The **double tap** and the **long press** on the lock screen no longer open
@@ -47,13 +47,13 @@ choice is kept. A device that never chose a design also gets Minimal.
 
 ## Dimmed (always-on)
 
-With **Always on** enabled (Settings → Display), leaving the screen alone
+With **Always on** enabled (Settings → Personalization), leaving the screen alone
 dims it instead of turning it off:
 
 - **Its own brightness.** The dimmed brightness is separate from the normal
-  one: the slider under "Dimmed brightness", 1–40 % of the panel
+  one: "Dimmed brightness" in Settings → Personalization, 1–40 % of the panel
   (`aos_hal_aod_brightness_set`).
-- **Two timeouts.** From the last touch to dimming: 15 s, 30 s, 1 min or
+- **Two timeouts** (Settings → Display). From the last touch to dimming: 15 s, 30 s, 1 min or
   2 min (with no choice saved, 60 s with always-on and 30 s without). From
   dimming to off: 1, 5 or 10 min, or never (default 5 min). Always-on still
   gives way when the battery is low.

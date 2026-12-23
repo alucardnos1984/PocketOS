@@ -35,6 +35,9 @@ static const int8_t SHIFT[8][2] = {
 };
 
 typedef struct {
+    lv_obj_t *root;
+    lv_obj_t *wall;         /* the lock wallpaper, NULL without one */
+    uint32_t  gen;          /* Personalization's generation last applied */
     lv_obj_t *box;          /* everything, moved as one by the pixel shift */
     lv_obj_t *lock;
     lv_obj_t *time;
@@ -76,11 +79,37 @@ static lv_obj_t *make_lock(lv_obj_t *parent)
     return lock;
 }
 
-static bool clock_24h(void)
+/* The time's colour: the owner's choice lit, grey dimmed. */
+static lv_color_t time_color(const lockscreen_t *ls)
 {
-    int32_t v = 1;
-    aos_hal_pref_get_i32("clock24", &v);
-    return v != 0;
+    return ls->aod ? lv_color_hex(0x9A9A9A)
+                   : lv_color_hex(aos_shell_clock_color_at(aos_shell_clock_color_index()));
+}
+
+/* Dimmed the wallpaper goes: lit pixels cost power on AMOLED. */
+static void show_wall(lockscreen_t *ls)
+{
+    if (!ls->aod && aos_shell_wallpaper_image(AOS_SHELL_WP_LOCK)) {
+        lv_obj_remove_flag(ls->wall, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(ls->wall, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+/* Personalization changed (Settings or the portal): the colour, the 12/24
+ * hour clock and the wallpaper are applied on the next refresh. */
+static void apply_personal(lockscreen_t *ls)
+{
+    ls->gen = aos_shell_personal_generation();
+    if (!ls->wall) {
+        ls->wall = aos_shell_wallpaper_add(ls->root, AOS_SHELL_WP_LOCK);
+    }
+    if (ls->wall) {
+        /* dimmed it stays black: lit pixels cost power on AMOLED */
+        show_wall(ls);
+    }
+    lv_obj_set_style_text_color(ls->time, time_color(ls), 0);
+    ls->last_min = -1;                  /* redraw the time (12/24 h) */
 }
 
 static void *create(lv_obj_t *root)
@@ -90,6 +119,7 @@ static void *create(lv_obj_t *root)
         return NULL;
     }
     ls->last_min = -1;
+    ls->root = root;
 
     ls->box = lv_obj_create(root);
     lv_obj_remove_style_all(ls->box);
@@ -120,6 +150,7 @@ static void *create(lv_obj_t *root)
 
     /* the host takes the touch: swipes and the wake */
     aos_make_decorative(ls->box);
+    apply_personal(ls);                 /* under everything else */
     return ls;
 }
 
@@ -136,7 +167,10 @@ static void set_aod(void *ctx, bool aod)
         return;
     }
     ls->aod = aod;
-    lv_obj_set_style_text_color(ls->time, aod ? lv_color_hex(0x9A9A9A) : AOS_C_TEXT, 0);
+    lv_obj_set_style_text_color(ls->time, time_color(ls), 0);
+    if (ls->wall) {
+        show_wall(ls);
+    }
     lv_obj_set_style_text_color(ls->date, aod ? lv_color_hex(0x5A5A5E) : AOS_C_DIM, 0);
     lv_obj_set_style_text_color(ls->power, aod ? lv_color_hex(0x5A5A5E) : AOS_C_DIM, 0);
     lv_obj_set_style_opa(ls->lock, aod ? LV_OPA_50 : LV_OPA_COVER, 0);
@@ -177,6 +211,9 @@ static void refresh(void *ctx, const struct tm *now)
     if (!ls) {
         return;
     }
+    if (ls->gen != aos_shell_personal_generation()) {
+        apply_personal(ls);
+    }
     uint64_t ms = aos_hal_uptime_ms();
     if (ls->power_at == 0 || ms - ls->power_at >= POWER_EVERY_MS || ls->aod) {
         ls->power_at = ms ? ms : 1;
@@ -190,7 +227,7 @@ static void refresh(void *ctx, const struct tm *now)
     ls->last_min = minute;
 
     char buf[32];
-    bool h24 = clock_24h();
+    bool h24 = aos_shell_clock_24h();
     if (h24) {
         snprintf(buf, sizeof(buf), "%02d:%02d", now->tm_hour, now->tm_min);
         lv_obj_add_flag(ls->ampm, LV_OBJ_FLAG_HIDDEN);

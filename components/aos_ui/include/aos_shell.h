@@ -116,6 +116,58 @@ void aos_shell_power_get(aos_shell_power_t *out);
 /* The text for it: "USB Powered", "73%", "73% charging" (translated). */
 void aos_shell_power_text(const aos_shell_power_t *p, char *out, size_t len);
 
+/* --------------------------------------------------------------------------
+ * Personalization (aos_shell_personal.c, docs/PERSONALIZATION.md)
+ *
+ * The clock colour and the 12/24-hour clock of the lock screen, and the
+ * wallpapers of the lock screen and the home screen. Every change bumps a
+ * generation counter, so a screen can notice it on its next refresh.
+ * -------------------------------------------------------------------------- */
+int         aos_shell_clock_color_count(void);
+int         aos_shell_clock_color_index(void);
+uint32_t    aos_shell_clock_color_at(int index);
+const char *aos_shell_clock_color_name(int index);     /* translated */
+void        aos_shell_clock_color_set(int index);
+bool        aos_shell_clock_24h(void);
+void        aos_shell_clock_24h_set(bool on);
+uint32_t    aos_shell_personal_generation(void);
+
+#define AOS_SHELL_WP_NAME 48
+
+typedef enum {
+    AOS_SHELL_WP_LOCK = 0,
+    AOS_SHELL_WP_HOME,
+    AOS_SHELL_WP_COUNT
+} aos_shell_wp_t;
+
+/* A name a wallpaper may have (no path, a picture's extension). */
+bool aos_shell_wallpaper_name_ok(const char *name);
+
+/* The valid names in pocketos/wallpapers/ on the card, sorted; 0 without a
+ * card or the folder. */
+int aos_shell_wallpaper_list(char (*names)[AOS_SHELL_WP_NAME], int max);
+
+/* The saved choice, "" for none. It is kept when the file cannot be shown. */
+const char *aos_shell_wallpaper_get(aos_shell_wp_t which);
+
+/* Checks, decodes and saves it; "" or NULL means none. false, with nothing
+ * changed, when it cannot be shown; why (may be NULL) then says why. */
+bool aos_shell_wallpaper_set(aos_shell_wp_t which, const char *name,
+                             char *why, size_t why_len);
+
+/* The decoded picture (an lv_image_dsc_t) for that screen, decoding it on
+ * first use; NULL without one or when it cannot be shown. LVGL context. */
+const void *aos_shell_wallpaper_image(aos_shell_wp_t which);
+
+/* Why the saved wallpaper is not shown (no card, a bad file), "" when it is. */
+const char *aos_shell_wallpaper_problem(aos_shell_wp_t which);
+
+/* Adds the wallpaper as the bottom layer of parent, darkened for legible
+ * text, and returns it. It is hidden while there is none, and follows later
+ * changes by itself. LVGL context only. */
+struct _lv_obj_t;
+struct _lv_obj_t *aos_shell_wallpaper_add(struct _lv_obj_t *parent, aos_shell_wp_t which);
+
 #ifdef __cplusplus
 }
 #endif

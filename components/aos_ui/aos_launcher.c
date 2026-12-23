@@ -639,6 +639,7 @@ static lv_obj_t *make_home(lv_obj_t *parent)
     lv_obj_set_style_bg_color(home, AOS_C_BG, 0);
     lv_obj_set_style_bg_opa(home, LV_OPA_COVER, 0);
     lv_obj_remove_flag(home, LV_OBJ_FLAG_SCROLLABLE);
+    aos_shell_wallpaper_add(home, AOS_SHELL_WP_HOME);
     make_wordmark(home);
 
     int counts[AOS_SHELL_CAT_COUNT] = { 0 };

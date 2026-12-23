@@ -394,6 +394,12 @@ static void mount_or_fallback(int index)
     if (mount(index)) {
         return;
     }
+    /* PocketOS: the built-in Minimal first (docs/PERSONALIZATION.md) */
+    int minimal = index_of("minimal");
+    if (minimal >= 0 && minimal != index && mount(minimal)) {
+        aos_hal_log("face", "fell back to Minimal");
+        return;
+    }
     for (int i = 0; i < s_face_count; i++) {
         if (i != index && mount(i)) {
             return;
@@ -687,7 +693,7 @@ static void host_event_cb(lv_event_t *event)
         if (second) {
             /* PocketOS: a double tap on the lock screen no longer opens the
              * face picker (a pocket brushes it); the lock screen is chosen in
-             * Settings > Display > Lock screen. */
+             * Settings > Personalization > Design. */
             s_tap_ms = 0;
             tap_cancel();
             break;

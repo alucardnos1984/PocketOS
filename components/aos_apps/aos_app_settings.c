@@ -138,7 +138,12 @@ typedef struct {
     lv_obj_t *tiles;            /* the six quick tiles (aos_quick.h)            */
     lv_obj_t *value[16];        /* the right-hand text of each category row    */
     lv_obj_t *lang_check[AOS_LANG_MAX];
-    lv_obj_t *style_card[3];
+    /* Personalization (PocketOS) */
+    lv_obj_t *pz_swatch[8];
+    lv_obj_t *pz_frame;         /* holds the wallpaper preview                 */
+    lv_obj_t *pz_wp_name;       /* the chosen file, or why it is not shown     */
+    lv_obj_t *pz_list;          /* the card with the choices                   */
+    int       pz_target;        /* aos_shell_wp_t being chosen                 */
     lv_obj_t *time_label, *date_label;
     stats_ui_t st;              /* Battery and Diagnostics                     */
     lv_obj_t *dnd_from_val, *dnd_to_val;   /* Notifications: the schedule */
@@ -1757,6 +1762,7 @@ typedef enum {
     SUB_DISPLAY, SUB_SOUND, SUB_NOTIF, SUB_MENU, SUB_TIME, SUB_LANG,
     SUB_ENERGY, SUB_TOUCH, SUB_UPDATE, SUB_ABOUT,
     SUB_DIAG,                   /* reached from About, not from the first page */
+    SUB_PERSONAL,               /* PocketOS: after the others, so their numbers stay */
     SUB_COUNT
 } sub_t;
 
@@ -1770,6 +1776,7 @@ static void dnd_sched_cb(lv_event_t *event);
 static void dnd_time_cb(lv_event_t *event);
 static void update_refresh(lv_timer_t *timer);
 static void build_update(lv_obj_t *p);
+static void build_personal(lv_obj_t *p);
 
 static const char *sub_title(int kind)
 {
@@ -1788,6 +1795,7 @@ static const char *sub_title(int kind)
     case SUB_UPDATE:  return _("Actualizar");
     case SUB_ABOUT:   return _("Acerca de PocketOS");
     case SUB_DIAG:    return _("Diagnóstico");
+    case SUB_PERSONAL: return _("Personalización");
     default:          return "";
     }
 }
@@ -1822,7 +1830,9 @@ static lv_obj_t *glyph(lv_obj_t *parent, const char *g, lv_color_t color)
 {
     lv_obj_t *l = lv_label_create(parent);
     lv_label_set_text(l, g);
-    lv_obj_set_style_text_font(l, &aos_settings_font, 0);
+    /* an LV_SYMBOL_* (U+F000..) is in the body font, not the MDI one */
+    bool lv_symbol = (uint8_t)g[0] == 0xEF;
+    lv_obj_set_style_text_font(l, lv_symbol ? aos_font_body : &aos_settings_font, 0);
     lv_obj_set_style_text_color(l, color, 0);
     return l;
 }
@@ -2274,7 +2284,7 @@ static void values_refresh(void)
     }
 
     set_value(SUB_USB, usb_name((int)aos_hal_usb_mode()));
-    set_value(SUB_DISPLAY, face_name());
+    set_value(SUB_PERSONAL, face_name());
     snprintf(buf, sizeof(buf), "%d %%", aos_hal_volume_get());
     set_value(SUB_SOUND, buf);
     {
@@ -2370,6 +2380,7 @@ static void build_main(lv_obj_t *root)
         { SUB_BT,      AOS_SG_BLUETOOTH,             0x0A84FF },
         { SUB_USB,     AOS_SG_USB,                   0x636366 },
         { SUB_DISPLAY, AOS_SG_BRIGHTNESS_6,          0x0A84FF },
+        { SUB_PERSONAL, LV_SYMBOL_IMAGE,             0xBF5AF2 },
         { SUB_SOUND,   AOS_SG_VOLUME_HIGH,           0xFF375F },
         { SUB_NOTIF,   AOS_SG_BELL_OUTLINE,          0xFF453A },
         { SUB_MENU,    AOS_SG_VIEW_GRID_OUTLINE,     0xBF5AF2 },
@@ -2616,18 +2627,9 @@ static void build_display(lv_obj_t *p)
     aos_quick_slider(p, AOS_SG_WHITE_BALANCE_SUNNY, aos_hal_brightness_get(), 5, 100, CONTENT_W, 48, brightness_value_cb);
 
     lv_obj_t *c = card(p);
-    lv_obj_t *face_val = NULL;
-    nav_row(c, NULL, AOS_C_CARD, _("Pantalla de bloqueo"), &face_val, face_cb, NULL);
-    lv_label_set_text(face_val, face_name());
-    switch_row2(c, _("Siempre encendido"),
-                _("la hora sigue a la vista, tenue, con la pantalla atenuada"),
-                aos_hal_aod_enabled(), aod_cb);
     switch_row2(c, _("Levantar la muñeca"),
                 _("girar la muñeca hacia vos enciende la pantalla"),
                 aos_hal_raise_wake_enabled(), raise_wake_cb);
-
-    caption(p, _("BRILLO ATENUADA"));
-    aos_quick_slider(p, AOS_SG_BRIGHTNESS_6, aos_hal_aod_brightness_get(), 1, 40, CONTENT_W, 48, aod_brightness_cb);
 
     uint32_t act_s, aod_s;
     aos_hal_screen_timeouts_get(&act_s, &aod_s);
@@ -2651,6 +2653,222 @@ static void build_display(lv_obj_t *p)
     segmented(p, aod_lbl, 4, di, aod_seg_cb);
     note(p, _("Sin \"Siempre encendido\" la pantalla se apaga en vez de atenuarse. "
               "Con la bateria por debajo del 15 % se apaga igual."));
+    note(p, _("La pantalla de bloqueo, el fondo y la pantalla atenuada están en "
+              "Ajustes > Personalización."));
+}
+
+/* --------------------------------------------------------------------------
+ * Personalization (PocketOS, docs/PERSONALIZATION.md)
+ * -------------------------------------------------------------------------- */
+
+#define PZ_WP_MAX   24
+static char (*s_pz_names)[AOS_SHELL_WP_NAME];   /* the card's pictures, while open */
+static int  s_pz_count;
+static lv_obj_t *s_pz_tick[PZ_WP_MAX + 1];      /* "None", then each picture */
+
+static void clock24_cb(lv_event_t *event)
+{
+    aos_shell_clock_24h_set(lv_obj_has_state(lv_event_get_target(event), LV_STATE_CHECKED));
+}
+
+static void pz_swatch_paint(void)
+{
+    int sel = aos_shell_clock_color_index();
+    for (int i = 0; i < 8; i++) {
+        if (s_set.pz_swatch[i]) {
+            lv_obj_set_style_outline_width(s_set.pz_swatch[i], i == sel ? 2 : 0, 0);
+        }
+    }
+}
+
+static void swatch_cb(lv_event_t *event)
+{
+    aos_hal_activity();
+    aos_shell_clock_color_set((int)(intptr_t)lv_event_get_user_data(event));
+    pz_swatch_paint();
+}
+
+static void pz_preview(void)
+{
+    if (!s_set.pz_frame) {
+        return;
+    }
+    lv_obj_clean(s_set.pz_frame);           /* the old preview unregisters itself */
+    lv_obj_t *box = aos_shell_wallpaper_add(s_set.pz_frame, (aos_shell_wp_t)s_set.pz_target);
+    if (box) {
+        const int32_t w = lv_obj_get_style_width(s_set.pz_frame, 0);
+        const int32_t h = lv_obj_get_style_height(s_set.pz_frame, 0);
+        lv_obj_set_size(box, w, h);
+        for (uint32_t i = 0; i < lv_obj_get_child_count(box); i++) {
+            lv_obj_t *ch = lv_obj_get_child(box, i);
+            lv_obj_set_size(ch, w, h);
+            if (lv_obj_check_type(ch, &lv_image_class)) {
+                lv_image_set_inner_align(ch, LV_IMAGE_ALIGN_STRETCH);
+            }
+        }
+    }
+    const char *name = aos_shell_wallpaper_get((aos_shell_wp_t)s_set.pz_target);
+    const char *why = aos_shell_wallpaper_problem((aos_shell_wp_t)s_set.pz_target);
+    char text[AOS_SHELL_WP_NAME + 72];
+    if (!name[0]) {
+        snprintf(text, sizeof(text), "%s", _("Ninguno: negro"));
+    } else if (why[0]) {
+        snprintf(text, sizeof(text), "%s\n%s", name, why);
+    } else {
+        snprintf(text, sizeof(text), "%s", name);
+    }
+    lv_label_set_text(s_set.pz_wp_name, text);
+    lv_obj_set_style_text_color(s_set.pz_wp_name, why[0] ? AOS_C_RED : AOS_C_TEXT, 0);
+}
+
+static void pz_list_fill(void);
+static void pz_ticks(void);
+
+static void wp_pick_cb(lv_event_t *event)
+{
+    aos_hal_activity();
+    int i = (int)(intptr_t)lv_event_get_user_data(event);
+    const char *name = (i > 0 && i <= s_pz_count) ? s_pz_names[i - 1] : "";
+    char why[64];
+    if (!aos_shell_wallpaper_set((aos_shell_wp_t)s_set.pz_target, name, why, sizeof(why))) {
+        char msg[AOS_SHELL_WP_NAME + 72];
+        snprintf(msg, sizeof(msg), "%s: %s", name, why);
+        aos_ui_toast(msg, 2500);
+    }
+    pz_ticks();                 /* not rebuilt: this row is running this */
+    pz_preview();
+}
+
+static void pz_ticks(void)
+{
+    const char *cur = aos_shell_wallpaper_get((aos_shell_wp_t)s_set.pz_target);
+    for (int i = 0; i <= s_pz_count && i <= PZ_WP_MAX; i++) {
+        if (!s_pz_tick[i]) {
+            continue;
+        }
+        bool on = i == 0 ? cur[0] == '\0' : strcmp(cur, s_pz_names[i - 1]) == 0;
+        if (on) {
+            lv_obj_remove_flag(s_pz_tick[i], LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(s_pz_tick[i], LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+}
+
+static void pz_list_fill(void)
+{
+    if (!s_set.pz_list) {
+        return;
+    }
+    lv_obj_clean(s_set.pz_list);
+    memset(s_pz_tick, 0, sizeof(s_pz_tick));
+    s_pz_tick[0] = radio_row(s_set.pz_list, _("Ninguno"), false, wp_pick_cb, 0);
+    for (int i = 0; i < s_pz_count; i++) {
+        s_pz_tick[i + 1] = radio_row(s_set.pz_list, s_pz_names[i], false, wp_pick_cb, i + 1);
+    }
+    pz_ticks();
+}
+
+static void wp_target_cb(int i)
+{
+    s_set.pz_target = i;
+    pz_list_fill();
+    pz_preview();
+}
+
+static void pz_names_free_cb(lv_event_t *event)
+{
+    (void)event;
+    free(s_pz_names);
+    s_pz_names = NULL;
+    s_pz_count = 0;
+    memset(s_pz_tick, 0, sizeof(s_pz_tick));
+}
+
+static void build_personal(lv_obj_t *p)
+{
+    caption(p, _("PANTALLA DE BLOQUEO"));
+    lv_obj_t *c = card(p);
+    lv_obj_t *face_val = NULL;
+    nav_row(c, NULL, AOS_C_CARD, _("Diseño"), &face_val, face_cb, NULL);
+    lv_label_set_text(face_val, face_name());
+    switch_row2(c, _("Reloj de 24 horas"), _("si no, 12 horas con AM y PM"),
+                aos_shell_clock_24h(), clock24_cb);
+
+    caption(p, _("COLOR DE LA HORA"));
+    lv_obj_t *sw_row = lv_obj_create(p);
+    lv_obj_remove_style_all(sw_row);
+    lv_obj_set_size(sw_row, CONTENT_W, 44);
+    lv_obj_set_flex_flow(sw_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(sw_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_remove_flag(sw_row, LV_OBJ_FLAG_SCROLLABLE);
+    int n = aos_shell_clock_color_count();
+    for (int i = 0; i < n && i < 8; i++) {
+        lv_obj_t *s = lv_obj_create(sw_row);
+        lv_obj_remove_style_all(s);
+        lv_obj_set_size(s, 30, 30);
+        lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(s, lv_color_hex(aos_shell_clock_color_at(i)), 0);
+        lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
+        lv_obj_set_style_outline_color(s, AOS_C_TEXT, 0);
+        lv_obj_set_style_outline_pad(s, 3, 0);      /* a ring around it, seen on white too */
+        lv_obj_set_ext_click_area(s, 4);
+        make_touchable(s, swatch_cb, (void *)(intptr_t)i, LV_EVENT_CLICKED);
+        s_set.pz_swatch[i] = s;
+    }
+    pz_swatch_paint();
+
+    caption(p, _("FONDO"));
+    static const char *target_lbl[2];
+    target_lbl[0] = _("Bloqueo");
+    target_lbl[1] = _("Inicio");
+    s_set.pz_target = AOS_SHELL_WP_LOCK;
+    segmented(p, target_lbl, 2, 0, wp_target_cb);
+
+    lv_obj_t *prev_row = lv_obj_create(p);
+    lv_obj_remove_style_all(prev_row);
+    lv_obj_set_size(prev_row, CONTENT_W, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(prev_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(prev_row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(prev_row, 12, 0);
+    lv_obj_remove_flag(prev_row, LV_OBJ_FLAG_SCROLLABLE);
+    s_set.pz_frame = lv_obj_create(prev_row);
+    lv_obj_remove_style_all(s_set.pz_frame);
+    lv_obj_set_size(s_set.pz_frame, AOS_SCREEN_W / 4, AOS_SCREEN_H / 4);
+    lv_obj_set_style_bg_color(s_set.pz_frame, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_opa(s_set.pz_frame, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(s_set.pz_frame, 1, 0);
+    lv_obj_set_style_border_color(s_set.pz_frame, AOS_C_DIM, 0);
+    lv_obj_set_style_border_post(s_set.pz_frame, true, 0);    /* over the picture */
+    lv_obj_set_style_clip_corner(s_set.pz_frame, true, 0);
+    lv_obj_remove_flag(s_set.pz_frame, LV_OBJ_FLAG_SCROLLABLE);
+    s_set.pz_wp_name = aos_label(prev_row, "", aos_font_small, AOS_C_TEXT);
+    lv_obj_set_flex_grow(s_set.pz_wp_name, 1);
+    lv_label_set_long_mode(s_set.pz_wp_name, LV_LABEL_LONG_MODE_WRAP);
+
+    s_pz_names = calloc(PZ_WP_MAX, AOS_SHELL_WP_NAME);
+    s_pz_count = s_pz_names ? aos_shell_wallpaper_list(s_pz_names, PZ_WP_MAX) : 0;
+    lv_obj_add_event_cb(prev_row, pz_names_free_cb, LV_EVENT_DELETE, NULL);
+    s_set.pz_list = card(p);
+    pz_list_fill();
+    pz_preview();
+    note(p, aos_hal_path_sd_root()
+                ? _("Las imágenes van en la tarjeta, en pocketos/wallpapers: JPG, PNG o BMP, "
+                    "de hasta 240 x 536 y 1 MB.")
+                : _("No hay tarjeta: los fondos están en la tarjeta, en pocketos/wallpapers."));
+
+    caption(p, _("ATENUADA"));
+    lv_obj_t *c2 = card(p);
+    switch_row2(c2, _("Siempre encendido"),
+                _("la hora sigue a la vista, tenue, con la pantalla atenuada"),
+                aos_hal_aod_enabled(), aod_cb);
+    caption(p, _("BRILLO ATENUADA"));
+    aos_quick_slider(p, AOS_SG_BRIGHTNESS_6, aos_hal_aod_brightness_get(), 1, 40,
+                     CONTENT_W, 48, aod_brightness_cb);
+    note(p, _("Atenuada, la pantalla de bloqueo queda en gris sobre negro, sin fondo, "
+              "y se corre unos píxeles cada minuto para no marcar la pantalla."));
 }
 
 static void raise_wake_cb(lv_event_t *event)
@@ -3826,7 +4044,8 @@ static void forget_sub_pointers(void)
     s_set.dnd_from_val = s_set.dnd_to_val = NULL;
     memset(s_set.usb_check, 0, sizeof(s_set.usb_check));
     memset(s_set.lang_check, 0, sizeof(s_set.lang_check));
-    memset(s_set.style_card, 0, sizeof(s_set.style_card));
+    memset(s_set.pz_swatch, 0, sizeof(s_set.pz_swatch));
+    s_set.pz_frame = s_set.pz_wp_name = s_set.pz_list = NULL;
     if (s_set.upd_timer) {
         lv_timer_delete(s_set.upd_timer);
         s_set.upd_timer = NULL;
@@ -3921,6 +4140,7 @@ static void open_sub(int kind, bool animate)
     case SUB_UPDATE:  build_update(p);  break;
     case SUB_ABOUT:   build_about(p);   break;
     case SUB_DIAG:    build_diag(p);    break;
+    case SUB_PERSONAL: build_personal(p); break;
     default: break;
     }
     aos_hal_log("settings", "page %d built in %u ms", kind,

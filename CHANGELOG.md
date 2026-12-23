@@ -163,10 +163,20 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - The 12- or 24-hour clock follows the `clock24` setting.
   - Dimmed, it turns grey, hides the hint, redraws once a minute and shifts by up to 4 px each minute to spread pixel wear. The dimmed brightness and both timeouts are separate settings, as before.
   - The first start of Beta 1.1 switches the lock screen to Minimal once. A later choice is kept.
-  - A double tap or a long press no longer opens the design list; it is in Settings → Display → Lock screen.
+  - A double tap or a long press no longer opens the design list; it is in Settings → Personalization → Design.
   - The touch that wakes the screen still only wakes it, so a swipe on a dark screen does not unlock.
   - The raise-to-wake texts no longer mention a wrist.
   - Details, including what locking costs in power and how it differs from night deep sleep: [docs/LOCKSCREEN.md](docs/LOCKSCREEN.md).
+- **Settings → Personalization.** The lock screen design, a 24-hour clock switch and six clock colours.
+  - **Wallpapers** for the lock screen and the home screen, from `pocketos/wallpapers/` on the card, with a preview.
+    - Rules: JPG, PNG or BMP; up to 1 MB and 240 × 536; centred, not scaled.
+    - A picture is checked and decoded once when chosen. One that fails is refused with the reason.
+    - A saved one that cannot be shown later leaves the screen black and keeps the choice.
+    - The lock screen hides its wallpaper when dimmed.
+  - Always on and the dimmed brightness moved here from Display.
+  - A lock screen design that does not load falls back to Minimal first.
+  - Details: [docs/PERSONALIZATION.md](docs/PERSONALIZATION.md).
+- The Settings caption over Display said "WATCH"; it says "DEVICE". The earlier wording commit described this change but did not include it.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 
