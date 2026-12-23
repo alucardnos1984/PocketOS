@@ -102,15 +102,17 @@ static aos_usb_dev_t        s_devs[AOS_USB_MAX_DEV];
 static int                  s_seen;             /* devices enumerated since host mode came up */
 
 /* Host mode: two tasks, as in the IDF usb_host_lib example. */
-static usb_host_client_handle_t s_client;
 static SemaphoreHandle_t        s_task_done;    /* counting: each task gives once on exit */
 static SemaphoreHandle_t        s_installed;    /* binary: the library task reports usb_host_install() */
+#if USB_HOST_OK
+static usb_host_client_handle_t s_client;
 static esp_err_t                s_install_err;
 static volatile bool            s_client_quit;
 static volatile uint8_t         s_pending_new[AOS_USB_MAX_DEV];
 static volatile int             s_pending_new_n;
 static usb_device_handle_t      s_pending_gone[AOS_USB_MAX_DEV];
 static volatile int             s_pending_gone_n;
+#endif
 
 /* D2, disk mode: the card as a USB drive. The BSP's mount is undone, the
  * card is initialised again here and handed to esp_tinyusb's MSC storage,
@@ -126,13 +128,15 @@ static bool                        s_card_away;
  * install and the mount (control transfers from inside the callback would
  * wait on the task that is running the callback). */
 #define AOS_USB_MSC_ROOT "/usb"
+static bool                     s_msc_mounted;
+static uint32_t                 s_msc_sectors, s_msc_sector_size;
+#if USB_HOST_OK
 static bool                     s_msc_installed;
 static msc_host_device_handle_t s_msc_dev;
 static msc_host_vfs_handle_t    s_msc_vfs;
-static bool                     s_msc_mounted;
-static uint32_t                 s_msc_sectors, s_msc_sector_size;
 static volatile uint8_t         s_msc_pending_addr;
 static volatile bool            s_msc_pending_gone;
+#endif
 
 /* -------------------------------------------------------------------------- */
 /* Boot, and TinyUSB's own log                                                 */
@@ -286,6 +290,7 @@ static void phy_back_to_console(void)
     usb_serial_jtag_ll_phy_enable_pad(true);
 }
 
+#if USB_HOST_OK
 static void str_copy(char *out, size_t len, const usb_str_desc_t *d)
 {
     out[0] = 0;
@@ -300,6 +305,7 @@ static void str_copy(char *out, size_t len, const usb_str_desc_t *d)
     }
     out[o] = 0;
 }
+#endif
 
 static const char *class_name(uint8_t c)
 {
@@ -762,6 +768,13 @@ static void device_stop(void)
 /* Host mode: the inspector                                                    */
 /* -------------------------------------------------------------------------- */
 
+/* Beta 1.1 (D-6): built only where the board can power a device on its port
+ * (CONFIG_AOS_BOARD_HAS_USB_HOST). On the 1.91-M aos_usb_mode_set() refuses
+ * host mode before it gets here, so the USB host library, its MSC class
+ * driver and their two tasks are not linked at all. Device mode, the disk
+ * mode, HID, MIDI, the network and the Serial/JTAG console are untouched. */
+#if USB_HOST_OK
+
 static void client_event_cb(const usb_host_client_event_msg_t *msg, void *arg)
 {
     /* Runs inside usb_host_client_handle_events(), in the client task. Only
@@ -952,6 +965,20 @@ const char *aos_usb_msc_root(void)
     return s_msc_mounted ? AOS_USB_MSC_ROOT : NULL;
 }
 
+#else  /* no host on this board: the pendrive is never there */
+
+bool aos_usb_msc_mounted(void)
+{
+    return false;
+}
+
+const char *aos_usb_msc_root(void)
+{
+    return NULL;
+}
+
+#endif  /* USB_HOST_OK */
+
 long aos_usb_copy(const char *src, const char *dst)
 {
     const size_t chunk = 32 * 1024;
@@ -994,6 +1021,7 @@ long aos_usb_copy(const char *src, const char *dst)
     return total;
 }
 
+#if USB_HOST_OK
 static void host_client_task(void *arg)
 {
     usb_host_client_config_t cfg = {
@@ -1154,6 +1182,16 @@ static void host_stop(void)
         ESP_LOGW(TAG, "usb_host_uninstall: %s", esp_err_to_name(e));
     }
 }
+#else
+static bool host_start(void)
+{
+    return false;                   /* aos_usb_mode_set() never asks here */
+}
+
+static void host_stop(void)
+{
+}
+#endif  /* USB_HOST_OK */
 
 /* -------------------------------------------------------------------------- */
 /* Disk mode: the microSD as a USB drive                                       */
@@ -1433,7 +1471,9 @@ int aos_usb_status_json(char *out, size_t len)
          * dump. Every "crash on leaving a mode" of 2026-09-12 was this read,
          * one HTTP response after the switch had already finished. */
         usb_host_lib_info_t li = { 0 };
+#if USB_HOST_OK
         if (s_mode == AOS_USB_HOST) usb_host_lib_info(&li);
+#endif
         uint64_t total = 0, free_b = 0;
         if (s_msc_mounted) esp_vfs_fat_info(AOS_USB_MSC_ROOT, &total, &free_b);
         n += snprintf(out + n, len - n, "],\"msc\":{\"mounted\":%s,\"root\":\"%s\",\"sectors\":%lu,"
