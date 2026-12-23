@@ -1776,7 +1776,12 @@ static void cat_cb(lv_event_t *event)
  * The pages
  * ========================================================================== */
 
-#define PAD_SIDE    18
+/* Below 300 px wide (the 1.91-M's 240) the page keeps 10 px at the sides
+ * instead of 18, and a category row puts its value under its name: side by
+ * side, the value ("5a42dde7", "no network") left the name ~20 px and LVGL
+ * wrote "About this watch" one letter per line, or dropped "Wifi" entirely. */
+#define SET_NARROW  (AOS_SCREEN_W < 300)
+#define PAD_SIDE    (SET_NARROW ? 10 : 18)
 #define CONTENT_W   (AOS_SCREEN_W - 2 * PAD_SIDE)
 #define ROW_H       58
 #define SUB_ANIM_MS 220
@@ -1926,6 +1931,42 @@ static void make_touchable(lv_obj_t *row, lv_event_cb_t cb, void *user_data,
     lv_obj_add_event_cb(row, cb, code, user_data);
 }
 
+/* Narrow category rows (SET_NARROW): margins, gap, dot, and the chevron's
+ * width (every glyph of aos_settings_font advances 24 px). */
+#define NARROW_ROW_PAD  8
+#define NARROW_ROW_GAP  8
+#define NARROW_DOT      32
+#define NARROW_CHEVRON  24
+
+/* The width of the widest word of a text, for choosing how a label wraps. */
+static int32_t longest_word_w(const char *text, const lv_font_t *font)
+{
+    int32_t best = 0;
+    const char *s = text;
+    while (*s) {
+        while (*s == ' ') {
+            s++;
+        }
+        size_t n = strcspn(s, " ");
+        if (n == 0) {
+            break;
+        }
+        char word[64];
+        if (n >= sizeof(word)) {
+            return LV_COORD_MAX;
+        }
+        memcpy(word, s, n);
+        word[n] = '\0';
+        lv_point_t size;
+        lv_text_get_size(&size, word, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        if (size.x > best) {
+            best = size.x;
+        }
+        s += n;
+    }
+    return best;
+}
+
 /* A category row: coloured dot with the icon, the name, the current value,
  * a chevron. */
 static lv_obj_t *nav_row(lv_obj_t *c, const char *g, lv_color_t color,
@@ -1941,6 +1982,57 @@ static lv_obj_t *nav_row(lv_obj_t *c, const char *g, lv_color_t color,
         lv_obj_set_style_bg_color(dot, color, 0);
         lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
         lv_obj_center(glyph(dot, g, AOS_C_TEXT));
+    }
+    if (SET_NARROW) {
+        /* The name on top, wrapping between words ("About this / watch");
+         * the value under it on one line, cut with dots. A row with no value
+         * label for its caller has the line hidden; the main page's values
+         * are hidden while empty by set_value(). */
+        lv_obj_set_style_pad_hor(r, NARROW_ROW_PAD, 0);
+        lv_obj_set_style_pad_column(r, NARROW_ROW_GAP, 0);
+        if (g) {
+            lv_obj_set_size(lv_obj_get_child(r, 0), NARROW_DOT, NARROW_DOT);
+        }
+        lv_obj_t *col = lv_obj_create(r);
+        lv_obj_remove_style_all(col);
+        lv_obj_set_height(col, LV_SIZE_CONTENT);
+        lv_obj_set_flex_grow(col, 1);
+        lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_style_pad_row(col, 2, 0);
+        lv_obj_remove_flag(col, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_remove_flag(col, LV_OBJ_FLAG_SCROLLABLE);
+
+        /* The column's width is known from the constants; a word wider than
+         * it would be broken inside the word, so such a name gets the small
+         * font ("Notificaciones"), and if even that is too wide, one line
+         * with dots ("Benachrichtigungen"). */
+        const int32_t col_w = CONTENT_W - 2 * NARROW_ROW_PAD - NARROW_CHEVRON
+                              - NARROW_ROW_GAP - (g ? NARROW_DOT + NARROW_ROW_GAP : 0);
+        const lv_font_t *font = aos_font_body;
+        if (longest_word_w(text, font) > col_w) {
+            font = aos_font_small;
+        }
+        lv_obj_t *name = aos_label(col, text, font, AOS_C_TEXT);
+        lv_obj_set_width(name, lv_pct(100));
+        if (longest_word_w(text, font) > col_w) {
+            lv_obj_set_height(name, lv_font_get_line_height(font));
+            lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
+        } else {
+            lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_WRAP);
+        }
+
+        lv_obj_t *val = aos_label(col, "", aos_font_small, AOS_C_DIM);
+        lv_obj_set_width(val, lv_pct(100));
+        lv_obj_set_height(val, lv_font_get_line_height(aos_font_small));
+        lv_label_set_long_mode(val, LV_LABEL_LONG_MODE_DOTS);
+        if (value_out) {
+            *value_out = val;
+        } else {
+            lv_obj_add_flag(val, LV_OBJ_FLAG_HIDDEN);
+        }
+        glyph(r, AOS_SG_CHEVRON_RIGHT, lv_color_hex(0x636366));
+        make_touchable(r, cb, user_data, LV_EVENT_CLICKED);
+        return r;
     }
     lv_obj_t *name = aos_label(r, text, aos_font_body, AOS_C_TEXT);
     lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
@@ -2177,6 +2269,10 @@ static void set_value(int kind, const char *text)
     if (v && strcmp(lv_label_get_text(v), text) != 0) {
         lv_label_set_text(v, text);
     }
+    /* Narrow rows: the value is a line of its own, shown only with text. */
+    if (SET_NARROW && v && lv_obj_has_flag(v, LV_OBJ_FLAG_HIDDEN) != (text[0] == '\0')) {
+        lv_obj_set_flag(v, LV_OBJ_FLAG_HIDDEN, text[0] == '\0');
+    }
 }
 
 static void duration(char *out, size_t len, uint32_t seconds);
@@ -2321,6 +2417,13 @@ static void build_main(lv_obj_t *root)
                 &s_set.value[k], open_sub_cb, (void *)(intptr_t)k);
     }
     values_refresh();
+    /* A row values_refresh() never writes keeps an empty line otherwise. */
+    for (size_t i = 0; SET_NARROW && i < sizeof(ROWS) / sizeof(ROWS[0]); i++) {
+        lv_obj_t *v = s_set.value[ROWS[i].kind];
+        if (v && lv_label_get_text(v)[0] == '\0') {
+            lv_obj_add_flag(v, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
 }
 
 /* --------------------------------------------------------------------------

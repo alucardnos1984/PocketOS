@@ -25,8 +25,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ROW_H           92
-#define ICON_LIST       66
+/* The list was laid out for a 368 px wide screen: 40 px left, a 66 px icon,
+ * a 20 px gap and the 28 px font left a 94 px name column on the 1.91-M's
+ * 240 px, and LVGL broke the names inside words ("Activit / y", "Stopw /
+ * atch"). Below 300 px the list uses a 52 px icon, smaller margins and the
+ * 20 px font on one line: a 152 px column, where every built-in app's name
+ * in Spanish, English and German fits except "Benachrichtigungen", which
+ * ends in "...". Wider screens keep the original layout. */
+#define LIST_NARROW     (AOS_SCREEN_W < 300)
+#define ROW_H           (LIST_NARROW ? 72 : 92)
+#define ICON_LIST       (LIST_NARROW ? 52 : 66)
+#define LIST_PAD_LEFT   (LIST_NARROW ? 14 : 40)
+#define LIST_ROW_W      (AOS_SCREEN_W - (LIST_NARROW ? 24 : 40))
+#define LIST_GAP        (LIST_NARROW ? 12 : 20)
+#define LIST_TEXT_W     (LIST_ROW_W - ICON_LIST - LIST_GAP - (LIST_NARROW ? 0 : 20))
 #define ICON_GRID       82
 #define ICON_HONEY      74
 #define HONEY_STEP_X    88
@@ -270,7 +282,7 @@ static void setup_list(lv_obj_t *cont, page_t *pg)
     lv_obj_set_style_pad_row(cont, 6, 0);
     lv_obj_set_style_pad_top(cont, 44, 0);
     lv_obj_set_style_pad_bottom(cont, 60, 0);
-    lv_obj_set_style_pad_left(cont, 40, 0);
+    lv_obj_set_style_pad_left(cont, LIST_PAD_LEFT, 0);
     lv_obj_set_scroll_dir(cont, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(cont, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(cont, list_scroll_cb, LV_EVENT_SCROLL, NULL);
@@ -279,9 +291,9 @@ static void setup_list(lv_obj_t *cont, page_t *pg)
         /* A row of its own, so the fading treats it like any other. */
         lv_obj_t *row = lv_obj_create(cont);
         lv_obj_remove_style_all(row);
-        lv_obj_set_size(row, AOS_SCREEN_W - 40, 56);
+        lv_obj_set_size(row, LIST_ROW_W, 56);
         lv_obj_t *hdr = make_header(row, pg->folder);
-        lv_obj_set_width(hdr, AOS_SCREEN_W - 80);
+        lv_obj_set_width(hdr, LIST_ROW_W - 40);
         lv_obj_align(hdr, LV_ALIGN_LEFT_MID, 0, 0);
     }
 }
@@ -290,22 +302,27 @@ static void add_list(lv_obj_t *cont, page_t *pg, int i)
 {
     const cell_t *c = &pg->cells[i];
     lv_obj_t *row = make_cell(cont, c);
-    lv_obj_set_size(row, AOS_SCREEN_W - 40, ROW_H);
+    lv_obj_set_size(row, LIST_ROW_W, ROW_H);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(row, 20, 0);
+    lv_obj_set_style_pad_column(row, LIST_GAP, 0);
 
     lv_obj_t *icon = make_icon(row, c, ICON_LIST);
     lv_obj_set_style_transform_scale(icon, 244, LV_STATE_PRESSED);
     lv_obj_set_style_transform_pivot_x(icon, ICON_LIST / 2, LV_STATE_PRESSED);
     lv_obj_set_style_transform_pivot_y(icon, ICON_LIST / 2, LV_STATE_PRESSED);
 
-    const int32_t text_w = AOS_SCREEN_W - 40 - ICON_LIST - 40;
+    const int32_t text_w = LIST_TEXT_W;
+    const lv_font_t *font = LIST_NARROW ? aos_font_body : aos_font_title;
     if (c->app) {
-        lv_obj_t *label = aos_label(row, cell_name(c), aos_font_title, AOS_C_TEXT);
+        lv_obj_t *label = aos_label(row, cell_name(c), font, AOS_C_TEXT);
         lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
         lv_obj_set_width(label, text_w);
+        if (LIST_NARROW) {
+            /* One line: with the height free, DOTS wraps instead of cutting. */
+            lv_obj_set_height(label, lv_font_get_line_height(font));
+        }
         return;
     }
     /* A folder says how much is inside, the one thing its icon cannot. */
@@ -314,9 +331,12 @@ static void add_list(lv_obj_t *cont, page_t *pg, int i)
     lv_obj_set_size(col, text_w, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_remove_flag(col, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_t *label = aos_label(col, cell_name(c), aos_font_title, AOS_C_TEXT);
+    lv_obj_t *label = aos_label(col, cell_name(c), font, AOS_C_TEXT);
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
     lv_obj_set_width(label, text_w);
+    if (LIST_NARROW) {
+        lv_obj_set_height(label, lv_font_get_line_height(font));
+    }
     int n = aos_menu_folder_apps(c->folder, NULL, 0);
     char sub[32];
     snprintf(sub, sizeof(sub), "%d %s", n, n == 1 ? _("app") : _("apps"));

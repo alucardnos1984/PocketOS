@@ -10,6 +10,7 @@
 #include "aos_hal.h"
 #include "aos_i18n.h"
 #include "aos_settings_glyphs.h"
+#include "aos_fonts.h"
 
 #include <stdint.h>
 
@@ -132,7 +133,7 @@ static void tile_cb(lv_event_t *event)
 }
 
 static void tile_new(lv_obj_t *parent, int kind, const char *g, const char *text,
-                     int32_t w, int32_t h)
+                     int32_t w, int32_t h, bool two_cols)
 {
     lv_obj_t *t = lv_obj_create(parent);
     lv_obj_remove_style_all(t);
@@ -141,18 +142,21 @@ static void tile_new(lv_obj_t *parent, int kind, const char *g, const char *text
     lv_obj_set_style_bg_color(t, AOS_C_CARD, 0);
     lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_opa(t, LV_OPA_70, LV_STATE_PRESSED);
-    lv_obj_set_style_pad_ver(t, 6, 0);
+    /* Two columns: the 14 px font and tighter padding, so two lines of name
+     * ("Do not / disturb") fit under the icon even in the control centre's
+     * 68 px tiles: 2 + 24 + 1 + 2 x 18 + 2 = 65. */
+    lv_obj_set_style_pad_ver(t, two_cols ? 2 : 6, 0);
     lv_obj_set_flex_flow(t, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(t, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_row(t, 3, 0);
+    lv_obj_set_style_pad_row(t, two_cols ? 1 : 3, 0);
 
     lv_obj_t *ic = lv_label_create(t);
     lv_label_set_text(ic, g);
     lv_obj_set_style_text_font(ic, &aos_settings_font, 0);
     lv_obj_set_style_text_color(ic, AOS_C_DIM, 0);
 
-    lv_obj_t *l = aos_label(t, text, aos_font_small, AOS_C_DIM);
+    lv_obj_t *l = aos_label(t, text, two_cols ? &aos_montserrat_14 : aos_font_small, AOS_C_DIM);
     lv_obj_set_width(l, w - 8);
     lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
@@ -173,13 +177,17 @@ lv_obj_t *aos_quick_tiles_create(lv_obj_t *parent, int32_t width, int32_t tile_h
     lv_obj_set_style_pad_column(tiles, 10, 0);
     lv_obj_remove_flag(tiles, LV_OBJ_FLAG_SCROLLABLE);
 
-    const int32_t w = (width - 20) / 3;
-    tile_new(tiles, TILE_WIFI,  AOS_SG_WIFI,                 _("Wifi"), w, tile_h);
-    tile_new(tiles, TILE_BT,    AOS_SG_BLUETOOTH,            _("Bluetooth"), w, tile_h);
-    tile_new(tiles, TILE_LIGHT, AOS_SG_FLASHLIGHT,           _("Linterna"), w, tile_h);
-    tile_new(tiles, TILE_AOD,   AOS_SG_WATCH_VARIANT,        _("Siempre encendido"), w, tile_h);
-    tile_new(tiles, TILE_SAVE,  AOS_SG_LEAF,                 _("Ahorro"), w, tile_h);
-    tile_new(tiles, TILE_DND,   AOS_SG_MOON_WANING_CRESCENT, _("No molestar"), w, tile_h);
+    /* Three to a row, unless that makes them narrower than 80 px: on the
+     * 1.91-M's 240 px a 61 px tile broke "Bluetooth" and "Flashlight" inside
+     * the word. Two to a row there (97 to 105 px), in three rows. */
+    const bool two_cols = (width - 20) / 3 < 80;
+    const int32_t w = two_cols ? (width - 10) / 2 : (width - 20) / 3;
+    tile_new(tiles, TILE_WIFI,  AOS_SG_WIFI,                 _("Wifi"), w, tile_h, two_cols);
+    tile_new(tiles, TILE_BT,    AOS_SG_BLUETOOTH,            _("Bluetooth"), w, tile_h, two_cols);
+    tile_new(tiles, TILE_LIGHT, AOS_SG_FLASHLIGHT,           _("Linterna"), w, tile_h, two_cols);
+    tile_new(tiles, TILE_AOD,   AOS_SG_WATCH_VARIANT,        _("Siempre encendido"), w, tile_h, two_cols);
+    tile_new(tiles, TILE_SAVE,  AOS_SG_LEAF,                 _("Ahorro"), w, tile_h, two_cols);
+    tile_new(tiles, TILE_DND,   AOS_SG_MOON_WANING_CRESCENT, _("No molestar"), w, tile_h, two_cols);
     aos_quick_tiles_paint(tiles);
     return tiles;
 }
