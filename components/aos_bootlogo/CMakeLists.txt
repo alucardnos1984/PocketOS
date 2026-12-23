@@ -5,5 +5,5 @@ idf_component_register(
     SRCS "aos_boot_logo.c"
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "."
-    REQUIRES lvgl
+    REQUIRES lvgl esp_timer freertos
 )

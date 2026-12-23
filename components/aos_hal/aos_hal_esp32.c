@@ -5521,6 +5521,24 @@ static volatile uint32_t s_touch_wakes;
 static volatile bool     s_touch_lvgl_pressed;
 static volatile int16_t  s_touch_lvgl_x, s_touch_lvgl_y;
 
+/* The boot logo takes no touches (docs/BOOT-LOGO.md "Timing"). While it is
+ * up every sample reads as no finger, to LVGL and to the gesture frames
+ * alike, so nothing is queued for later; and a finger still down when the
+ * logo goes stays unseen until it lifts, so a press made on the logo never
+ * lands on the interface that replaces it. Only one task reads the touch
+ * at a time (LVGL's, or the touch task once it runs), so a plain flag. */
+static bool s_touch_boot_gate;
+
+static bool touch_boot_gate(bool down)
+{
+    if (aos_boot_logo_active()) {
+        s_touch_boot_gate = true;
+    } else if (!down) {
+        s_touch_boot_gate = false;
+    }
+    return s_touch_boot_gate;
+}
+
 static void touch_decode_publish(const uint8_t r[AOS_TOUCH_REGS])
 {
     uint8_t n  = r[2] & 0x0F;
@@ -5529,6 +5547,10 @@ static void touch_decode_publish(const uint8_t r[AOS_TOUCH_REGS])
     int16_t x2 = (int16_t)((r[7] & 0x0F) << 8 | r[8]);
     int16_t y2 = (int16_t)((r[9] & 0x0F) << 8 | r[10]);
     bool    p2 = r[7] || r[8] || r[9] || r[10];
+    if (touch_boot_gate(n != 0 || p2)) {
+        n = 0;
+        p2 = false;
+    }
     if (s_touch_swallow) {
         /* the finger that woke the screen: nobody sees it until it lifts */
         if (n == 0) {
@@ -5747,6 +5769,13 @@ static esp_err_t touch_read_frame(esp_lcd_touch_handle_t tp)
         fy[i] = (int16_t)tp->data.coords[i].y;
     }
     portEXIT_CRITICAL(&tp->data.lock);
+    if (touch_boot_gate(count != 0)) {
+        /* the boot logo is up, or a finger from it has not lifted yet */
+        count = 0;
+        portENTER_CRITICAL(&tp->data.lock);
+        tp->data.points = 0;
+        portEXIT_CRITICAL(&tp->data.lock);
+    }
     bool changed = count != s_frame.count ||
                    (count && (fx[0] != s_frame.x[0] || fy[0] != s_frame.y[0])) ||
                    (count > 1 && (fx[1] != s_frame.x[1] || fy[1] != s_frame.y[1]));
@@ -7521,6 +7550,9 @@ bool aos_hal_init(void)
     bench_full_refresh();
     boot_logo_show();
     panel_brightness(s_brightness);
+    /* Lit on the logo: its minimum time (AOS_BOOT_LOGO_MIN_MS) counts from
+     * here, and main.c waits out what is left before building the UI. */
+    aos_boot_logo_mark_visible();
     touch_disable_autosleep();
     touch_task_start();
 

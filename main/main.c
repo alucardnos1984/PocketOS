@@ -225,8 +225,8 @@ void app_main(void)
     }
     ESP_LOGI(TAG, "board: %s", aos_hal_board_name());
 
-    aos_hal_set_button_cb(button_cb);
-    aos_hal_set_power_event_cb(power_cb);
+    /* The button and power callbacks are connected after the boot logo goes
+     * (below): they act on the interface, which does not exist yet. */
     aos_hal_set_night_guard_cb(night_guard);
 
     /* The watchfaces that come as modules (v0.15.0, docs/FACES.md): the
@@ -235,6 +235,14 @@ void app_main(void)
      * once, from the flash, with or without a card. */
     int faces = aos_dynapp_faces_init();
     ESP_LOGI(TAG, "watchfaces from modules: %d", faces);
+
+    /* The boot logo stays at least AOS_BOOT_LOGO_MIN_MS from the moment it
+     * was lit (docs/BOOT-LOGO.md "Timing"). Everything above ran behind it;
+     * here this task sleeps out only what is left, without the LVGL lock, so
+     * LVGL, the touch task, the housekeeping task and the watchdogs carry on.
+     * A start-up slower than the minimum waits for nothing. */
+    uint32_t held_ms = aos_boot_logo_hold(AOS_BOOT_LOGO_MIN_MS);
+    ESP_LOGI(TAG, "boot logo: held %u ms more for its minimum", (unsigned)held_ms);
 
     if (aos_hal_lock(portMAX_DELAY)) {
         aos_ui_init();
@@ -245,6 +253,10 @@ void app_main(void)
         aos_boot_logo_hide();
         aos_hal_unlock();
     }
+    /* Only now, with the interface there to receive them: a BOOT press or a
+     * USB notice during the logo is not delivered. */
+    aos_hal_set_button_cb(button_cb);
+    aos_hal_set_power_event_cb(power_cb);
 
     /* Dynamic apps: every .so in /sdcard/apps is loaded and registered in the
      * menu as one more app. */
