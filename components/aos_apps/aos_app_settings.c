@@ -1747,6 +1747,7 @@ typedef enum {
     SUB_ENERGY, SUB_TOUCH, SUB_UPDATE, SUB_ABOUT,
     SUB_DIAG,                   /* the System Monitor (first page and About) */
     SUB_PERSONAL,               /* PocketOS: after the others, so their numbers stay */
+    SUB_PACKAGES,               /* PocketOS: Personalization > Packages (docs/PACKAGES.md) */
     SUB_COUNT
 } sub_t;
 
@@ -1780,6 +1781,7 @@ static const char *sub_title(int kind)
     case SUB_ABOUT:   return _("Acerca de PocketOS");
     case SUB_DIAG:    return _("Monitor del sistema");
     case SUB_PERSONAL: return _("Personalización");
+    case SUB_PACKAGES: return _("Packages");
     default:          return "";
     }
 }
@@ -2763,6 +2765,13 @@ static void pz_names_free_cb(lv_event_t *event)
     memset(s_pz_tick, 0, sizeof(s_pz_tick));
 }
 
+static void packages_cb(lv_event_t *event)
+{
+    (void)event;
+    aos_hal_activity();
+    open_sub(SUB_PACKAGES, true);
+}
+
 static void build_personal(lv_obj_t *p)
 {
     caption(p, _("PANTALLA DE BLOQUEO"));
@@ -2836,6 +2845,10 @@ static void build_personal(lv_obj_t *p)
                 ? _("Las imágenes van en la tarjeta, en pocketos/wallpapers: JPG, PNG o BMP, "
                     "de hasta 240 x 536 y 1 MB.")
                 : _("No hay tarjeta: los fondos están en la tarjeta, en pocketos/wallpapers."));
+
+    caption(p, _("PACKAGES"));
+    lv_obj_t *cp = card(p);
+    nav_row(cp, NULL, AOS_C_CARD, _("From the card"), NULL, packages_cb, NULL);
 
     caption(p, _("ATENUADA"));
     lv_obj_t *c2 = card(p);
@@ -4338,6 +4351,7 @@ static void open_sub(int kind, bool animate)
     case SUB_ABOUT:   build_about(p);   break;
     case SUB_DIAG:    build_diag(p);    break;
     case SUB_PERSONAL: build_personal(p); break;
+    case SUB_PACKAGES: aos_shell_packages_page(p); break;
     default: break;
     }
     aos_hal_log("settings", "page %d built in %u ms", kind,
@@ -4361,6 +4375,12 @@ static void close_sub(bool animate)
     s_set.sub = NULL;
     forget_sub_pointers();
 
+    /* Packages is a page of Personalization: back goes there. */
+    if (kind == SUB_PACKAGES) {
+        lv_obj_delete_async(p);
+        open_sub(SUB_PERSONAL, false);
+        return;
+    }
     /* The System Monitor opened from About goes back there, not to the top. */
     if (kind == SUB_DIAG && s_diag_from_about) {
         s_diag_from_about = false;
@@ -4645,6 +4665,9 @@ static bool back(aos_app_t *self, void *inst)
     if (s_set.dnd_box) {
         dnd_box_close();
         return true;
+    }
+    if (aos_shell_packages_page_back()) {
+        return true;                    /* a package's page closed */
     }
     if (s_set.sub) {
         close_sub(true);

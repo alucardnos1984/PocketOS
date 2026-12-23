@@ -86,9 +86,37 @@ int aos_shell_clock_color_count(void)
 
 int aos_shell_clock_color_index(void)
 {
-    int32_t v = 0;
+    int32_t v = 0, rgb = 0;
     aos_hal_pref_get_i32("lockcol", &v);
+    if (v == -1 && aos_hal_pref_get_i32("lockrgb", &rgb)) {
+        return -1;                      /* a theme's own colour */
+    }
     return (v >= 0 && v < COLOR_COUNT) ? (int)v : 0;
+}
+
+uint32_t aos_shell_clock_rgb(void)
+{
+    int index = aos_shell_clock_color_index();
+    if (index < 0) {
+        int32_t rgb = 0;
+        aos_hal_pref_get_i32("lockrgb", &rgb);
+        return (uint32_t)rgb & 0xFFFFFFu;
+    }
+    return COLORS[index].rgb;
+}
+
+void aos_shell_clock_rgb_set(uint32_t rgb)
+{
+    rgb &= 0xFFFFFFu;
+    for (int i = 0; i < COLOR_COUNT; i++) {
+        if (COLORS[i].rgb == rgb) {
+            aos_shell_clock_color_set(i);   /* one of the six: its swatch */
+            return;
+        }
+    }
+    aos_hal_pref_set_i32("lockrgb", (int32_t)rgb);
+    aos_hal_pref_set_i32("lockcol", -1);
+    s_generation++;
 }
 
 uint32_t aos_shell_clock_color_at(int index)
@@ -238,7 +266,8 @@ static void slot_free(wp_slot_t *s)
 static bool slot_load(wp_slot_t *s, const char *name)
 {
     s->why[0] = '\0';
-    if (!aos_shell_wallpaper_name_ok(name)) {
+    bool from_pkg = aos_shell_pkg_is_ref(name);    /* docs/PACKAGES.md */
+    if (!from_pkg && !aos_shell_wallpaper_name_ok(name)) {
         snprintf(s->why, sizeof(s->why), "%s", _("nombre no válido"));
         return false;
     }
@@ -251,12 +280,17 @@ static bool slot_load(wp_slot_t *s, const char *name)
         }
     }
     char dir_path[160];
-    if (!wp_dir(dir_path, sizeof(dir_path))) {
+    char path[288];
+    if (from_pkg) {
+        if (!aos_shell_pkg_picture_path(name, path, sizeof(path), s->why, sizeof(s->why))) {
+            return false;
+        }
+    } else if (!wp_dir(dir_path, sizeof(dir_path))) {
         snprintf(s->why, sizeof(s->why), "%s", _("no hay tarjeta"));
         return false;
+    } else {
+        snprintf(path, sizeof(path), "%s/%s", dir_path, name);
     }
-    char path[224];
-    snprintf(path, sizeof(path), "%s/%s", dir_path, name);
     struct stat st;
     if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) {
         snprintf(s->why, sizeof(s->why), "%s", _("no está en la tarjeta"));
@@ -267,7 +301,7 @@ static bool slot_load(wp_slot_t *s, const char *name)
         return false;
     }
 
-    char lv_path[232];
+    char lv_path[296];
     snprintf(lv_path, sizeof(lv_path), "A:%s", path);
     lv_image_header_t header = { 0 };
     if (lv_image_decoder_get_info(lv_path, &header) != LV_RESULT_OK ||

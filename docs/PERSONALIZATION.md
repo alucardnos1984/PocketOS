@@ -15,6 +15,7 @@ rules and the pictures) and the Personalization page of
 | Wallpaper | **Lock / Home**: which screen the list below sets | — |
 | | a preview at a quarter of the screen's size, with the file's name (or why it is not shown, in red) | — |
 | | **None**, then each picture found on the card | `wp_lock`, `wp_home` |
+| Packages | **From the card**: wallpapers, themes, clock fonts and animated backgrounds, with a preview before applying ([PACKAGES.md](PACKAGES.md)) | `pkg_*`, `wp_*` |
 | Dimmed | **Always on**: dim instead of switching off | (HAL) |
 | | **Dimmed brightness**: 1–40 %, separate from the normal brightness | (HAL) |
 
@@ -33,10 +34,10 @@ The clock colour, the 12/24-hour clock and the lock wallpaper apply to the
 | Item | Where | Notes |
 |---|---|---|
 | Minimal lock screen | firmware | always there; the fallback for everything below |
-| Analog, Digital, Flip, Nixie, Rings, Binary | firmware, for now | inherited from AmoledOS. Whether they move to the card is decision D-3, still open |
-| Other lock screen designs | card | the existing face modules (`face.*`), loaded as before |
-| Wallpapers | card | `pocketos/wallpapers/` (below) |
-| Fonts, themes, animations | — | **not implemented in Beta 1.1**; they would come from the card under the same rules |
+| Analog, Digital, Flip, Nixie, Rings, Binary | card | inherited from AmoledOS; face modules on the card since Beta 1.1 (D-3), laid out for 240 x 536 |
+| Other lock screen designs | card | the existing face modules (`face.*`), loaded as before; installed with Files |
+| Wallpapers | card | `pocketos/wallpapers/` (below), or wallpaper packages |
+| Themes, clock fonts, animated backgrounds | card | personalization packages in `pocketos/packages/`: **Packages → From the card** at the end of this page ([PACKAGES.md](PACKAGES.md)) |
 
 **Fallback.** When the saved design cannot be shown (the card is missing,
 or its module does not load), the lock screen shows Minimal. The saved
@@ -91,6 +92,9 @@ because lit pixels cost power on AMOLED.
 - **Simulator limit.** LVGL's 1 MB pool in the simulator cannot hold a
   full-screen PNG decode, so the simulator refuses one with "could not be
   decoded". The firmware uses the system allocator and a 4 MB image cache.
+  A throwaway simulator built with the system allocator, as the board,
+  decoded and showed a 240 x 536 PNG: the pool is the whole cause. The
+  simulator was left as it is (D-24, for review; see PACKAGES.md).
   **A full-screen PNG has not been tried on the board.**
 - **Never shown from freed memory.** Before a buffer is freed, every image
   showing it (lock, home, preview) is pointed at the new one or hidden.

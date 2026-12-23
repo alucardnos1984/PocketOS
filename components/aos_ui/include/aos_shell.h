@@ -169,6 +169,116 @@ const char *aos_shell_wallpaper_problem(aos_shell_wp_t which);
 struct _lv_obj_t;
 struct _lv_obj_t *aos_shell_wallpaper_add(struct _lv_obj_t *parent, aos_shell_wp_t which);
 
+/* The clock's colour as 0xRRGGBB: one of the six, or a theme's own colour.
+ * A custom colour is saved as lockcol = -1 with lockrgb; then
+ * aos_shell_clock_color_index() is -1 and no swatch is selected. */
+uint32_t    aos_shell_clock_rgb(void);
+void        aos_shell_clock_rgb_set(uint32_t rgb);
+
+/* ---- Personalization packages (aos_shell_packages.c, docs/PACKAGES.md) ---
+ * Folders <card>/pocketos/packages/<id>/ with a declarative package.txt:
+ * wallpapers, themes, clock fonts and animated backgrounds. Every package
+ * is checked before it is listed and again when used; one that fails is
+ * listed with the reason and cannot be applied. Nothing here writes to the
+ * card, and nothing on it is needed to start: a missing package falls back
+ * to Minimal's own font, no animation and a black wallpaper. */
+#define AOS_SHELL_PKG_ID         32
+#define AOS_SHELL_PKG_FRAMES_MAX 12
+
+typedef enum {
+    AOS_SHELL_PKG_WALLPAPER = 0,
+    AOS_SHELL_PKG_THEME,
+    AOS_SHELL_PKG_FONT,
+    AOS_SHELL_PKG_ANIMATION,
+    AOS_SHELL_PKG_OTHER,        /* a type this firmware does not know */
+} aos_shell_pkg_type_t;
+
+typedef struct {
+    char     id[AOS_SHELL_PKG_ID];
+    char     name[48];
+    char     version[20];
+    char     author[48];
+    char     description[128];
+    aos_shell_pkg_type_t type;
+    int      format;
+    bool     ok;                /* valid: it can be applied */
+    char     why[80];           /* why not, when !ok (translated) */
+    char     file[AOS_SHELL_WP_NAME];                   /* wallpaper, font */
+    char     wp_lock[AOS_SHELL_WP_NAME];                /* theme */
+    char     wp_home[AOS_SHELL_WP_NAME];
+    bool     has_color;
+    uint32_t color;
+    int      clock24;           /* -1 unset, 0, 1 */
+    char     font[AOS_SHELL_PKG_ID];                    /* theme: packages */
+    char     animation[AOS_SHELL_PKG_ID];
+    char     design[24];        /* theme: a lock screen design's id */
+    int      frames;            /* animation */
+    char     frame[AOS_SHELL_PKG_FRAMES_MAX][AOS_SHELL_WP_NAME];
+    int      fps;
+} aos_shell_pkg_t;
+
+bool        aos_shell_pkg_id_ok(const char *id);
+const char *aos_shell_pkg_type_name(aos_shell_pkg_type_t t);   /* translated */
+
+/* Reads and checks one package; false with p->why set when it is not valid
+ * (p->id is still filled in, for the list). */
+bool aos_shell_pkg_read(const char *id, aos_shell_pkg_t *p);
+
+/* Every folder of pocketos/packages, read and checked, the valid ones first;
+ * at most max (the rest are counted in *skipped, which may be NULL). */
+int  aos_shell_pkg_list(aos_shell_pkg_t *out, int max, int *skipped);
+
+/* <card>/pocketos/packages/<id>/<file>; false without a card or for a bad
+ * id or a file name with a folder in it. */
+bool aos_shell_pkg_file_path(const char *id, const char *file, char *out, size_t len);
+
+/* Wallpaper references kept in wp_lock and wp_home: "pkg:<id>" for a
+ * wallpaper package, "pkg:<id>#lock" or "#home" for a theme's picture. */
+bool aos_shell_pkg_is_ref(const char *name);
+bool aos_shell_pkg_picture_path(const char *ref, char *path, size_t len,
+                                char *why, size_t why_len);
+bool aos_shell_pkg_ref_label(const char *ref, char *out, size_t len);  /* its name */
+
+/* Clock fonts: the chosen id ("" none), opening one (checked: an LVGL
+ * binary font, digits and ':', 16-200 px high, "00:00" fits the screen)
+ * and closing it. A font must not be closed while a label still uses it. */
+struct _lv_font_t;
+const char        *aos_shell_pkg_font_get(void);
+struct _lv_font_t *aos_shell_pkg_font_open(const char *id, char *why, size_t why_len);
+void               aos_shell_pkg_font_close(struct _lv_font_t *font);
+bool               aos_shell_pkg_font_set(const char *id, char *why, size_t why_len);
+
+/* Animated backgrounds: all frames decoded at open (each at most 240x240,
+ * all the same size, at most 512 KB together), freed at close. */
+typedef struct aos_shell_pkg_anim aos_shell_pkg_anim_t;
+const char           *aos_shell_pkg_anim_get(void);
+aos_shell_pkg_anim_t *aos_shell_pkg_anim_open(const char *id, char *why, size_t why_len);
+void                  aos_shell_pkg_anim_close(aos_shell_pkg_anim_t *a);
+int                   aos_shell_pkg_anim_count(const aos_shell_pkg_anim_t *a);
+int                   aos_shell_pkg_anim_fps(const aos_shell_pkg_anim_t *a);
+const void           *aos_shell_pkg_anim_frame(const aos_shell_pkg_anim_t *a, int i);
+bool                  aos_shell_pkg_anim_set(const char *id, char *why, size_t why_len);
+
+/* A picture for a preview, decoded at its own size (at most the screen's):
+ * the handle is an lv_image_dsc_t; free it with _close after the image
+ * showing it is gone or pointed elsewhere. */
+const void *aos_shell_pkg_pic_open(const char *path, char *why, size_t why_len);
+void        aos_shell_pkg_pic_close(const void *handle);
+
+/* Using a package: a wallpaper on 'target', a font, an animation, or a
+ * theme's set of choices. false with why when refused. */
+const char *aos_shell_pkg_theme_get(void);      /* the theme last applied */
+bool        aos_shell_pkg_in_use(const aos_shell_pkg_t *p);
+bool        aos_shell_pkg_apply(const aos_shell_pkg_t *p, aos_shell_wp_t target,
+                                char *why, size_t why_len);
+bool        aos_shell_pkg_stop(const aos_shell_pkg_t *p);
+uint32_t    aos_shell_pkg_generation(void);     /* bumped by every change */
+
+/* The Packages page of Settings (aos_shell_packages_ui.c): built into a
+ * Settings column; _back() closes a package's page if one is open. */
+void aos_shell_packages_page(struct _lv_obj_t *parent);
+bool aos_shell_packages_page_back(void);
+
 /* ---- Favourites and recently used apps (aos_shell_favorites.c) ----------- */
 /* App ids kept in the preferences "fav" and "recent". An id whose app is not
  * installed stays and is simply not shown. Nothing runs in the background. */

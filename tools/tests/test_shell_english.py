@@ -27,6 +27,8 @@ SHELL_FILES = [
     UI / "aos_launcher.c",
     UI / "aos_shell_favorites.c",
     ROOT / "components" / "aos_apps" / "aos_app_files.c",
+    ROOT / "components" / "aos_ui" / "aos_shell_packages.c",
+    ROOT / "components" / "aos_ui" / "aos_shell_packages_ui.c",
 ]
 SETTINGS = ROOT / "components" / "aos_apps" / "aos_app_settings.c"
 # The Settings sections PocketOS added or rewrote: from a marker to the next

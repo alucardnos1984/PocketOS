@@ -15,6 +15,17 @@
  *
  * It keeps the id "minimal" of the AmoledOS face it replaces, so a saved
  * choice of it still finds it.
+ *
+ * Personalization packages (docs/PACKAGES.md) reach it in two ways, both
+ * owned here so that nothing is freed while it is on screen:
+ *   - a clock font: opened when chosen, set on the time label (unscaled),
+ *     and closed only after the label is back on the built-in font;
+ *   - an animated background: its frames decoded at choice, shown behind
+ *     the text by a timer that exists only while one is chosen and that
+ *     advances only while the lock screen is what the screen shows, lit.
+ *     Dimmed it is hidden and the timer paused: no animation always-on.
+ * A package that fails (no card, a damaged file) leaves the built-in font
+ * and no animation; the choice stays saved for when the card comes back.
  */
 #include "aos_watchface.h"
 #include "aos_theme.h"
@@ -38,6 +49,14 @@ typedef struct {
     lv_obj_t *root;
     lv_obj_t *wall;         /* the lock wallpaper, NULL without one */
     uint32_t  gen;          /* Personalization's generation last applied */
+    uint32_t  pkg_gen;      /* and the packages' */
+    lv_font_t *font;        /* a package's clock font, NULL = built-in */
+    char      font_id[AOS_SHELL_PKG_ID];
+    aos_shell_pkg_anim_t *anim;     /* a package's animated background */
+    char      anim_id[AOS_SHELL_PKG_ID];
+    lv_obj_t *anim_img;
+    lv_timer_t *anim_timer;
+    int       anim_frame;
     lv_obj_t *box;          /* everything, moved as one by the pixel shift */
     lv_obj_t *lock;
     lv_obj_t *time;
@@ -82,8 +101,111 @@ static lv_obj_t *make_lock(lv_obj_t *parent)
 /* The time's colour: the owner's choice lit, grey dimmed. */
 static lv_color_t time_color(const lockscreen_t *ls)
 {
-    return ls->aod ? lv_color_hex(0x9A9A9A)
-                   : lv_color_hex(aos_shell_clock_color_at(aos_shell_clock_color_index()));
+    return ls->aod ? lv_color_hex(0x9A9A9A) : lv_color_hex(aos_shell_clock_rgb());
+}
+
+/* The time label on the built-in font, scaled, or on a package's, as is. */
+static void time_font(lockscreen_t *ls, lv_font_t *font)
+{
+    lv_obj_set_style_text_font(ls->time, font ? font : aos_font_huge, 0);
+    lv_obj_set_style_transform_scale(ls->time, font ? 256 : TIME_SCALE, 0);
+}
+
+static void font_follow(lockscreen_t *ls)
+{
+    const char *want = aos_shell_pkg_font_get();
+    if (strcmp(want, ls->font_id) == 0) {
+        return;
+    }
+    lv_font_t *old = ls->font;
+    lv_font_t *font = NULL;
+    if (want[0]) {
+        char why[80];
+        font = aos_shell_pkg_font_open(want, why, sizeof(why));
+        if (!font) {
+            aos_hal_log("lock", "font %s: %s, built-in instead", want, why);
+        }
+    }
+    ls->font = font;
+    time_font(ls, font);                /* off the old font first */
+    aos_shell_pkg_font_close(old);
+    snprintf(ls->font_id, sizeof(ls->font_id), "%s", want);
+    ls->last_min = -1;                  /* redraw and re-centre the time */
+}
+
+static void anim_show(lockscreen_t *ls)
+{
+    if (!ls->anim_img) {
+        return;
+    }
+    if (ls->anim && !ls->aod) {
+        lv_obj_remove_flag(ls->anim_img, LV_OBJ_FLAG_HIDDEN);
+        if (ls->anim_timer) {
+            lv_timer_resume(ls->anim_timer);
+        }
+    } else {
+        lv_obj_add_flag(ls->anim_img, LV_OBJ_FLAG_HIDDEN);
+        if (ls->anim_timer) {
+            lv_timer_pause(ls->anim_timer);
+        }
+    }
+}
+
+static void anim_tick(lv_timer_t *t)
+{
+    lockscreen_t *ls = lv_timer_get_user_data(t);
+    /* only what is seen lit: not dimmed, not under an app or the panel */
+    if (!ls->anim || ls->aod || !aos_watchface_live()) {
+        return;
+    }
+    ls->anim_frame = (ls->anim_frame + 1) % aos_shell_pkg_anim_count(ls->anim);
+    lv_image_set_src(ls->anim_img, aos_shell_pkg_anim_frame(ls->anim, ls->anim_frame));
+}
+
+static void anim_drop(lockscreen_t *ls)
+{
+    if (ls->anim_timer) {
+        lv_timer_delete(ls->anim_timer);
+        ls->anim_timer = NULL;
+    }
+    if (ls->anim_img) {
+        lv_image_set_src(ls->anim_img, NULL);   /* off the frames first */
+        lv_obj_add_flag(ls->anim_img, LV_OBJ_FLAG_HIDDEN);
+    }
+    aos_shell_pkg_anim_close(ls->anim);
+    ls->anim = NULL;
+}
+
+static void anim_follow(lockscreen_t *ls)
+{
+    const char *want = aos_shell_pkg_anim_get();
+    if (strcmp(want, ls->anim_id) == 0) {
+        return;
+    }
+    anim_drop(ls);
+    snprintf(ls->anim_id, sizeof(ls->anim_id), "%s", want);
+    if (!want[0]) {
+        return;
+    }
+    char why[80];
+    ls->anim = aos_shell_pkg_anim_open(want, why, sizeof(why));
+    if (!ls->anim) {
+        aos_hal_log("lock", "animation %s: %s, none instead", want, why);
+        return;
+    }
+    if (!ls->anim_img) {
+        ls->anim_img = lv_image_create(ls->root);
+        lv_obj_remove_flag(ls->anim_img, LV_OBJ_FLAG_CLICKABLE);
+        /* above the wallpaper, under the text, a little dark so the clock
+         * stays legible on a bright picture */
+        lv_obj_set_style_opa(ls->anim_img, LV_OPA_70, 0);
+    }
+    ls->anim_frame = 0;
+    lv_image_set_src(ls->anim_img, aos_shell_pkg_anim_frame(ls->anim, 0));
+    lv_obj_align(ls->anim_img, LV_ALIGN_CENTER, 0, -40);
+    lv_obj_move_to_index(ls->anim_img, ls->wall ? 1 : 0);
+    ls->anim_timer = lv_timer_create(anim_tick, 1000 / (uint32_t)aos_shell_pkg_anim_fps(ls->anim), ls);
+    anim_show(ls);
 }
 
 /* Dimmed the wallpaper goes: lit pixels cost power on AMOLED. */
@@ -101,6 +223,7 @@ static void show_wall(lockscreen_t *ls)
 static void apply_personal(lockscreen_t *ls)
 {
     ls->gen = aos_shell_personal_generation();
+    ls->pkg_gen = aos_shell_pkg_generation();
     if (!ls->wall) {
         ls->wall = aos_shell_wallpaper_add(ls->root, AOS_SHELL_WP_LOCK);
     }
@@ -110,6 +233,8 @@ static void apply_personal(lockscreen_t *ls)
     }
     lv_obj_set_style_text_color(ls->time, time_color(ls), 0);
     ls->last_min = -1;                  /* redraw the time (12/24 h) */
+    font_follow(ls);
+    anim_follow(ls);
 }
 
 static void *create(lv_obj_t *root)
@@ -171,6 +296,7 @@ static void set_aod(void *ctx, bool aod)
     if (ls->wall) {
         show_wall(ls);
     }
+    anim_show(ls);                      /* dimmed: hidden, its timer paused */
     lv_obj_set_style_text_color(ls->date, aod ? lv_color_hex(0x5A5A5E) : AOS_C_DIM, 0);
     lv_obj_set_style_text_color(ls->power, aod ? lv_color_hex(0x5A5A5E) : AOS_C_DIM, 0);
     lv_obj_set_style_opa(ls->lock, aod ? LV_OPA_50 : LV_OPA_COVER, 0);
@@ -211,7 +337,8 @@ static void refresh(void *ctx, const struct tm *now)
     if (!ls) {
         return;
     }
-    if (ls->gen != aos_shell_personal_generation()) {
+    if (ls->gen != aos_shell_personal_generation() ||
+        ls->pkg_gen != aos_shell_pkg_generation()) {
         apply_personal(ls);
     }
     uint64_t ms = aos_hal_uptime_ms();
@@ -255,6 +382,15 @@ static void refresh(void *ctx, const struct tm *now)
 
 static void destroy(void *ctx)
 {
+    lockscreen_t *ls = (lockscreen_t *)ctx;
+    if (ls) {
+        anim_drop(ls);
+        if (ls->font) {
+            time_font(ls, NULL);        /* the label goes back first */
+            aos_shell_pkg_font_close(ls->font);
+            ls->font = NULL;
+        }
+    }
     lv_free(ctx);
 }
 
