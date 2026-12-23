@@ -48,8 +48,9 @@ by the watch's own address the connection arrived at:
 
 The pages themselves (`/radio`, `/aos.js`, the apps' pages) are served to
 anyone: they hold no data, and the login is drawn by one of them. What is
-guarded is `/api/`, all of it but `/api/auth`, `/api/pedir`, `/api/salir`
-and reading `/api/lang`.
+guarded is `/api/`, all of it but `/api/auth`, `/api/pedir` and
+`/api/salir`. (PocketOS Beta 1.1 removed `/api/lang`: the portal is English
+only.)
 
 - **Trusted networks** are chosen on the watch, Settings > Wi-Fi, card
   *Web portal*: a switch for the network it is on and one for each trusted

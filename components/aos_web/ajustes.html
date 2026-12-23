@@ -144,14 +144,6 @@
     <button class="sec chica" id="b-hora" data-t="b_hora">La de acá</button>
   </div>
 
-  <!-- PocketOS is English only: no language to choose. -->
-  <h2 data-t="h_idioma" hidden>Idioma</h2>
-  <div class="ajuste" hidden>
-    <div class="texto"><b data-t="idioma">Idioma del reloj</b>
-      <span data-t="idioma_pie">Cambia la pantalla y también este portal.</span></div>
-    <select id="idioma"></select>
-  </div>
-
   <h2 data-t="h_conexiones">Conexiones</h2>
   <div class="ajuste">
     <div class="texto"><b>WiFi</b>
@@ -256,7 +248,6 @@ const TR = {
     b_aplicar: "Apply",
     poner_hora: "Set the time", poner_hora_pie: "From the internet if there is one, or from this device.",
     b_sync: "From the internet", b_hora: "From here",
-    h_idioma: "Language", idioma: "Device language", idioma_pie: "Changes the screen and this portal too.",
     h_conexiones: "Connections",
     wifi_pie: "Turning it off cuts this very page. It is turned back on from the device.",
     bt_pie: "For the BLE scanner and the BLE apps.",
@@ -434,17 +425,6 @@ async function cargar() {
     $("aviso").textContent = t("sin_conexion");
     return;
   }
-  try {
-    const d = await (await fetch("/api/lang")).json();
-    const sel = $("idioma");
-    sel.innerHTML = "";
-    for (const l of d.idiomas || []) {
-      const o = document.createElement("option");
-      o.value = l.codigo; o.textContent = l.nombre + " (" + l.codigo + ")";
-      if (l.codigo === d.actual) o.selected = true;
-      sel.append(o);
-    }
-  } catch (e) {}
 }
 
 /* Deslizadores: el brillo se manda mientras se arrastra -es la gracia de
@@ -539,12 +519,6 @@ $("wifi").onchange = e => {
 };
 
 $("esfera").onchange = e => guardar({ esfera: e.target.value });
-$("idioma").onchange = e => {
-  aos.post("/api/lang", { code: e.target.value })
-    .then(() => { aos.brindis(t("guardado")); setTimeout(() => location.reload(), 900); })
-    .catch(err => aos.brindis(t("fallo") + err.message));
-};
-
 $("tz").onchange = e => {
   if (e.target.value === "__otra") { $("fila-tz-libre").hidden = false; $("tz-libre").focus(); return; }
   $("fila-tz-libre").hidden = true;

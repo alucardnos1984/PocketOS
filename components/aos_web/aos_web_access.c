@@ -182,16 +182,14 @@ static bool authorized(httpd_req_t *req, zone_t zone)
     return (s[0] && aos_access_session_ok(s)) || has_token(req);
 }
 
-/* What any browser may ask without being let in: whether it has to, to be
- * let in, and the language the login is drawn in. */
+/* What any browser may ask without being let in: whether it has to, and how
+ * to be let in. (PocketOS: the portal is English only, so there is no
+ * language to read any more.) */
 static bool open_to_all(httpd_req_t *req)
 {
     static const char *const OPEN[] = { "/api/auth", "/api/pedir", "/api/salir" };
     const char *uri = req->uri;
     size_t n = strcspn(uri, "?");
-    if (req->method == HTTP_GET && n == 9 && strncmp(uri, "/api/lang", 9) == 0) {
-        return true;            /* reading it; setting it is the watch's */
-    }
     for (size_t i = 0; i < sizeof OPEN / sizeof OPEN[0]; i++) {
         if (n == strlen(OPEN[i]) && strncmp(uri, OPEN[i], n) == 0) {
             return true;

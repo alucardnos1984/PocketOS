@@ -1526,43 +1526,6 @@ static esp_err_t clima_get_handler(httpd_req_t *req)
 }
 
 /* -------------------------------------------------------------------------- */
-/* Languages                                                                   */
-/*                                                                             */
-/* Upload packs with /api/upload?dir=lang/<code> and pick one with this:       */
-/* uploading and choosing both stay in the browser, without touching the       */
-/* screen or taking the card out.                                             */
-/* -------------------------------------------------------------------------- */
-
-static esp_err_t lang_get_handler(httpd_req_t *req)
-{
-    aos_lang_t langs[AOS_LANG_MAX];
-    int n = aos_i18n_scan(langs, AOS_LANG_MAX);
-
-    httpd_resp_set_type(req, "application/json");
-    httpd_resp_sendstr_chunk(req, "{\"actual\":\"");
-    httpd_resp_sendstr_chunk(req, aos_i18n_current());
-    httpd_resp_sendstr_chunk(req, "\",\"idiomas\":[");
-    for (int i = 0; i < n; i++) {
-        char item[160];
-        /* Explicit precision: both come from the card, that is, from outside,
-         * and the compiler is right to ask for the limit to be written down. */
-        snprintf(item, sizeof(item),
-                 "%s{\"codigo\":\"%.*s\",\"nombre\":\"%.*s\",\"cadenas\":%d,"
-                 "\"apps\":%d,\"origen\":\"%s\"}",
-                 i ? "," : "",
-                 AOS_LANG_CODE_MAX - 1, langs[i].code,
-                 AOS_LANG_NAME_MAX - 1, langs[i].name,
-                 langs[i].strings, langs[i].apps,
-                 langs[i].origin == AOS_LANG_EMBEDDED ? "firmware"
-                     : langs[i].origin == AOS_LANG_CARD ? "tarjeta" : "codigo");
-        httpd_resp_sendstr_chunk(req, item);
-    }
-    httpd_resp_sendstr_chunk(req, "]}");
-    httpd_resp_sendstr_chunk(req, NULL);
-    return ESP_OK;
-}
-
-/* -------------------------------------------------------------------------- */
 /* Screenshot                                                                 */
 /*                                                                            */
 /* GET /api/captura returns whatever is drawn, as a BMP.                      */
@@ -1703,38 +1666,6 @@ static esp_err_t captura_handler(httpd_req_t *req)
         return r;                   /* the socket was cut; the chunked stream is not closed */
     }
     return httpd_resp_send_chunk(req, NULL, 0);
-}
-
-static esp_err_t lang_set_handler(httpd_req_t *req)
-{
-    char body[64];
-    int want = req->content_len;
-    if (want <= 0 || want >= (int)sizeof(body)) {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "cuerpo invalido");
-        return ESP_FAIL;
-    }
-    int got = httpd_req_recv(req, body, want);
-    if (got <= 0) {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "no llego el cuerpo");
-        return ESP_FAIL;
-    }
-    body[got] = 0;
-
-    char code[AOS_LANG_CODE_MAX] = {0};
-    if (httpd_query_key_value(body, "code", code, sizeof(code)) != ESP_OK || !code[0]) {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "falta code");
-        return ESP_FAIL;
-    }
-
-    /* aos_i18n_set() is NOT called from here. This runs in the server task and
-     * changing language destroys LVGL objects: it has to be requested and left
-     * for aos_ui_tick() to apply, which is the same path the Settings dropdown
-     * uses. */
-    aos_ui_request_language(code);
-    ESP_LOGI(TAG, "language requested from the portal: %s", code);
-
-    httpd_resp_set_type(req, "application/json");
-    return httpd_resp_sendstr(req, "{\"ok\":true}");
 }
 
 static esp_err_t clima_set_handler(httpd_req_t *req)
@@ -2988,65 +2919,12 @@ static bool app_page_name_ok(const char *s, size_t len)
     return true;
 }
 
-/* The portal pages' texts in the languages that travel only on the card
- * (v0.25.0: French, Italian, Portuguese): <card>/lang/<xx>/web/<page>.json,
- * served at /lang/<xx>/web/<page>.json. es/en/de stay inside each page; the
- * rest aos.js asks for here when the watch is in another language. Two
- * lowercase letters and a page name, one level: nothing else of the card is
- * reachable through it. */
-static bool lang_json_path(const char *uri, char *out, size_t out_len)
-{
-    size_t len = strcspn(uri, "?#");
-    if (len < 18 || strncmp(uri, "/lang/", 6) != 0 ||
-        !(uri[6] >= 'a' && uri[6] <= 'z' && uri[7] >= 'a' && uri[7] <= 'z') ||
-        strncmp(uri + 8, "/web/", 5) != 0 || strncmp(uri + len - 5, ".json", 5) != 0) {
-        return false;
-    }
-    const char *name = uri + 13;
-    size_t name_len = len - 13 - 5;
-    if (!(name_len > 0 && name[0] == '_' && app_page_name_ok(name + 1, name_len - 1)) &&
-        !app_page_name_ok(name, name_len)) {
-        return false;
-    }
-    const char *sd = aos_hal_path_sd_root();
-    if (!sd) {
-        return false;
-    }
-    snprintf(out, out_len, "%s/lang/%.2s/web/%.*s.json", sd, uri + 6, (int)name_len, name);
-    return true;
-}
-
 static esp_err_t not_found_handler(httpd_req_t *req, httpd_err_code_t err)
 {
     if (!aos_web_access_ok(req)) {
         return ESP_OK;          /* refused, and answered */
     }
     const char *uri = req->uri;
-    char lang_path[96];
-    if (req->method == HTTP_GET && lang_json_path(uri, lang_path, sizeof(lang_path))) {
-        FILE *f = fopen(lang_path, "rb");
-        if (!f) {
-            return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no existe");
-        }
-        char *b = malloc(UPLOAD_CHUNK);
-        if (!b) {
-            fclose(f);
-            return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "sin memoria");
-        }
-        httpd_resp_set_type(req, "application/json; charset=utf-8");
-        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
-        size_t got;
-        esp_err_t r = ESP_OK;
-        while ((got = fread(b, 1, UPLOAD_CHUNK, f)) > 0) {
-            if (httpd_resp_send_chunk(req, b, got) != ESP_OK) {
-                r = ESP_FAIL;
-                break;
-            }
-        }
-        free(b);
-        fclose(f);
-        return r == ESP_OK ? httpd_resp_send_chunk(req, NULL, 0) : r;
-    }
     size_t len = strcspn(uri + 1, "?#");
     if (req->method != HTTP_GET || uri[0] != '/' || !app_page_name_ok(uri + 1, len)) {
         return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no existe");
@@ -4162,8 +4040,6 @@ static const httpd_uri_t ROUTES[] = {
         { .uri = "/aic.js",      .method = HTTP_GET,  .handler = aic_js_handler },
         { .uri = "/tienda",      .method = HTTP_GET,  .handler = tienda_page_handler },
         { .uri = "/red",         .method = HTTP_GET,  .handler = red_page_handler },
-        { .uri = "/api/lang",    .method = HTTP_GET,  .handler = lang_get_handler },
-        { .uri = "/api/lang",    .method = HTTP_POST, .handler = lang_set_handler },
         { .uri = "/api/captura", .method = HTTP_GET, .handler = captura_handler },
         { .uri = "/api/clima",   .method = HTTP_GET,  .handler = clima_get_handler },
         { .uri = "/api/clima",   .method = HTTP_POST, .handler = clima_set_handler },

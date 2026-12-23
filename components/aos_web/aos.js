@@ -5,9 +5,9 @@
  * de cuando el reloj no contesta), y un par de ayudas que estaban copiadas y pegadas en cada archivo (y
  * no siempre iguales).
  *
- * Los idiomas siguen al IDIOMA DEL RELOJ, no al del navegador: es el mismo
- * aparato y seria raro que la pantalla dijera una cosa y la web otra. Sale de
- * /api/lang, que ya existia para el desplegable de Ajustes.
+ * PocketOS: the portal is English only, like the screen. Each page carries
+ * its English dictionary and init() applies it at once; nothing is asked of
+ * the device about languages.
  *
  * Las claves son cortas e inventadas -data-t="btn_guardar"- y NO la frase en
  * espanol, al reves que en el firmware. Aca no hay gen_lang.py que extraiga
@@ -641,56 +641,20 @@
     return new Promise(function () {});
   }
 
-  /* Los idiomas que viajan solo en la tarjeta (v0.25.0: fr, it, pt) no estan
-     adentro de las paginas: el reloj sirve /lang/<xx>/web/<pagina>.json, y
-     _portal.json trae lo de este archivo (NAV). La pagina se llama como su
-     HTML: "/" es inicio, "/clima" es clima. Lo que falte queda en espanol. */
-  function cargarDeTarjeta(c) {
-    var pag = location.pathname.replace(/^\//, "").replace(/\.html$/, "") || "inicio";
-    function json(n) {
-      return fetch("/lang/" + c + "/web/" + n + ".json")
-        .then(function (r) { return r.ok ? r.json() : {}; })
-        .catch(function () { return {}; });
-    }
-    return Promise.all([json("_portal"), json(pag)]).then(function (dos) {
-      NAV[c] = dos[0];
-      dic = dos[1];
-      document.documentElement.lang = c;
-      aplicar();
-    });
-  }
-
   /* Arranque. Se le pasa el diccionario de la pagina: { en: {...} }.
      Devuelve una promesa para poder encadenar la carga de datos despues, que
-     es lo que quieren todas: aos.init(TR).then(cargar). */
+     es lo que quieren todas: aos.init(TR).then(cargar).
+
+     PocketOS is English only. The page's English dictionary is applied at
+     once, with no request: the device has no language to ask about (there is
+     no /api/lang any more), and the HTML's Spanish is never what shows. A
+     page with no dictionary of its own still gets the navigation's (NAV.en). */
   function init(paginaTR) {
-    return fetch("/api/lang")
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        /* PocketOS is English only: the HTML's Spanish is never what shows. */
-        codigo = "en";
-        try { sessionStorage.setItem("aos_idioma", codigo); } catch (e) {}
-        if (!(paginaTR && paginaTR[codigo]) && !NAV[codigo] && /^[a-z]{2}$/.test(codigo)) {
-          return cargarDeTarjeta(codigo);
-        }
-        if (paginaTR && paginaTR[codigo]) {
-          dic = paginaTR[codigo];
-          document.documentElement.lang = codigo;
-        } else if (NAV[codigo]) {
-          /* Sin diccionario de pagina igual se traduce la navegacion: es mejor
-             que media pagina en espanol y la cinta en ingles. */
-          dic = {};
-          document.documentElement.lang = codigo;
-        }
-        aplicar();
-      })
-      .catch(function () {
-        /* No endpoint: English anyway, from the page's own dictionary. */
-        codigo = "en";
-        if (paginaTR && paginaTR.en) dic = paginaTR.en;
-        document.documentElement.lang = "en";
-        aplicar();
-      })
+    codigo = "en";
+    dic = (paginaTR && paginaTR.en) || {};
+    document.documentElement.lang = "en";
+    aplicar();
+    return Promise.resolve()
       .then(function () {
         return fetch("/api/auth").then(function (r) { return r.json(); })
           .catch(function () { return null; });   /* un firmware sin login */

@@ -883,9 +883,10 @@ address of one of the firmware's (`/ajustes` always wins). **The browser's langu
 firmware's**: in the firmware the key is the Spanish phrase and
 `gen_lang.py` extracts it; in a page the keys are short invented names
 (`data-t="btn_save"`), the Spanish is what is written in the HTML, and `TR`
-carries `en` and `de` by hand. The watch decides the language (`GET
-/api/lang`), not the browser. Placeholders need `data-t-ph`; numbers need
-`aos.idioma()` for the locale.
+carries `en` (and, in older pages, `de`) by hand. PocketOS is English only:
+`aos.init(TR)` applies `TR.en` at once and asks the device nothing, so a page
+needs its `en` dictionary. Placeholders need `data-t-ph`; numbers need
+`aos.idioma()` for the locale (always `"en"`).
 
 Two JavaScript rules that already bit: **every string from outside goes
 through `aos.esc()` or `textContent`, never raw into `innerHTML`** (a

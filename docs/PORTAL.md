@@ -109,7 +109,6 @@ GET  /api/log?desde=N            the ring from offset N; X-Desde / X-Hasta heade
 GET  /api/log?prev=1             the previous boot's last 64 KB, kept across the restart
                                  (not a power cut); X-Motivo says how it ended; 404 if none
 GET  /api/captura[?sin_despertar=1]   the screen, as BMP
-GET  /api/lang   POST /api/lang  language
 GET  /api/list?dir=  POST /api/upload  GET /api/download  POST /api/delete  POST /api/mkdir
                                  dir is one of apps photos music videos recordings redes lang icons radio maps,
                                  or sd / sd/<path> for the explorer (validated piece by

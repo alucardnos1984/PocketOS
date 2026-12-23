@@ -595,18 +595,6 @@ class Handler(BaseHTTPRequestHandler):
             with open(JS_FILE, "rb") as f:
                 self._send(200, f.read(), "application/javascript; charset=utf-8")
 
-        elif url.path == "/api/lang":
-            # The language comes from the SAME prefs.txt the simulator reads,
-            # so changing it on the screen shows on the page and vice versa.
-            actual = prefs_leer(self.base).get("lang", "es")
-            self._send(200, json.dumps({
-                "actual": actual,
-                "idiomas": [{"codigo": c, "nombre": n, "cadenas": 0,
-                             "apps": 0, "origen": "firmware"}
-                            for c, n in (("es", "Espanol"), ("en", "English"),
-                                         ("de", "Deutsch"))],
-            }))
-
         elif url.path == "/api/ap":
             datos = prefs_leer(self.base)
             self._send(200, json.dumps(ap_estado(datos)))
