@@ -22,10 +22,12 @@
 
 #define COLS        6
 #define ROWS        4
-#define DOT         30
-#define COL_STEP    54
-#define ROW_STEP    54
-#define GRID_Y      118
+/* PocketOS (D-3): narrower columns and taller rows for the 240 x 536
+ * screen (AmoledOS used 30 / 54 / 54 on a wider panel). */
+#define DOT         28
+#define COL_STEP    38
+#define ROW_STEP    58
+#define GRID_Y      150
 
 /* Useful bits per column: h10 h1 m10 m1 s10 s1 */
 static const uint8_t BITS[COLS] = { 2, 4, 3, 4, 3, 4 };
@@ -63,17 +65,17 @@ static void *create(lv_obj_t *root)
     }
     memset(face->last, 0xFF, sizeof(face->last));
 
-    /* Six columns of 54 is 324, centred that leaves 22 of margin. */
+    /* Six columns of 38 is 228, centred that leaves 6 of margin. */
     const int32_t x0 = (AOS_SCREEN_W - COLS * COL_STEP) / 2 + COL_STEP / 2;
 
     face->date = aos_label(root, "", aos_font_small, AOS_C_DIM);
-    lv_obj_align(face->date, LV_ALIGN_TOP_MID, 0, 44);
+    lv_obj_align(face->date, LV_ALIGN_TOP_MID, 0, 82);
 
     for (int c = 0; c < COLS; c++) {
         face->head[c] = aos_label_boxed(root, HEAD[c], aos_font_small,
                                         lv_color_hex(0x48484A), COL_STEP, 20);
         lv_obj_align(face->head[c], LV_ALIGN_TOP_LEFT,
-                     x0 + c * COL_STEP - COL_STEP / 2, GRID_Y - 26);
+                     x0 + c * COL_STEP - COL_STEP / 2, GRID_Y - 30);
 
         for (int r = 0; r < ROWS; r++) {
             if (r < ROWS - BITS[c]) {
@@ -93,7 +95,7 @@ static void *create(lv_obj_t *root)
 
     face->digits = aos_label_boxed(root, "--:--:--", aos_font_title, AOS_C_TEXT,
                                    AOS_SCREEN_W, 36);
-    lv_obj_align(face->digits, LV_ALIGN_TOP_MID, 0, GRID_Y + ROWS * ROW_STEP + 6);
+    lv_obj_align(face->digits, LV_ALIGN_TOP_MID, 0, GRID_Y + ROWS * ROW_STEP + 10);
 
     return face;
 }

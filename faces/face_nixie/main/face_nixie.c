@@ -21,10 +21,14 @@
 #include <stdio.h>
 #include <string.h>
 
-#define TUBE_W      76
+/* PocketOS (D-3): the 240 x 536 screen is tall and narrow, so the tubes
+ * stand in two rows, the hours above the minutes, with the colon lying
+ * between them. 2*92 + 10 = 194 wide, 23 of margin on each side. */
+#define TUBE_W      92
 #define TUBE_H      148
-#define TUBE_Y      148
-#define COLON_W     16
+#define TUBE_GAP    10
+#define ROW_GAP     28
+#define TUBE_Y      112
 
 #define C_NEON      lv_color_hex(0xFF8A2B)
 #define C_GLASS     lv_color_hex(0x101012)
@@ -47,17 +51,16 @@ typedef struct {
     char      last[8];
 } nixie_t;
 
-/* Four tubes of 76: two together, the colon's gap and another two.
- * 2*76 + 6 + 16 + 6 + 2*76 = 332, centred that leaves 18 of margin. */
+/* Tubes 0 and 1 (the hours) in the top row, 2 and 3 (the minutes) below. */
 static int32_t tube_x(int i)
 {
-    const int32_t x0 = (AOS_SCREEN_W - (4 * TUBE_W + 2 * 6 + COLON_W)) / 2;
-    switch (i) {
-    case 0:  return x0;
-    case 1:  return x0 + TUBE_W + 6;
-    case 2:  return x0 + 2 * TUBE_W + 6 + COLON_W + 6;
-    default: return x0 + 3 * TUBE_W + 6 + COLON_W + 6;
-    }
+    const int32_t x0 = (AOS_SCREEN_W - (2 * TUBE_W + TUBE_GAP)) / 2;
+    return (i % 2) ? x0 + TUBE_W + TUBE_GAP : x0;
+}
+
+static int32_t tube_y(int i)
+{
+    return i < 2 ? TUBE_Y : TUBE_Y + TUBE_H + ROW_GAP;
 }
 
 static void build_tube(lv_obj_t *root, tube_t *t, int index)
@@ -65,7 +68,7 @@ static void build_tube(lv_obj_t *root, tube_t *t, int index)
     t->glass = lv_obj_create(root);
     lv_obj_remove_style_all(t->glass);
     lv_obj_set_size(t->glass, TUBE_W, TUBE_H);
-    lv_obj_set_pos(t->glass, tube_x(index), TUBE_Y);
+    lv_obj_set_pos(t->glass, tube_x(index), tube_y(index));
     lv_obj_set_style_radius(t->glass, 26, 0);
     lv_obj_set_style_bg_color(t->glass, C_GLASS, 0);
     lv_obj_set_style_bg_opa(t->glass, LV_OPA_COVER, 0);
@@ -121,13 +124,14 @@ static void *create(lv_obj_t *root)
 
     face->date = aos_label(root, "", aos_font_body, C_NEON);
     lv_obj_set_style_opa(face->date, LV_OPA_70, 0);
-    lv_obj_align(face->date, LV_ALIGN_TOP_MID, 0, 84);
+    lv_obj_align(face->date, LV_ALIGN_TOP_MID, 0, 62);
 
     for (int i = 0; i < 4; i++) {
         build_tube(root, &face->tube[i], i);
     }
 
-    const int32_t cx = (AOS_SCREEN_W - COLON_W) / 2 + COLON_W / 2;
+    /* the colon on its side, centred in the gap between the rows */
+    const int32_t cy = TUBE_Y + TUBE_H + ROW_GAP / 2;
     for (int i = 0; i < 2; i++) {
         lv_obj_t *dot = lv_obj_create(root);
         lv_obj_remove_style_all(dot);
@@ -138,13 +142,13 @@ static void *create(lv_obj_t *root)
         lv_obj_set_style_shadow_width(dot, 14, 0);
         lv_obj_set_style_shadow_color(dot, C_NEON, 0);
         lv_obj_set_style_shadow_opa(dot, LV_OPA_40, 0);
-        lv_obj_set_pos(dot, cx - 6, TUBE_Y + (i == 0 ? 46 : TUBE_H - 58));
+        lv_obj_set_pos(dot, AOS_SCREEN_W / 2 + (i == 0 ? -22 : 10), cy - 6);
         face->colon[i] = dot;
     }
     face->colon_on = true;
 
     face->extra = aos_label(root, "", aos_font_small, AOS_C_DIM);
-    lv_obj_align(face->extra, LV_ALIGN_BOTTOM_MID, 0, -46);
+    lv_obj_align(face->extra, LV_ALIGN_BOTTOM_MID, 0, -40);
 
     return face;
 }

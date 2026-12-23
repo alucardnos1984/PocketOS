@@ -49,12 +49,15 @@ static void *create(lv_obj_t *root)
 
     lv_obj_t *stack = lv_obj_create(root);
     lv_obj_remove_style_all(stack);
-    lv_obj_set_size(stack, 300, 300);
+    /* PocketOS (D-3): sized for the 240 px wide screen (the rings were
+     * 292/252/212 on AmoledOS's wider panel). The clock still fits inside
+     * the smallest: 152 - 2*14 = 124 px. */
+    lv_obj_set_size(stack, 232, 232);
     lv_obj_align(stack, LV_ALIGN_CENTER, 0, -10);
 
-    face->battery = ring_create(stack, 292, 16, AOS_C_TEAL);
-    face->steps   = ring_create(stack, 252, 16, AOS_C_PINK);
-    face->minutes = ring_create(stack, 212, 16, AOS_C_GREEN);
+    face->battery = ring_create(stack, 228, 14, AOS_C_TEAL);
+    face->steps   = ring_create(stack, 190, 14, AOS_C_PINK);
+    face->minutes = ring_create(stack, 152, 14, AOS_C_GREEN);
 
     face->time = aos_label(root, "--:--", aos_font_huge, AOS_C_TEXT);
     lv_obj_align(face->time, LV_ALIGN_CENTER, 0, -10);
@@ -122,7 +125,12 @@ static void refresh(void *ctx, const struct tm *now)
         lv_arc_set_value(face->battery, percent);
     }
 
-    snprintf(buf, sizeof(buf), _("%u steps    %d%%"), (unsigned)steps, percent);
+    /* no battery (on USB): no "-1%", and the battery ring stays empty */
+    if (percent >= 0) {
+        snprintf(buf, sizeof(buf), _("%u steps    %d%%"), (unsigned)steps, percent);
+    } else {
+        snprintf(buf, sizeof(buf), _("%u steps"), (unsigned)steps);
+    }
     lv_label_set_text(face->caption, buf);
 }
 

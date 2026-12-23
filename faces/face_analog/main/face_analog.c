@@ -28,7 +28,9 @@
 #include <stdlib.h>
 #include <math.h>
 
-#define DIAL_R      152
+/* PocketOS (D-3): 112, so the 224 px dial fits the 240 px wide screen
+ * (it was 152 on AmoledOS's wider panel); the hands are scaled with it. */
+#define DIAL_R      112
 #define TICKS       12
 
 typedef struct {
@@ -82,7 +84,7 @@ static void *create(lv_obj_t *root)
     lv_obj_set_size(face->dial, DIAL_R * 2, DIAL_R * 2);
     lv_obj_align(face->dial, LV_ALIGN_CENTER, 0, -18);
 
-    /* 304x304 in RGB565 is ~185 KB: it goes to PSRAM, of which there is
+    /* 224x224 in RGB565 is ~100 KB: it goes to PSRAM, of which there is
      * plenty. */
     const int lado = DIAL_R * 2;
     face->marcas_buf = malloc((size_t)lado * lado * sizeof(uint16_t));
@@ -92,7 +94,7 @@ static void *create(lv_obj_t *root)
         for (int i = 0; i < TICKS; i++) {
             bool mayor = (i % 3) == 0;
             marca_pintar(face->marcas_buf, lado, (float)(i * 30),
-                         mayor ? 6 : 3, mayor ? 20 : 11, DIAL_R - 6,
+                         mayor ? 5 : 3, mayor ? 16 : 9, DIAL_R - 5,
                          mayor ? lv_color_to_u16(AOS_C_TEXT)
                                : lv_color_to_u16(AOS_C_DIM));
         }
@@ -107,13 +109,13 @@ static void *create(lv_obj_t *root)
     face->date = aos_label(root, "", aos_font_small, AOS_C_DIM);
     lv_obj_align(face->date, LV_ALIGN_BOTTOM_MID, 0, -34);
 
-    face->hour   = aos_hand_create(face->dial, 9, 86,  AOS_C_TEXT);
-    face->minute = aos_hand_create(face->dial, 7, 128, AOS_C_TEXT);
-    face->second = aos_hand_create(face->dial, 3, 140, AOS_C_RED);
+    face->hour   = aos_hand_create(face->dial, 8, 63,  AOS_C_TEXT);
+    face->minute = aos_hand_create(face->dial, 6, 94,  AOS_C_TEXT);
+    face->second = aos_hand_create(face->dial, 3, 103, AOS_C_RED);
 
     face->center = lv_obj_create(face->dial);
     lv_obj_remove_style_all(face->center);
-    lv_obj_set_size(face->center, 14, 14);
+    lv_obj_set_size(face->center, 12, 12);
     lv_obj_set_style_radius(face->center, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(face->center, AOS_C_RED, 0);
     lv_obj_set_style_bg_opa(face->center, LV_OPA_COVER, 0);
