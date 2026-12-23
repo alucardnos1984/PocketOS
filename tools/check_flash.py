@@ -44,7 +44,10 @@ BOARD_NAME = b"Waveshare ESP32-S3-Touch-AMOLED-1.91-M V2"
 # "-dirty" for uncommitted changes. The version is version.txt's, in the app
 # descriptor (docs/VERSIONING.md).
 BUILD_MARKER = b"PocketOS-build="
-VERSION_CONVENTION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.[1-9][0-9]*)?$")
+# MAJOR.MINOR.PATCH, then optionally -beta.M.m (Beta 1.1, the policy since
+# 2026-12-23), the historical -beta.N (Beta 1 to 3) or -rc.N.
+VERSION_CONVENTION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+                                r"(-beta\.[1-9][0-9]*(\.(0|[1-9][0-9]*))?|-rc\.[1-9][0-9]*)?$")
 CHIP_ID_ESP32S3 = 9
 IMAGE_MAGIC = 0xE9
 APP_DESC_MAGIC = 0xABCD5432
@@ -90,7 +93,7 @@ def read_build_id(data):
 
 
 def version_follows_convention(version):
-    """MAJOR.MINOR.PATCH, optionally -beta.N or -rc.N (docs/VERSIONING.md)."""
+    """MAJOR.MINOR.PATCH, optionally -beta.M.m, -beta.N or -rc.N (docs/VERSIONING.md)."""
     return bool(VERSION_CONVENTION.match(version))
 
 

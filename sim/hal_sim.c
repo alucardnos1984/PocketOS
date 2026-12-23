@@ -2791,9 +2791,18 @@ const char *aos_hal_firmware_version(void)
     return v && *v ? v : "sim";
 }
 
+#include "aos_version.h"
 /* aos_version.h: on the board, the git commit of the build. Settings ->
  * About shows it; the simulator has no build id worth showing. */
 const char *aos_version_build(void) { return "sim"; }
+const char *aos_version_display(void)
+{
+    static char s_display[40];
+    if (!s_display[0]) {
+        aos_version_display_from(aos_hal_firmware_version(), s_display, sizeof(s_display));
+    }
+    return s_display;
+}
 
 void aos_hal_log(const char *tag, const char *fmt, ...)
 {

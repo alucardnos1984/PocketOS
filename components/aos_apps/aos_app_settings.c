@@ -2343,9 +2343,9 @@ static void values_refresh(void)
         set_value(SUB_ENERGY, buf);
     }
 
-    /* The whole version: since version.txt it is "1.0.0-beta.2", and the
-     * part after the dash is part of it (docs/VERSIONING.md). */
-    set_value(SUB_ABOUT, aos_hal_firmware_version());
+    /* The display name, "Beta 1.1"; the About page also shows the
+     * machine-readable version and the build (docs/VERSIONING.md). */
+    set_value(SUB_ABOUT, aos_version_display());
 
     aos_update_status_t u;
     aos_update_status(&u);
@@ -3318,9 +3318,10 @@ static void build_about(lv_obj_t *p)
     lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     aos_label(c, aos_hal_device_name(), aos_font_title, AOS_C_TEXT);
     char buf[96];
-    snprintf(buf, sizeof(buf), "PocketOS %s", aos_hal_firmware_version());
+    snprintf(buf, sizeof(buf), "PocketOS %s", aos_version_display());
     aos_label(c, buf, aos_font_small, AOS_C_DIM);
-    /* Which commit: development builds of one version differ only here. */
+    aos_label(c, aos_hal_firmware_version(), aos_font_small, AOS_C_DIM);
+    /* Which commit: builds of one version differ only here. */
     snprintf(buf, sizeof(buf), "%s %s", _("Compilacion"), aos_version_build());
     aos_label(c, buf, aos_font_small, AOS_C_DIM);
     aos_label(c, aos_hal_board_name(), aos_font_small, AOS_C_DIM);
@@ -3577,7 +3578,7 @@ static void build_update(lv_obj_t *p)
     char buf[128];
     lv_obj_t *c = padded_card(p, 8);
     lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    snprintf(buf, sizeof(buf), "PocketOS %s", aos_hal_firmware_version());
+    snprintf(buf, sizeof(buf), "PocketOS %s", aos_version_display());
     lv_obj_t *t = aos_label(c, buf, aos_font_body, AOS_C_TEXT);
     lv_obj_set_width(t, lv_pct(100));
     lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_WRAP);

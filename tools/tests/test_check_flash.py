@@ -100,10 +100,12 @@ class ImageTests(unittest.TestCase):
         self.assertIsNone(self.check(image())["build"])
 
     def test_version_convention(self):
-        for good in ("1.0.0-beta.1", "1.0.0-beta.2", "1.0.0-rc.1", "1.0.0", "1.2.10", "2.0.0-rc.12"):
+        for good in ("1.0.0-beta.1", "1.0.0-beta.2", "1.0.0-rc.1", "1.0.0", "1.2.10", "2.0.0-rc.12",
+                     "1.0.0-beta.1.1", "1.0.0-beta.1.0", "1.0.0-beta.2.13"):
             self.assertTrue(cf.version_follows_convention(good), good)
         for bad in ("5a42dde7", "v1.0.0", "1.0", "1.0.0-beta", "1.0.0-beta.0", "1.0.0-alpha.1",
-                    "01.0.0", "1.0.0-beta.2-dirty", "1.0.0 "):
+                    "01.0.0", "1.0.0-beta.2-dirty", "1.0.0 ", "1.0.0-beta.1.01",
+                    "1.0.0-beta.1.1.1", "1.0.0-rc.1.1", "1.0.0-beta.0.1"):
             self.assertFalse(cf.version_follows_convention(bad), bad)
 
     def test_amoledos_refused(self):

@@ -5,6 +5,7 @@
 idf_component_register(
     SRCS "aos_version.c"
     INCLUDE_DIRS "include"
+    PRIV_REQUIRES esp_app_format
 )
 
 idf_build_get_property(_aos_repo PROJECT_DIR)

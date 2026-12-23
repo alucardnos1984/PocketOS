@@ -1,21 +1,42 @@
 # Firmware versioning
 
 How PocketOS firmware versions are numbered, where the number comes from and
-where it is shown. Adopted 2026-12-23 by the owner.
+where it is shown. Adopted 2026-12-23 by the owner, and replaced the same
+day by the policy below, starting with Beta 1.1.
 
-## The convention
+## The convention (since Beta 1.1)
 
-Versions are `MAJOR.MINOR.PATCH`, with an optional pre-release suffix:
+Each version has a **machine-readable** form, in `version.txt` and the image,
+and a **display name** that people see:
 
-| Stage | Form | When it changes |
-| --- | --- | --- |
-| Beta | `1.0.0-beta.N` | +1 for **each development firmware update the owner approves** for the board |
-| Release candidate | `1.0.0-rc.N` | before the stable release, +1 per candidate |
-| Stable | `1.0.0` | the first stable release |
-| After 1.0.0 | `1.0.1`, `1.1.0`, `2.0.0` | patch for fixes, minor for compatible additions, major for incompatible changes |
+| Stage | Machine-readable | Display | When it changes |
+| --- | --- | --- | --- |
+| Beta | `1.0.0-beta.M.m` | `Beta M.m` | the **major beta number M** for a significant development milestone, the **minor beta number m** for a group of improvements |
+| Release candidate | `1.0.0-rc.N` | `1.0.0 RC N` | before the stable release, +1 per candidate |
+| Stable | `1.0.0` | `1.0.0` | the first stable release |
+| After 1.0.0 | `1.0.1`, `1.1.0`, `2.0.0` | the same | patch for fixes, minor for compatible additions, major for incompatible changes |
 
-The numbers have no leading zeros, and N starts at 1. `tools/check_flash.py`
-warns about a version that does not follow this.
+- The version does **not** change for every build or every change. Several
+  builds share a version; their **build ids** (below) tell them apart.
+- The current development version is **Beta 1.1**, `1.0.0-beta.1.1`.
+- The display name is derived from the machine-readable form, never stored
+  on its own: `aos_version_display_from()` in
+  `components/aos_version/include/aos_version.h`.
+  `tools/tests/test_version_display.py` checks it with a host C compiler.
+- Numbers have no leading zeros. `tools/check_flash.py` warns about a version
+  that follows neither this nor the historical form below.
+
+### The previous convention (Beta 1 to Beta 3)
+
+Until Beta 1.1, each approved development update took the next
+`1.0.0-beta.N`. Those versions keep their metadata as they are (the table
+below), and `check_flash` still accepts the form. Their display names are
+`Beta 1`, `Beta 2` and `Beta 3`.
+
+Under semantic versioning's ordering `1.0.0-beta.1.1` sorts **before**
+`1.0.0-beta.2` and `1.0.0-beta.3`, although it is the newer development
+version. Nothing compares versions today (see the known limitation below).
+Any future update channel must account for this before it is enabled.
 
 ## Versions so far
 
@@ -24,6 +45,7 @@ warns about a version that does not follow this.
 | `1.0.0-beta.1` | `5a42dde7` | the first full PocketOS firmware, on the board since 2026-12-22 ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md)). It predates this scheme, so it **shows `5a42dde7` as its version** everywhere; `1.0.0-beta.1` is its designation. |
 | `1.0.0-beta.2` | `088bd634` | the 240 px layout fix, the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and this versioning. **On the board since 2026-12-23** (application slot only; settings kept). The first image to show its version. |
 | `1.0.0-beta.3` | `be165bb0` | the boot logo's minimum time of two seconds and no touch while it is up ([BOOT-LOGO.md](BOOT-LOGO.md#timing)). Built and checked offline; **not flashed**. |
+| `1.0.0-beta.1.1` (Beta 1.1) | each commit | in development: the PocketOS interface, the reliability corrections and the cleanup of inherited features. Not flashed. |
 
 No tag has been created and no release published. A tag (for example
 `v1.0.0-beta.2`) or a release is made only with the owner's approval, on
@@ -63,10 +85,10 @@ The **build id** says which commit an image came from: `f20c5760`, or
 
 | Place | Shows |
 | --- | --- |
-| Settings → About PocketOS (the row) | the version |
-| Settings → About PocketOS (the page) | `PocketOS <version>`, then `Build <build id>` |
-| Settings → Update | `PocketOS <version>` |
-| Startup console | ESP-IDF's `App version: <version>` before `app_main`; then `PocketOS <version> (build <build id>) starting up` |
+| Settings → About PocketOS (the row) | the display name, `Beta 1.1` |
+| Settings → About PocketOS (the page) | `PocketOS Beta 1.1`, then the version `1.0.0-beta.1.1`, then `Build <build id>` |
+| Settings → Update | `PocketOS Beta 1.1` |
+| Startup console | ESP-IDF's `App version: <version>` before `app_main`; then `PocketOS Beta 1.1 (<version>, build <build id>) starting up` |
 | Web portal, home page, System | `<version> · build <build id>` |
 | Web portal, `/api/status` | `"version"` and `"build"` |
 | Image metadata | the app descriptor's version; the build id after its marker; both printed by `tools/check_flash.py` |
@@ -95,10 +117,11 @@ and that neither component is exported.
 
 The over-the-air comparison (`aos_update_newer()` in
 `components/aos_hal/aos_update.c`) compares only `MAJOR.MINOR.PATCH`. It would
-treat `1.0.0-beta.2` and `1.0.0-beta.3` as the same version. OTA, the Store
+treat `1.0.0-beta.2`, `1.0.0-beta.3` and `1.0.0-beta.1.1` as the same
+version. OTA, the Store
 and manual firmware upload are disabled ([DISTRIBUTION.md](DISTRIBUTION.md)),
-so nothing uses it today. It must learn to order `-beta.N` and `-rc.N`
-before any update channel is turned on.
+so nothing uses it today. It must learn to order the pre-releases, including
+the change of convention at Beta 1.1, before any update channel is turned on.
 
 ## On-board checks
 

@@ -126,6 +126,12 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 - **Deferred, not cancelled:** the remaining stand-alone diagnostic tests.
 - Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md).
 
+### Beta 1.1 (`1.0.0-beta.1.1`) — in development, not flashed (branch `migration/esp-idf-6.1`, local, not merged into main)
+
+Work in progress, kept local until it is reviewed. Each stage is a separate commit.
+
+- **New version convention.** The machine-readable version is `1.0.0-beta.<major>[.<minor>]`; the screen shows "Beta 1.1". Several builds can share a version: the build ID tells them apart. Beta 1 to Beta 3 keep their numbers. Details: [docs/VERSIONING.md](docs/VERSIONING.md).
+
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 
 Built and checked offline; it needs the owner's approval to be flashed.

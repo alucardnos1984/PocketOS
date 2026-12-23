@@ -198,8 +198,8 @@ void app_main(void)
      * (the mux survives a software reset; docs/USB.md). */
     aos_usb_init();
 
-    ESP_LOGI(TAG, "PocketOS %s (build %s) starting up", aos_hal_firmware_version(),
-             aos_version_build());
+    ESP_LOGI(TAG, "PocketOS %s (%s, build %s) starting up", aos_version_display(),
+             aos_hal_firmware_version(), aos_version_build());
 
     /* If the board restarted by itself, this says why. Without that fact, a
      * spontaneous restart is indistinguishable from a power cut. */
