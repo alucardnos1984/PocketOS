@@ -44,8 +44,6 @@ extern const uint8_t portal_html_start[] asm("_binary_portal_html_start");
 extern const uint8_t portal_html_end[]   asm("_binary_portal_html_end");
 extern const uint8_t wifi_html_start[]   asm("_binary_wifi_html_start");
 extern const uint8_t wifi_html_end[]     asm("_binary_wifi_html_end");
-extern const uint8_t pato_html_start[]   asm("_binary_pato_html_start");
-extern const uint8_t pato_html_end[]     asm("_binary_pato_html_end");
 extern const uint8_t iconos_html_start[] asm("_binary_iconos_html_start");
 extern const uint8_t iconos_html_end[]   asm("_binary_iconos_html_end");
 extern const uint8_t red_html_start[]    asm("_binary_red_html_start");
@@ -1889,14 +1887,10 @@ static void rc_profile_path(char *out, size_t len)
 #define COTIZ_KEY_LIST  "cz_list"
 #define COTIZ_KEY_GEN   "cz_gen"
 
-/* /pato: same idea as /pixel. The page is the whole editor of the Pato goma
- * scripts (.pato files, dir=pato); the firmware only stores the bytes. */
-static esp_err_t pato_page_handler(httpd_req_t *req)
-{
-    httpd_resp_set_type(req, "text/html; charset=utf-8");
-    return httpd_resp_send(req, (const char *)pato_html_start,
-                           pato_html_end - pato_html_start - 1);
-}
+/* /pato was the Pato goma page, embedded here. Since Beta 1.1 it is the
+ * Rubber Duck module's own page (apps/rubberduck/web/rubberduck.html),
+ * served from the card at /rubberduck like any app's. The scripts stay in
+ * <card>/pato (dir=pato above), so none is lost. */
 
 static esp_err_t cotiz_get_handler(httpd_req_t *req)
 {
@@ -4292,7 +4286,6 @@ static const httpd_uri_t ROUTES[] = {
         { .uri = "/api/captura", .method = HTTP_GET, .handler = captura_handler },
         { .uri = "/api/clima",   .method = HTTP_GET,  .handler = clima_get_handler },
         { .uri = "/api/clima",   .method = HTTP_POST, .handler = clima_set_handler },
-        { .uri = "/pato",        .method = HTTP_GET,  .handler = pato_page_handler },
         { .uri = "/iconos",      .method = HTTP_GET,  .handler = iconos_page_handler },
         { .uri = "/api/icons",   .method = HTTP_GET,  .handler = icons_handler },
         { .uri = "/api/menu",    .method = HTTP_GET,  .handler = menu_get_handler },

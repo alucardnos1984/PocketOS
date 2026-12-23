@@ -1,5 +1,6 @@
 /*
- * AmoledOS - Pato goma: the watch runs little keyboard-and-mouse scripts on
+ * PocketOS - Rubber Duck (AmoledOS's "Pato goma", a card module since Beta
+ * 1.1): the device runs little keyboard-and-mouse scripts on
  * the computer it is plugged into (USB, docs/USB.md). A "rubber ducky" whose
  * payloads the owner writes, picks and confirms on the wrist -nothing runs
  * without a tap on the confirmation screen- so it is automation, not an
@@ -10,7 +11,8 @@
  * scripts third parties run with it, nor for any misuse they may put it to.
  *
  * The scripts live on the card, one text file per script in /sdcard/pato,
- * written from the /pato page of the portal (the firmware only stores bytes,
+ * written from the portal's Rubber Duck page, /rubberduck, which travels
+ * with this module (web/rubberduck.html; the firmware only stores bytes,
  * like Pixel Art). This app lists them, shows a confirmation with a preview,
  * and on "Ejecutar" plays the steps out over USB HID.
  *
@@ -35,7 +37,12 @@
  * KEYS mode is required (the port has to be the keyboard). If it is not, the
  * list shows a button to switch it, the same one Control PC offers.
  */
-#include "aos_apps.h"
+/* The settings stay in the NVS, under the keys the built-in app used, so
+ * nothing saved before Beta 1.1 is lost: a card app would otherwise keep
+ * them in <card>/data/<name>.prefs (aos_hal.h, AOS_APP_STORE_ID). */
+#undef AOS_APP_STORE_ID
+
+#include "aos_app.h"
 #include "aos_i18n.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
@@ -205,9 +212,18 @@ static bool prog_repeat(int n)
 static void prog_parse(char *text)
 {
     prog_free();
-    char *save = NULL;
-    for (char *line = strtok_r(text, "\n", &save); line;
-         line = strtok_r(NULL, "\n", &save)) {
+    /* Line by line, by hand: strtok_r() is not in the table the firmware
+     * lends to modules. Empty lines are skipped below, as strtok_r did. */
+    char *next = text;
+    while (next && *next) {
+        char *line = next;
+        char *nl = strchr(line, '\n');
+        if (nl) {
+            *nl = '\0';
+            next = nl + 1;
+        } else {
+            next = NULL;
+        }
         char *s = trim(line);
         if (s[0] == '\0' || s[0] == '#') {
             continue;
@@ -299,12 +315,12 @@ static const char *step_caption(const pato_step_t *st)
 {
     static char buf[48];
     switch (st->kind) {
-    case ST_STRING: snprintf(buf, sizeof(buf), "%s", _("Escribiendo")); break;
-    case ST_KEY:    snprintf(buf, sizeof(buf), "%s %s", _("Tecla"), st->text); break;
-    case ST_DELAY:  snprintf(buf, sizeof(buf), "%s %d ms", _("Espera"), st->a); break;
+    case ST_STRING: snprintf(buf, sizeof(buf), "%s", _("Typing")); break;
+    case ST_KEY:    snprintf(buf, sizeof(buf), "%s %s", _("Key"), st->text); break;
+    case ST_DELAY:  snprintf(buf, sizeof(buf), "%s %d ms", _("Wait"), st->a); break;
     case ST_MOUSE:  snprintf(buf, sizeof(buf), "%s", _("Mouse")); break;
-    case ST_SCROLL: snprintf(buf, sizeof(buf), "%s", _("Rueda")); break;
-    case ST_CLICK:  snprintf(buf, sizeof(buf), "%s", _("Clic")); break;
+    case ST_SCROLL: snprintf(buf, sizeof(buf), "%s", _("Scroll")); break;
+    case ST_CLICK:  snprintf(buf, sizeof(buf), "%s", _("Click")); break;
     default:        buf[0] = '\0'; break;
     }
     return buf;
@@ -319,8 +335,8 @@ static void run_stop(bool finished)
     s_pato.done = finished;
     if (finished) {
         lv_bar_set_value(s_pato.run_bar, 100, LV_ANIM_OFF);
-        lv_label_set_text(s_pato.run_step, _("Listo"));
-        lv_label_set_text(lv_obj_get_child(s_pato.run_btn, 0), _("Volver"));
+        lv_label_set_text(s_pato.run_step, _("Done"));
+        lv_label_set_text(lv_obj_get_child(s_pato.run_btn, 0), _("Back"));
         lv_obj_set_style_bg_color(s_pato.run_btn, AOS_C_CARD2, 0);
         aos_hal_beep(1600, 20);
     }
@@ -334,7 +350,7 @@ static void run_tick(lv_timer_t *timer)
         /* the computer let go of the keyboard mid-run: stop and say so */
         run_stop(false);
         show_face(s_pato.list_box);
-        aos_ui_toast(_("Se perdio el teclado USB"), 1600);
+        aos_ui_toast(_("Lost the USB keyboard"), 1600);
         return;
     }
     if (s_pato.cur >= s_pato.nsteps) {
@@ -403,7 +419,7 @@ static void run_start(void)
     lv_bar_set_value(s_pato.run_bar, 0, LV_ANIM_OFF);
     lv_label_set_text(s_pato.run_step,
                       s_pato.nsteps ? step_caption(&s_pato.steps[0]) : "");
-    lv_label_set_text(lv_obj_get_child(s_pato.run_btn, 0), _("Parar"));
+    lv_label_set_text(lv_obj_get_child(s_pato.run_btn, 0), _("Stop"));
     lv_obj_set_style_bg_color(s_pato.run_btn, AOS_C_RED, 0);
     show_face(s_pato.run_box);
 
@@ -425,18 +441,18 @@ static void run_btn_cb(lv_event_t *event)
     }
     run_stop(false);                     /* "Parar" */
     show_face(s_pato.list_box);
-    aos_ui_toast(_("Detenido"), 1200);
+    aos_ui_toast(_("Stopped"), 1200);
 }
 
 static void confirm_run_cb(lv_event_t *event)
 {
     (void)event;
     if (!aos_hal_usb_keys_ready()) {
-        aos_ui_toast(_("Pasa el USB a Teclado"), 1600);
+        aos_ui_toast(_("Switch USB to Keyboard"), 1600);
         return;
     }
     if (s_pato.nsteps == 0) {
-        aos_ui_toast(_("El script esta vacio"), 1400);
+        aos_ui_toast(_("The script is empty"), 1400);
         return;
     }
     run_start();
@@ -459,7 +475,7 @@ static void pick_cb(lv_event_t *event)
     }
     if (!read_file(name, raw, PATO_MAX_FILE)) {
         free(raw);
-        aos_ui_toast(_("No se pudo leer el script"), 1600);
+        aos_ui_toast(_("Could not read the script"), 1600);
         return;
     }
     snprintf(s_pato.loaded, sizeof(s_pato.loaded), "%s", name);
@@ -479,7 +495,7 @@ static void pick_cb(lv_event_t *event)
 
     lv_label_set_text(s_pato.cf_title, s_pato.loaded);
     char meta[48];
-    snprintf(meta, sizeof(meta), "%d %s", s_pato.nsteps, _("pasos"));
+    snprintf(meta, sizeof(meta), "%d %s", s_pato.nsteps, _("steps"));
     lv_label_set_text(s_pato.cf_meta, meta);
     lv_label_set_text(s_pato.cf_preview, preview);
     free(raw);
@@ -490,7 +506,7 @@ static void switch_cb(lv_event_t *event)
 {
     (void)event;
     if (!aos_hal_usb_mode_set(AOS_HAL_USB_KEYS)) {
-        aos_ui_toast(_("El USB esta cambiando de modo"), 1400);
+        aos_ui_toast(_("USB is switching modes"), 1400);
     }
 }
 
@@ -530,7 +546,7 @@ static void refresh_list(void)
     if (s_nnames == 0) {
         lv_obj_t *empty = lv_label_create(s_pato.list);
         lv_label_set_text(empty,
-            _("No hay scripts.\nCrealos en el portal,\npagina Pato goma."));
+            _("No scripts.\nMake them in the portal,\non the Rubber Duck page."));
         lv_obj_set_style_text_align(empty, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_text_color(empty, AOS_C_DIM, 0);
         lv_obj_set_style_text_font(empty, aos_font_small, 0);
@@ -567,7 +583,10 @@ static uint32_t list_signature(void)
             h = (h ^ (uint8_t)*p) * 16777619u;
         }
         struct stat st;
-        snprintf(path, sizeof(path), "%s/%s", s_dir, e->d_name);
+        int n = snprintf(path, sizeof(path), "%s/%s", s_dir, e->d_name);
+        if (n < 0 || (size_t)n >= sizeof(path)) {
+            continue;                   /* a name that long is not one of ours */
+        }
         if (stat(path, &st) == 0) {
             h = (h ^ (uint32_t)st.st_size) * 16777619u;
             h = (h ^ (uint32_t)st.st_mtime) * 16777619u;
@@ -582,8 +601,8 @@ static void poll_cb(lv_timer_t *timer)
     (void)timer;
     bool ready = aos_hal_usb_keys_ready();
     lv_label_set_text(s_pato.status,
-                      ready ? _("USB: teclado listo")
-                            : _("USB: pasalo a \"Teclado y red\""));
+                      ready ? _("USB: keyboard ready")
+                            : _("USB: switch it to \"Keyboard & network\""));
     lv_obj_set_style_text_color(s_pato.status, ready ? AOS_C_GREEN : AOS_C_ORANGE, 0);
     if (ready) {
         lv_obj_add_flag(s_pato.switch_btn, LV_OBJ_FLAG_HIDDEN);
@@ -637,7 +656,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     s_pato.list_box = make_box(root);
 
     lv_obj_t *title = lv_label_create(s_pato.list_box);
-    lv_label_set_text(title, "Pato goma");
+    lv_label_set_text(title, "Rubber Duck");
     lv_obj_set_style_text_font(title, aos_font_title, 0);
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 0);
 
@@ -648,7 +667,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_label_set_long_mode(s_pato.status, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_align(s_pato.status, LV_ALIGN_TOP_LEFT, 0, 34);
 
-    s_pato.switch_btn = aos_button(s_pato.list_box, _("Pasar a Teclado"),
+    s_pato.switch_btn = aos_button(s_pato.list_box, _("Switch to Keyboard"),
                                    AOS_C_ACCENT, switch_cb, NULL);
     lv_obj_set_size(s_pato.switch_btn, lv_pct(100), 42);
     lv_obj_align(s_pato.switch_btn, LV_ALIGN_TOP_MID, 0, PATO_SWITCH_Y);
@@ -692,18 +711,18 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_label_set_text(s_pato.cf_preview, "");
 
     lv_obj_t *warn = lv_label_create(s_pato.confirm_box);
-    lv_label_set_text(warn, _("Se enviara al teclado y mouse de la computadora."));
+    lv_label_set_text(warn, _("Sent to the computer's keyboard and mouse."));
     lv_obj_set_style_text_font(warn, aos_font_small, 0);
     lv_obj_set_style_text_color(warn, AOS_C_ORANGE, 0);
     lv_obj_set_width(warn, lv_pct(100));
     lv_obj_align(warn, LV_ALIGN_TOP_MID, 0, 216);
 
-    lv_obj_t *cancel = aos_button(s_pato.confirm_box, _("Cancelar"), AOS_C_CARD2,
+    lv_obj_t *cancel = aos_button(s_pato.confirm_box, _("Cancel"), AOS_C_CARD2,
                                   confirm_cancel_cb, NULL);
     lv_obj_set_size(cancel, PATO_NARROW ? lv_pct(48) : 150, 52);
     lv_obj_align(cancel, LV_ALIGN_TOP_LEFT, 0, 268);
 
-    s_pato.cf_run_btn = aos_button(s_pato.confirm_box, _("Ejecutar"), AOS_C_GREEN,
+    s_pato.cf_run_btn = aos_button(s_pato.confirm_box, _("Run"), AOS_C_GREEN,
                                    confirm_run_cb, NULL);
     lv_obj_set_size(s_pato.cf_run_btn, PATO_NARROW ? lv_pct(48) : 150, 52);
     lv_obj_align(s_pato.cf_run_btn, LV_ALIGN_TOP_RIGHT, 0, 268);
@@ -729,7 +748,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_obj_set_style_text_color(s_pato.run_step, AOS_C_DIM, 0);
     lv_obj_align(s_pato.run_step, LV_ALIGN_TOP_MID, 0, 104);
 
-    s_pato.run_btn = aos_button(s_pato.run_box, _("Parar"), AOS_C_RED,
+    s_pato.run_btn = aos_button(s_pato.run_box, _("Stop"), AOS_C_RED,
                                 run_btn_cb, NULL);
     lv_obj_set_size(s_pato.run_btn, 200, 56);
     lv_obj_align(s_pato.run_btn, LV_ALIGN_TOP_MID, 0, 240);
@@ -777,12 +796,12 @@ static bool back(aos_app_t *self, void *inst)
     return false;
 }
 
-void aos_app_pato_get(aos_app_t *app)
+static bool rubberduck_init(aos_app_t *app)
 {
     *app = (aos_app_t){
         .desc = {
             .id       = "aos.pato",
-            .name     = "Pato goma",
+            .name     = "Rubber Duck",
             .icon_vec = AOS_ICON_DUCK,
             .icon     = LV_SYMBOL_USB,      /* fallback if the firmware is old */
             .color_a  = 0x0A84FF,           /* water blue, so the yellow pops  */
@@ -794,4 +813,11 @@ void aos_app_pato_get(aos_app_t *app)
         .destroy = destroy,
         .back    = back,
     };
+    return true;
 }
+
+/* PocketOS Beta 1.1: a module on the card since Beta 1.1, no longer built
+ * into the firmware (docs/BETA11-REPORT.md). Same id as the built-in app it
+ * was, so the launcher files it in the same category and keeps it in the
+ * favourites. */
+AOS_APP_ENTRY(rubberduck_init);

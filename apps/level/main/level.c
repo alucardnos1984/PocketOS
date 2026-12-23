@@ -12,7 +12,12 @@
  * compensating a surface that is not perfectly flat and for correcting the
  * sensor's mounting on the board.
  */
-#include "aos_apps.h"
+/* The settings stay in the NVS, under the keys the built-in app used, so
+ * nothing saved before Beta 1.1 is lost: a card app would otherwise keep
+ * them in <card>/data/<name>.prefs (aos_hal.h, AOS_APP_STORE_ID). */
+#undef AOS_APP_STORE_ID
+
+#include "aos_app.h"
 #include "aos_i18n.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
@@ -86,7 +91,7 @@ static void zero_cb(lv_event_t *event)
     if (s_level.flat) {
         s_level.zero_x = s_level.ax;
         s_level.zero_y = s_level.ay;
-        aos_ui_toast(_("Plano puesto a cero"), 1200);
+        aos_ui_toast(_("Flat zeroed"), 1200);
     } else {
         /* what is shown is (raw angle - reference): setting the reference
          * equal to the current angle leaves the display at zero */
@@ -94,7 +99,7 @@ static void zero_cb(lv_event_t *event)
          * computed with one and the screen with the other, and the level shows
          * a fixed offset that looks like a sensor calibration fault. */
         s_level.zero_side_deg = atan2f(-s_level.ay, s_level.ax) * 57.2957795f;
-        aos_ui_toast(_("Lateral puesto a cero"), 1200);
+        aos_ui_toast(_("Edge zeroed"), 1200);
     }
     aos_hal_beep(1500, 25);
 }
@@ -105,7 +110,7 @@ static void reset_cb(lv_event_t *event)
     s_level.zero_x = 0.0f;
     s_level.zero_y = 0.0f;
     s_level.zero_side_deg = 0.0f;
-    aos_ui_toast(_("Referencia de fabrica"), 1200);
+    aos_ui_toast(_("Factory reference"), 1200);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -115,11 +120,11 @@ static void show_mode(bool flat)
     if (flat) {
         lv_obj_remove_flag(s_level.flat_view, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(s_level.side_view, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(s_level.mode_label, _("plano"));
+        lv_label_set_text(s_level.mode_label, _("flat"));
     } else {
         lv_obj_add_flag(s_level.flat_view, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(s_level.side_view, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(s_level.mode_label, _("lateral"));
+        lv_label_set_text(s_level.mode_label, _("side"));
     }
 }
 
@@ -190,7 +195,7 @@ static void update(lv_timer_t *timer)
         /* the degree sign is U+00B0, two bytes in UTF-8: 0xC2 0xB0 */
         /* They are named for what they mean and not after the sensor's axes:
          * mixing the two is precisely what caused this bug. */
-        snprintf(buf, sizeof(buf), _("ancho %+.1f\xC2\xB0   alto %+.1f\xC2\xB0"),
+        snprintf(buf, sizeof(buf), _("width %+.1f\xC2\xB0   height %+.1f\xC2\xB0"),
                  (double)deg_ancho, (double)deg_alto);
         lv_label_set_text(s_level.flat_readout, buf);
     } else {
@@ -283,11 +288,11 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_obj_center(s_level.side_bubble);
 
     /* --- common --- */
-    s_level.mode_label = aos_label_boxed(page, _("plano"), aos_font_small,
+    s_level.mode_label = aos_label_boxed(page, _("flat"), aos_font_small,
                                          AOS_C_DIM, AOS_SCREEN_W, 20);
     lv_obj_align(s_level.mode_label, LV_ALIGN_BOTTOM_MID, 0, -4);
 
-    lv_obj_t *zero = aos_button(page, _("Cero"), AOS_C_ACCENT, zero_cb, NULL);
+    lv_obj_t *zero = aos_button(page, _("Zero"), AOS_C_ACCENT, zero_cb, NULL);
     lv_obj_set_size(zero, LEVEL_NARROW ? 100 : 120, 40);
     /* -62 and not -4: with a height of 40 px they end up at y 346..386, inside
      * the touch ceiling (AOS_TOUCH_Y_MAX). They were at 404..443 and did not
@@ -315,7 +320,7 @@ static void destroy(aos_app_t *self, void *inst)
     }
 }
 
-void aos_app_level_get(aos_app_t *app)
+static bool level_init(aos_app_t *app)
 {
     *app = (aos_app_t){
         .desc = {
@@ -330,4 +335,11 @@ void aos_app_level_get(aos_app_t *app)
         .create  = create,
         .destroy = destroy,
     };
+    return true;
 }
+
+/* PocketOS Beta 1.1: a module on the card since Beta 1.1, no longer built
+ * into the firmware (docs/BETA11-REPORT.md). Same id as the built-in app it
+ * was, so the launcher files it in the same category and keeps it in the
+ * favourites. */
+AOS_APP_ENTRY(level_init);

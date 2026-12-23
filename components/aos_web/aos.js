@@ -50,7 +50,6 @@
        propio grupo. */
     { t: "grp_apps", apps: true, paginas: [
       { url: "/tienda",   t: "nav_tienda",   ic: "\u2605" },
-      { url: "/pato",     t: "nav_pato"     },
       { url: "/iconos",   t: "nav_iconos"   }
     ]},
     { t: "grp_esferas", esferas: true, paginas: [] }
@@ -65,7 +64,7 @@
           nav_tienda: "Tienda", nav_inicio: "Inicio", nav_ajustes: "Ajustes", nav_alarmas: "Alarmas", nav_pantalla: "Pantalla", nav_menu: "Menú",
           nav_archivos: "Archivos", nav_registro: "Registro", nav_usb: "USB",
           nav_wifi: "Conectar", nav_ap: "Punto de acceso", nav_red: "Escaneos",
-          nav_pato: "Pato goma", nav_iconos: "Iconos",
+          nav_iconos: "Iconos",
           lg_titulo: "Pedile permiso al reloj",
           lg_texto: "Este reloj no está en una red de confianza, así que el portal necesita que lo apruebes en el reloj.",
           lg_pedir: "Pedir permiso", lg_codigo: "Aprobá en el reloj el código", lg_esperando: "esperando la respuesta del reloj...",
@@ -83,7 +82,7 @@
           nav_tienda: "Store", nav_inicio: "Home", nav_ajustes: "Settings", nav_alarmas: "Alarms", nav_pantalla: "Screen", nav_menu: "Menu",
           nav_archivos: "Files", nav_registro: "Log", nav_usb: "USB",
           nav_wifi: "Connect", nav_ap: "Access point", nav_red: "Scans",
-          nav_pato: "Pato goma", nav_iconos: "Icons",
+          nav_iconos: "Icons",
           lg_titulo: "Ask the device for permission",
           lg_texto: "This device is not on a trusted network, so the portal needs you to approve it on the device.",
           lg_pedir: "Ask for permission", lg_codigo: "Approve on the device the code", lg_esperando: "waiting for the device to answer...",

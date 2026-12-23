@@ -14,7 +14,12 @@
  * Time is counted down by uptime difference, like the Timer: the runtime's
  * ticks are not exact and a tick counter would run slow.
  */
-#include "aos_apps.h"
+/* The settings stay in the NVS, under the keys the built-in app used, so
+ * nothing saved before Beta 1.1 is lost: a card app would otherwise keep
+ * them in <card>/data/<name>.prefs (aos_hal.h, AOS_APP_STORE_ID). */
+#undef AOS_APP_STORE_ID
+
+#include "aos_app.h"
 #include "aos_i18n.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
@@ -108,9 +113,9 @@ static lv_color_t phase_color(phase_t p)
 static const char *phase_name(phase_t p)
 {
     switch (p) {
-    case PH_FOCUS: return _("ENFOQUE");
-    case PH_SHORT: return _("DESCANSO");
-    default:       return _("DESCANSO LARGO");
+    case PH_FOCUS: return _("FOCUS");
+    case PH_SHORT: return _("BREAK");
+    default:       return _("LONG BREAK");
     }
 }
 
@@ -225,7 +230,7 @@ static void refresh_today(void)
     char buf[40];
     /* GCC counts up to 11 characters per %d even when the number is small, and
      * the IDF's warnings are errors: the box is deliberately roomy. */
-    snprintf(buf, sizeof(buf), _("hoy: %d"), (int)s_pomo.today_done);
+    snprintf(buf, sizeof(buf), _("today: %d"), (int)s_pomo.today_done);
     if (s_pomo.lbl_today) {
         lv_label_set_text(s_pomo.lbl_today, buf);
     }
@@ -253,7 +258,7 @@ static void refresh(void)
     lv_obj_set_style_arc_color(s_pomo.arc, color, LV_PART_INDICATOR);
     lv_obj_set_style_text_color(s_pomo.lbl_phase, color, 0);
     lv_label_set_text(s_pomo.lbl_phase,
-                      s_pomo.paused ? _("EN PAUSA") : phase_name(s_pomo.phase));
+                      s_pomo.paused ? _("PAUSED") : phase_name(s_pomo.phase));
 
     for (int i = 0; i < SET_LEN; i++) {
         if (!s_pomo.dot[i]) {
@@ -263,7 +268,7 @@ static void refresh(void)
         lv_obj_set_style_bg_color(s_pomo.dot[i], done ? AOS_C_RED : AOS_C_CARD2, 0);
     }
 
-    lv_label_set_text(s_pomo.lbl_pause, s_pomo.paused ? _("Seguir") : _("Pausa"));
+    lv_label_set_text(s_pomo.lbl_pause, s_pomo.paused ? _("Resume") : _("Pause"));
     refresh_today();
 }
 
@@ -345,7 +350,7 @@ static void advance(void)
     next_phase(true);
     s_pomo.beeps_left = was_focus ? 4 : 2;
     s_pomo.beep_freq  = was_focus ? 2100 : 1500;
-    aos_ui_toast(was_focus ? _("A descansar") : _("A enfocar"), 2500);
+    aos_ui_toast(was_focus ? _("Time for a break") : _("Time to focus"), 2500);
 }
 
 static void tick_cb(lv_timer_t *timer)
@@ -369,7 +374,7 @@ static void build_idle(lv_obj_t *parent)
     lv_obj_t *title = aos_label(v, _("Pomodoro"), aos_font_title, AOS_C_TEXT);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 16);
 
-    lv_obj_t *hint = aos_label(v, _("enfoque / descanso"), aos_font_small, AOS_C_DIM);
+    lv_obj_t *hint = aos_label(v, _("focus / break"), aos_font_small, AOS_C_DIM);
     lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, 58);
 
     /* Three pills of 104 with 12 of spacing: 336, centred in 368. */
@@ -381,11 +386,11 @@ static void build_idle(lv_obj_t *parent)
         s_pomo.chip[i] = chip;
     }
 
-    lv_obj_t *start = aos_button(v, _("Empezar"), AOS_C_RED, start_cb, NULL);
+    lv_obj_t *start = aos_button(v, _("Start"), AOS_C_RED, start_cb, NULL);
     lv_obj_set_size(start, 200, 200);
     lv_obj_align(start, LV_ALIGN_CENTER, 0, 42);
 
-    s_pomo.lbl_today_idle = aos_label_boxed(v, _("hoy: 0"), aos_font_small,
+    s_pomo.lbl_today_idle = aos_label_boxed(v, _("today: 0"), aos_font_small,
                                             AOS_C_DIM, 200, 24);
     lv_obj_align(s_pomo.lbl_today_idle, LV_ALIGN_BOTTOM_MID, 0, -22);
 
@@ -435,14 +440,14 @@ static void build_run(lv_obj_t *parent)
         s_pomo.dot[i] = dot;
     }
 
-    s_pomo.lbl_today = aos_label_boxed(v, _("hoy: 0"), aos_font_small, AOS_C_DIM,
+    s_pomo.lbl_today = aos_label_boxed(v, _("today: 0"), aos_font_small, AOS_C_DIM,
                                        200, 24);
     lv_obj_align(s_pomo.lbl_today, LV_ALIGN_TOP_MID, 0, 304);
 
-    s_pomo.btn_pause = aos_button(v, _("Pausa"), AOS_C_ORANGE, pause_cb, NULL);
+    s_pomo.btn_pause = aos_button(v, _("Pause"), AOS_C_ORANGE, pause_cb, NULL);
     s_pomo.lbl_pause = lv_obj_get_child(s_pomo.btn_pause, 0);
-    lv_obj_t *skip = aos_button(v, _("Saltar"), AOS_C_CARD2, skip_cb, NULL);
-    lv_obj_t *stop = aos_button(v, _("Parar"), AOS_C_CARD2, stop_cb, NULL);
+    lv_obj_t *skip = aos_button(v, _("Skip"), AOS_C_CARD2, skip_cb, NULL);
+    lv_obj_t *stop = aos_button(v, _("Stop"), AOS_C_CARD2, stop_cb, NULL);
     if (POMO_NARROW) {
         const int32_t half = (AOS_SCREEN_W - 24 - 8) / 2;
         lv_obj_set_size(s_pomo.btn_pause, AOS_SCREEN_W - 24, 54);
@@ -537,7 +542,7 @@ static void show(aos_app_t *self, void *inst)
     refresh();
 }
 
-void aos_app_pomodoro_get(aos_app_t *app)
+static bool pomodoro_init(aos_app_t *app)
 {
     *app = (aos_app_t){
         .desc = {
@@ -555,4 +560,11 @@ void aos_app_pomodoro_get(aos_app_t *app)
         .hide    = hide,
         .tick    = tick,
     };
+    return true;
 }
+
+/* PocketOS Beta 1.1: a module on the card since Beta 1.1, no longer built
+ * into the firmware (docs/BETA11-REPORT.md). Same id as the built-in app it
+ * was, so the launcher files it in the same category and keeps it in the
+ * favourites. */
+AOS_APP_ENTRY(pomodoro_init);

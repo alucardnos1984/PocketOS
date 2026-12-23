@@ -8,7 +8,13 @@
  * special case in the code, which is where the mistake always creeps in.
  *
  * The screen is a sibling of the calculator's: round keypad, display on the
- * right, Spanish decimal comma.
+ * right, a decimal point (PocketOS is English only).
+ *
+ * Single precision since Beta 1.1. As a card module it can only call what
+ * the firmware lends (aos_symbols.c), and that has no double-precision
+ * arithmetic: lending it would change the compatibility identifier. A float
+ * holds about seven significant figures, so that is what is shown. The
+ * factors below stay written out in full; the compiler rounds them.
  *
  * The units are picked from a full-screen list and not from a roller, which
  * was the original idea. An lv_roller decides its own height from the font and
@@ -18,7 +24,12 @@
  * The list, besides, fits the whole name: "nudo" is understood and "kn" is
  * not.
  */
-#include "aos_apps.h"
+/* The settings stay in the NVS, under the keys the built-in app used, so
+ * nothing saved before Beta 1.1 is lost: a card app would otherwise keep
+ * them in <card>/data/<name>.prefs (aos_hal.h, AOS_APP_STORE_ID). */
+#undef AOS_APP_STORE_ID
+
+#include "aos_app.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
 #include "aos_ui.h"
@@ -63,8 +74,8 @@
 typedef struct {
     const char *sym;        /* what goes on the roller: short */
     const char *full;       /* the whole name, below the number */
-    double      factor;     /* base = v * factor + offset */
-    double      offset;
+    float       factor;     /* base = v * factor + offset */
+    float       offset;
 } unit_t;
 
 typedef struct {
@@ -81,70 +92,70 @@ typedef struct {
  * kB, m/s) is NOT: it is SI notation, the same in every language, and
  * translating it would only invite mistakes. */
 static const family_t FAMILY[] = {
-    { N_("Longitud"), 9, {
-        { "mm",  N_("milimetro"),     0.001,        0 },
-        { "cm",  N_("centimetro"),    0.01,         0 },
-        { "m",   N_("metro"),         1.0,          0 },
-        { "km",  N_("kilometro"),     1000.0,       0 },
-        { "in",  N_("pulgada"),       0.0254,       0 },
-        { "ft",  N_("pie"),           0.3048,       0 },
-        { "yd",  N_("yarda"),         0.9144,       0 },
-        { "mi",  N_("milla"),         1609.344,     0 },
-        { "nmi", N_("milla naut."),   1852.0,       0 },
+    { N_("Length"), 9, {
+        { "mm",  N_("millimetre"),     0.001,        0 },
+        { "cm",  N_("centimetre"),    0.01,         0 },
+        { "m",   N_("metre"),         1.0,          0 },
+        { "km",  N_("kilometre"),     1000.0,       0 },
+        { "in",  N_("inch"),       0.0254,       0 },
+        { "ft",  N_("foot"),           0.3048,       0 },
+        { "yd",  N_("yard"),         0.9144,       0 },
+        { "mi",  N_("mile"),         1609.344,     0 },
+        { "nmi", N_("naut. mile"),   1852.0,       0 },
     } },
-    { N_("Masa"), 7, {
-        { "mg",  N_("miligramo"),     0.000001,     0 },
-        { "g",   N_("gramo"),         0.001,        0 },
-        { "kg",  N_("kilogramo"),     1.0,          0 },
-        { "t",   N_("tonelada"),      1000.0,       0 },
-        { "oz",  N_("onza"),          0.028349523125, 0 },
-        { "lb",  N_("libra"),         0.45359237,   0 },
+    { N_("Mass"), 7, {
+        { "mg",  N_("milligram"),     0.000001,     0 },
+        { "g",   N_("gram"),         0.001,        0 },
+        { "kg",  N_("kilogram"),     1.0,          0 },
+        { "t",   N_("tonne"),      1000.0,       0 },
+        { "oz",  N_("ounce"),          0.028349523125, 0 },
+        { "lb",  N_("pound"),         0.45359237,   0 },
         { "st",  N_("stone"),         6.35029318,   0 },
     } },
-    { N_("Temperatura"), 3, {
+    { N_("Temperature"), 3, {
         { "C",   N_("Celsius"),       1.0,          0.0 },
         { "F",   N_("Fahrenheit"),    5.0 / 9.0,   -160.0 / 9.0 },
         { "K",   N_("Kelvin"),        1.0,         -273.15 },
     } },
-    { N_("Volumen"), 9, {
-        { "ml",  N_("mililitro"),     0.001,        0 },
-        { "cl",  N_("centilitro"),    0.01,         0 },
-        { "l",   N_("litro"),         1.0,          0 },
-        { "m3",  N_("metro cubico"),  1000.0,       0 },
-        { "floz",N_("onza liquida"),  0.0295735295625, 0 },
-        { "cup", N_("taza"),          0.2365882365, 0 },
-        { "pt",  N_("pinta"),         0.473176473,  0 },
-        { "qt",  N_("cuarto"),        0.946352946,  0 },
-        { "gal", N_("galon"),         3.785411784,  0 },
+    { N_("Volume"), 9, {
+        { "ml",  N_("millilitre"),     0.001,        0 },
+        { "cl",  N_("centilitre"),    0.01,         0 },
+        { "l",   N_("litre"),         1.0,          0 },
+        { "m3",  N_("cubic metre"),  1000.0,       0 },
+        { "floz",N_("fluid ounce"),  0.0295735295625, 0 },
+        { "cup", N_("cup"),          0.2365882365, 0 },
+        { "pt",  N_("pint"),         0.473176473,  0 },
+        { "qt",  N_("quart"),        0.946352946,  0 },
+        { "gal", N_("gallon"),         3.785411784,  0 },
     } },
-    { N_("Velocidad"), 5, {
-        { "m/s", N_("metro/segundo"), 1.0,          0 },
-        { "km/h",N_("kilometro/hora"),1.0 / 3.6,    0 },
-        { "mph", N_("milla/hora"),    0.44704,      0 },
-        { "ft/s",N_("pie/segundo"),   0.3048,       0 },
-        { "kn",  N_("nudo"),          1852.0 / 3600.0, 0 },
+    { N_("Speed"), 5, {
+        { "m/s", N_("metre/second"), 1.0,          0 },
+        { "km/h",N_("kilometre/hour"),1.0 / 3.6,    0 },
+        { "mph", N_("mile/hour"),    0.44704,      0 },
+        { "ft/s",N_("foot/second"),   0.3048,       0 },
+        { "kn",  N_("knot"),          1852.0 / 3600.0, 0 },
     } },
     { N_("Area"), 9, {
-        { "cm2", N_("centimetro2"),   0.0001,       0 },
-        { "m2",  N_("metro2"),        1.0,          0 },
-        { "ha",  N_("hectarea"),      10000.0,      0 },
-        { "km2", N_("kilometro2"),    1000000.0,    0 },
-        { "in2", N_("pulgada2"),      0.00064516,   0 },
-        { "ft2", N_("pie2"),          0.09290304,   0 },
-        { "yd2", N_("yarda2"),        0.83612736,   0 },
+        { "cm2", N_("centimetre2"),   0.0001,       0 },
+        { "m2",  N_("metre2"),        1.0,          0 },
+        { "ha",  N_("hectare"),      10000.0,      0 },
+        { "km2", N_("kilometre2"),    1000000.0,    0 },
+        { "in2", N_("inch2"),      0.00064516,   0 },
+        { "ft2", N_("foot2"),          0.09290304,   0 },
+        { "yd2", N_("yard2"),        0.83612736,   0 },
         { "ac",  N_("acre"),          4046.8564224, 0 },
-        { "mi2", N_("milla2"),        2589988.110336, 0 },
+        { "mi2", N_("mile2"),        2589988.110336, 0 },
     } },
-    { N_("Presion"), 7, {
+    { N_("Pressure"), 7, {
         { "Pa",  N_("pascal"),        1.0,          0 },
         { "hPa", N_("hectopascal"),   100.0,        0 },
         { "kPa", N_("kilopascal"),    1000.0,       0 },
         { "bar", N_("bar"),           100000.0,     0 },
-        { "atm", N_("atmosfera"),     101325.0,     0 },
+        { "atm", N_("atmosphere"),     101325.0,     0 },
         { "psi", N_("psi"),           6894.757293168, 0 },
-        { "mmHg",N_("mm de mercurio"),133.322387415, 0 },
+        { "mmHg",N_("mm of mercury"),133.322387415, 0 },
     } },
-    { N_("Datos"), 8, {
+    { N_("Data"), 8, {
         { "B",   N_("byte"),          1.0,          0 },
         { "kB",  N_("kilobyte"),      1000.0,       0 },
         { "MB",  N_("megabyte"),      1000000.0,    0 },
@@ -154,22 +165,22 @@ static const family_t FAMILY[] = {
         { "MiB", N_("mebibyte"),      1048576.0,    0 },
         { "GiB", N_("gibibyte"),      1073741824.0, 0 },
     } },
-    { N_("Energia"), 7, {
+    { N_("Energy"), 7, {
         { "J",   N_("joule"),         1.0,          0 },
         { "kJ",  N_("kilojoule"),     1000.0,       0 },
-        { "cal", N_("caloria"),       4.184,        0 },
-        { "kcal",N_("kilocaloria"),   4184.0,       0 },
-        { "Wh",  N_("watt-hora"),     3600.0,       0 },
-        { "kWh", N_("kilowatt-hora"), 3600000.0,    0 },
+        { "cal", N_("calorie"),       4.184,        0 },
+        { "kcal",N_("kilocalorie"),   4184.0,       0 },
+        { "Wh",  N_("watt-hour"),     3600.0,       0 },
+        { "kWh", N_("kilowatt-hour"), 3600000.0,    0 },
         { "BTU", N_("BTU"),           1055.05585262, 0 },
     } },
-    { N_("Tiempo"), 6, {
-        { "ms",  N_("milisegundo"),   0.001,        0 },
-        { "s",   N_("segundo"),       1.0,          0 },
-        { "min", N_("minuto"),        60.0,         0 },
-        { "h",   N_("hora"),          3600.0,       0 },
-        { "d",   N_("dia"),           86400.0,      0 },
-        { "sem", N_("semana"),        604800.0,     0 },
+    { N_("Time"), 6, {
+        { "ms",  N_("millisecond"),   0.001,        0 },
+        { "s",   N_("second"),       1.0,          0 },
+        { "min", N_("minute"),        60.0,         0 },
+        { "h",   N_("hour"),          3600.0,       0 },
+        { "d",   N_("day"),           86400.0,      0 },
+        { "sem", N_("week"),        604800.0,     0 },
     } },
 };
 #define FAMILY_COUNT    ((int)(sizeof(FAMILY) / sizeof(FAMILY[0])))
@@ -208,45 +219,33 @@ static conv_t s_conv;
 /* -------------------------------------------------------------------------- */
 /* Numbers                                                                     */
 
-/* %.9g: it has to be able to show 0,000393701 and 1073741824 alike without
- * inventing zeros or eating digits. */
-static void format_number(double v, char *out, size_t len)
+/* %.7g: seven significant figures, all a float has (see the top). Enough to
+ * show 0.0003937008 and 1609.344 alike. */
+static void format_number(float v, char *out, size_t len)
 {
     if (!isfinite(v)) {
         snprintf(out, len, "---");
         return;
     }
-    snprintf(out, len, "%.9g", v);
-    for (char *p = out; *p; p++) {
-        if (*p == '.') {
-            *p = ',';           /* the Spanish decimal comma */
-        }
-    }
+    snprintf(out, len, "%.7g", (double)v);
 }
 
-static double entry_value(void)
+static float entry_value(void)
 {
     if (s_conv.entry[0] == '\0') {
-        return 0.0;
+        return 0.0f;
     }
-    char buf[ENTRY_MAX + 2];
-    snprintf(buf, sizeof(buf), "%s", s_conv.entry);
-    for (char *p = buf; *p; p++) {
-        if (*p == ',') {
-            *p = '.';           /* strtod expects a full stop */
-        }
-    }
-    double v = strtod(buf, NULL);
+    float v = (float)strtod(s_conv.entry, NULL);
     return s_conv.negative ? -v : v;
 }
 
-static double convert(double v)
+static float convert(float v)
 {
     const family_t *f = &FAMILY[s_conv.family];
     const unit_t *a = &f->unit[s_conv.from];
     const unit_t *b = &f->unit[s_conv.to];
-    double base = v * a->factor + a->offset;
-    if (b->factor == 0.0) {
+    float base = v * a->factor + a->offset;
+    if (b->factor == 0.0f) {
         return NAN;
     }
     return (base - b->offset) / b->factor;
@@ -326,8 +325,8 @@ static void overlay_open(int mode)
 
     s_conv.ov_mode = mode;
     lv_label_set_text(s_conv.ov_title,
-                      mode == 0 ? _("Magnitud") :
-                      mode == 1 ? _("Convertir de") : _("Convertir a"));
+                      mode == 0 ? _("Quantity") :
+                      mode == 1 ? _("Convert from") : _("Convert to"));
 
     for (int i = 0; i < OV_SLOTS; i++) {
         if (i >= count) {
@@ -421,12 +420,12 @@ static void key_cb(lv_event_t *event)
         break;
     }
 
-    case ',':
-        if (len < ENTRY_MAX && !strchr(s_conv.entry, ',')) {
+    case '.':
+        if (len < ENTRY_MAX && !strchr(s_conv.entry, '.')) {
             if (len == 0) {
                 s_conv.entry[len++] = '0';
             }
-            s_conv.entry[len]     = ',';
+            s_conv.entry[len]     = '.';
             s_conv.entry[len + 1] = '\0';
         }
         break;
@@ -606,7 +605,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     key(page, LV_SYMBOL_LOOP, 'S', C_SWAP, 3, 2, 1);
 
     key(page, "0",   '0', C_NUM, 0, 3, 2);      /* the zero takes up two columns */
-    key(page, ",",   ',', C_NUM, 2, 3, 1);
+    key(page, ".",   '.', C_NUM, 2, 3, 1);
     key(page, "+/-", '~', C_FN,  3, 3, 1);
 
     build_overlay();
@@ -648,7 +647,7 @@ static bool back(aos_app_t *self, void *inst)
     return false;
 }
 
-void aos_app_convert_get(aos_app_t *app)
+static bool converter_init(aos_app_t *app)
 {
     *app = (aos_app_t){
         .desc = {
@@ -664,4 +663,11 @@ void aos_app_convert_get(aos_app_t *app)
         .destroy = destroy,
         .back    = back,
     };
+    return true;
 }
+
+/* PocketOS Beta 1.1: a module on the card since Beta 1.1, no longer built
+ * into the firmware (docs/BETA11-REPORT.md). Same id as the built-in app it
+ * was, so the launcher files it in the same category and keeps it in the
+ * favourites. */
+AOS_APP_ENTRY(converter_init);

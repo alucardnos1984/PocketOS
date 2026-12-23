@@ -103,7 +103,6 @@ static const cat_entry_t TABLE[] = {
     { "aos.convert",     AOS_SHELL_CAT_TOOLS, 0 },
     { "aos.flashlight",  AOS_SHELL_CAT_TOOLS, 0 },
     { "aos.level",       AOS_SHELL_CAT_TOOLS, 0 },
-    { "aos.pato",        AOS_SHELL_CAT_TOOLS, 0 },
     { "aos.pcremote",    AOS_SHELL_CAT_TOOLS, 0 },
     { "aos.chessclock",  AOS_SHELL_CAT_TOOLS, 0 },
     { "aos.clima",       AOS_SHELL_CAT_TOOLS, 0 },
@@ -152,6 +151,7 @@ static const cat_entry_t TABLE[] = {
     { "demo.claudito",   AOS_SHELL_CAT_LIVE, 0 },
     { "demo.criaturas",  AOS_SHELL_CAT_LIVE, 0 },
     { "demo.respirar",   AOS_SHELL_CAT_LIVE, 0 },
+    { "aos.pato",        AOS_SHELL_CAT_LIVE, 0 },   /* Rubber Duck (D-4) */
 
     /* Settings */
     { "aos.settings",    AOS_SHELL_CAT_SETTINGS, 0 },

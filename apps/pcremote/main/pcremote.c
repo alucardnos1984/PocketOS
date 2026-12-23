@@ -38,7 +38,12 @@
  * accelerometer's roll when its switch is on (here an angle IS the right
  * thing: a bend is a position, the wrist level is the centre).
  */
-#include "aos_apps.h"
+/* The settings stay in the NVS, under the keys the built-in app used, so
+ * nothing saved before Beta 1.1 is lost: a card app would otherwise keep
+ * them in <card>/data/<name>.prefs (aos_hal.h, AOS_APP_STORE_ID). */
+#undef AOS_APP_STORE_ID
+
+#include "aos_app.h"
 #include "aos_i18n.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
@@ -100,7 +105,7 @@ static void key_cb(lv_event_t *event)
 {
     const char *name = lv_event_get_user_data(event);
     if (!aos_hal_usb_key(name)) {
-        aos_ui_toast(_("Sin teclado USB"), 1400);
+        aos_ui_toast(_("No USB keyboard"), 1400);
         return;
     }
     aos_hal_beep(1400, 15);
@@ -110,7 +115,7 @@ static void enable_cb(lv_event_t *event)
 {
     (void)event;
     if (!aos_hal_usb_mode_set(AOS_HAL_USB_KEYS)) {
-        aos_ui_toast(_("El USB esta cambiando de modo"), 1400);
+        aos_ui_toast(_("USB is switching modes"), 1400);
     }
 }
 
@@ -220,7 +225,7 @@ static void pad_btn_cb(lv_event_t *event)
         s_pc.pad_buttons &= ~what;
     }
     if (!aos_hal_usb_gamepad(s_pc.pad_x, s_pc.pad_y, s_pc.pad_hat, s_pc.pad_buttons) && down) {
-        aos_ui_toast(_("Sin gamepad USB"), 1200);
+        aos_ui_toast(_("No USB gamepad"), 1200);
     }
 }
 
@@ -307,7 +312,7 @@ static void midi_key_cb(lv_event_t *event)
         if (s_pc.note_held >= 0) aos_hal_usb_midi_note(s_pc.note_held, 0, false);
         s_pc.note_held = note;
         if (!aos_hal_usb_midi_note(note, 100, true)) {
-            aos_ui_toast(_("Sin puerto MIDI"), 1200);
+            aos_ui_toast(_("No MIDI port"), 1200);
         }
     } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
         if (s_pc.note_held == note) {
@@ -475,7 +480,7 @@ static void mouse_close_cb(lv_event_t *event) { (void)event; mouse_show(false); 
 static void mouse_gain_label(void)
 {
     char buf[24];
-    snprintf(buf, sizeof(buf), "%s %d", _("Vel."), s_pc.gain);
+    snprintf(buf, sizeof(buf), "%s %d", _("Speed"), s_pc.gain);
     lv_label_set_text(lv_obj_get_child(s_pc.mouse_gain, 0), buf);
 }
 
@@ -523,16 +528,16 @@ static void refresh(lv_timer_t *timer)
     char buf[96];
 
     if (aos_hal_usb_busy()) {
-        snprintf(buf, sizeof(buf), LV_SYMBOL_REFRESH "  %s", _("cambiando..."));
+        snprintf(buf, sizeof(buf), LV_SYMBOL_REFRESH "  %s", _("switching..."));
         lv_obj_set_style_text_color(s_pc.status, AOS_C_ORANGE, 0);
     } else if (ready) {
-        snprintf(buf, sizeof(buf), LV_SYMBOL_USB "  %s", _("teclado y red USB listos"));
+        snprintf(buf, sizeof(buf), LV_SYMBOL_USB "  %s", _("USB keyboard and network ready"));
         lv_obj_set_style_text_color(s_pc.status, AOS_C_ACCENT, 0);
     } else if (mode == AOS_HAL_USB_KEYS) {
-        snprintf(buf, sizeof(buf), LV_SYMBOL_USB "  %s", _("esperando a la computadora"));
+        snprintf(buf, sizeof(buf), LV_SYMBOL_USB "  %s", _("waiting for the computer"));
         lv_obj_set_style_text_color(s_pc.status, AOS_C_ORANGE, 0);
     } else {
-        snprintf(buf, sizeof(buf), LV_SYMBOL_CLOSE "  %s", _("teclado USB apagado"));
+        snprintf(buf, sizeof(buf), LV_SYMBOL_CLOSE "  %s", _("USB keyboard off"));
         lv_obj_set_style_text_color(s_pc.status, AOS_C_DIM, 0);
     }
     lv_label_set_text(s_pc.status, buf);
@@ -553,13 +558,13 @@ static void refresh(lv_timer_t *timer)
     if (!ready) {
         /* Two different reasons, two different things to do. */
         if (mode == AOS_HAL_USB_KEYS) {
-            lv_label_set_text(s_pc.off_text, _("Conecta el reloj a la computadora con el cable USB"));
+            lv_label_set_text(s_pc.off_text, _("Plug the device into the computer with the USB cable"));
             lv_obj_add_flag(s_pc.off_button, LV_OBJ_FLAG_HIDDEN);
         } else {
             lv_label_set_text(s_pc.off_text,
                               mode == AOS_HAL_USB_DISK
-                                  ? _("El puerto esta en modo disco. Pasarlo a teclado saca la tarjeta de la computadora.")
-                                  : _("El puerto USB es la consola. Como teclado, el reloj es ademas una red: el portal en http://192.168.7.1"));
+                                  ? _("The port is in disk mode. Switching to keyboard takes the card away from the computer.")
+                                  : _("The USB port is the console. As a keyboard the device is a network too: the portal at http://192.168.7.1"));
             lv_obj_remove_flag(s_pc.off_button, LV_OBJ_FLAG_HIDDEN);
         }
     }
@@ -595,12 +600,12 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     /* slides: page up / page down move Keynote and PowerPoint; "b" blanks */
     key_button(s_pc.pad, LV_SYMBOL_LEFT,  AOS_C_CARD2, "pgup", NW(8, 30),    108, NW(108, 150), 46);
     key_button(s_pc.pad, LV_SYMBOL_RIGHT, AOS_C_CARD2, "pgdn", NW(124, 188), 108, NW(108, 150), 46);
-    key_button(s_pc.pad, _("Pantalla negra"), AOS_C_CARD2, "b", NW(8, 30), 162, NW(224, 150), 46);
+    key_button(s_pc.pad, _("Black screen"), AOS_C_CARD2, "b", NW(8, 30), 162, NW(224, 150), 46);
     key_button(s_pc.pad, "cmd + tab", AOS_C_CARD2, "cmd+tab", NW(8, 188), NW(216, 162), NW(224, 150), 46);
 
     /* the three keys every dialog wants */
     key_button(s_pc.pad, "esc",     AOS_C_CARD2, "esc",    NW(8, 30),    NW(270, 216), NW(70, 96), 46);
-    key_button(s_pc.pad, _("espacio"), AOS_C_CARD2, "space", NW(85, 136), NW(270, 216), NW(70, 96), 46);
+    key_button(s_pc.pad, _("space"), AOS_C_CARD2, "space", NW(85, 136), NW(270, 216), NW(70, 96), 46);
     key_button(s_pc.pad, LV_SYMBOL_OK, AOS_C_ACCENT, "enter", NW(162, 242), NW(270, 216), NW(70, 96), 46);
 
     /* the other three faces */
@@ -638,7 +643,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
         pad_button(s_pc.pad_face, "Start", g, 1u << 11, NW(118, 188), NW(146, 178), NW(64, 92), 40);
         pad_button(s_pc.pad_face, "R",  g, 1u << 7, NW(186, 290), NW(146, 178), NW(50, 70), 40);
     }
-    lv_obj_t *center = aos_button(s_pc.pad_face, _("Centrar"), AOS_C_CARD2, pad_center_cb, NULL);
+    lv_obj_t *center = aos_button(s_pc.pad_face, _("Centre"), AOS_C_CARD2, pad_center_cb, NULL);
     lv_obj_set_size(center, NW(108, 96), 44);
     lv_obj_align(center, LV_ALIGN_TOP_LEFT, NW(8, 16), NW(200, 236));
     {
@@ -647,7 +652,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
         lv_obj_set_size(row, NW(100, 110), 44);
         lv_obj_align(row, LV_ALIGN_TOP_LEFT, NW(128, 122), NW(200, 236));
         lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_t *lbl = aos_label(row, _("Inclinar"), aos_font_small, AOS_C_TEXT);
+        lv_obj_t *lbl = aos_label(row, _("Tilt"), aos_font_small, AOS_C_TEXT);
         lv_obj_align(lbl, LV_ALIGN_LEFT_MID, 0, 0);
         lv_obj_t *sw = lv_switch_create(row);
         lv_obj_set_size(sw, 44, 24);
@@ -655,7 +660,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
         lv_obj_set_style_bg_color(sw, AOS_C_GREEN, LV_PART_INDICATOR | LV_STATE_CHECKED);
         lv_obj_add_event_cb(sw, pad_tilt_cb, LV_EVENT_VALUE_CHANGED, NULL);
     }
-    lv_obj_t *pad_back = aos_button(s_pc.pad_face, _("Teclas"), AOS_C_ACCENT, pad_close_cb, NULL);
+    lv_obj_t *pad_back = aos_button(s_pc.pad_face, _("Keys"), AOS_C_ACCENT, pad_close_cb, NULL);
     lv_obj_set_size(pad_back, NW(224, 110), 44);
     lv_obj_align(pad_back, LV_ALIGN_TOP_LEFT, NW(8, 242), NW(252, 236));
     lv_obj_add_flag(s_pc.pad_face, LV_OBJ_FLAG_HIDDEN);
@@ -709,7 +714,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
         lv_obj_set_style_bg_color(sw, AOS_C_GREEN, LV_PART_INDICATOR | LV_STATE_CHECKED);
         lv_obj_add_event_cb(sw, midi_bend_cb, LV_EVENT_VALUE_CHANGED, NULL);
     }
-    lv_obj_t *midi_back = aos_button(s_pc.midi, _("Teclas"), AOS_C_ACCENT, midi_close_cb, NULL);
+    lv_obj_t *midi_back = aos_button(s_pc.midi, _("Keys"), AOS_C_ACCENT, midi_close_cb, NULL);
     lv_obj_set_size(midi_back, NW(224, 308), 46);
     lv_obj_align(midi_back, LV_ALIGN_TOP_LEFT, NW(8, 30), NW(290, 240));
     lv_obj_add_flag(s_pc.midi, LV_OBJ_FLAG_HIDDEN);
@@ -737,7 +742,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_obj_remove_flag(touch, LV_OBJ_FLAG_SCROLLABLE);
     /* FAST_TAP: a double click is two taps, and the computer times it */
     aos_gesture_attach(touch, AOS_GESTURE_FLAG_FAST_TAP, tp_gesture_cb, NULL);
-    lv_obj_t *hint = aos_label(touch, _("Inclina el reloj o desliza el dedo.\nToca: clic. Dos dedos: scroll,\nzoom y clic derecho."),
+    lv_obj_t *hint = aos_label(touch, _("Tilt the device or slide a finger.\nTap: click. Two fingers: scroll,\nzoom and right click."),
                                aos_font_small, AOS_C_DIM);
     lv_obj_set_width(hint, AOS_SCREEN_W - 70);
     lv_label_set_long_mode(hint, LV_LABEL_LONG_MODE_WRAP);
@@ -748,13 +753,13 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     /* narrow: two switches a row, then the third, then speed and back */
     mouse_switch(s_pc.mouse, _("Inv X"), "pc_mouse_invx", s_pc.inv_x, NW(8, 30), 184);
     mouse_switch(s_pc.mouse, _("Inv Y"), "pc_mouse_invy", s_pc.inv_y, NW(124, 134), 184);
-    mouse_switch(s_pc.mouse, _("Ejes"),  "pc_mouse_xy",   s_pc.swap_xy, NW(8, 238), NW(226, 184));
+    mouse_switch(s_pc.mouse, _("Axes"),  "pc_mouse_xy",   s_pc.swap_xy, NW(8, 238), NW(226, 184));
 
     s_pc.mouse_gain = aos_button(s_pc.mouse, "", AOS_C_CARD2, mouse_gain_cb, NULL);
     lv_obj_set_size(s_pc.mouse_gain, NW(108, 120), 46);
     lv_obj_align(s_pc.mouse_gain, LV_ALIGN_TOP_LEFT, NW(8, 30), NW(276, 240));
     mouse_gain_label();
-    lv_obj_t *back = aos_button(s_pc.mouse, _("Teclas"), AOS_C_ACCENT, mouse_close_cb, NULL);
+    lv_obj_t *back = aos_button(s_pc.mouse, _("Keys"), AOS_C_ACCENT, mouse_close_cb, NULL);
     lv_obj_set_size(back, NW(108, 170), 46);
     lv_obj_align(back, LV_ALIGN_TOP_LEFT, NW(124, 168), NW(276, 240));
     lv_obj_add_flag(s_pc.mouse, LV_OBJ_FLAG_HIDDEN);
@@ -772,7 +777,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     lv_obj_set_style_text_align(s_pc.off_text, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(s_pc.off_text, LV_ALIGN_TOP_MID, 0, 60);
 
-    s_pc.off_button = aos_button(s_pc.off, _("Activar teclado USB"), AOS_C_ACCENT, enable_cb, NULL);
+    s_pc.off_button = aos_button(s_pc.off, _("Turn on USB keyboard"), AOS_C_ACCENT, enable_cb, NULL);
     lv_obj_set_size(s_pc.off_button, AOS_SCREEN_W - NW(24, 90), 56);
     if (PC_NARROW) {
         lv_obj_set_style_text_font(lv_obj_get_child(s_pc.off_button, 0), aos_font_small, 0);
@@ -822,7 +827,7 @@ static bool button(aos_app_t *self, void *inst, int action)
     return false;
 }
 
-void aos_app_pcremote_get(aos_app_t *app)
+static bool pcremote_init(aos_app_t *app)
 {
     *app = (aos_app_t){
         .desc = {
@@ -837,4 +842,11 @@ void aos_app_pcremote_get(aos_app_t *app)
         .destroy = destroy,
         .button  = button,
     };
+    return true;
 }
+
+/* PocketOS Beta 1.1: a module on the card since Beta 1.1, no longer built
+ * into the firmware (docs/BETA11-REPORT.md). Same id as the built-in app it
+ * was, so the launcher files it in the same category and keeps it in the
+ * favourites. */
+AOS_APP_ENTRY(pcremote_init);

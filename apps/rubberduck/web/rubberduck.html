@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AmoledOS - Pato goma</title>
+<title>PocketOS - Rubber Duck</title>
 <link rel="stylesheet" href="/aos.css">
 <style>
   /* La lista de scripts guardados en la tarjeta. */
@@ -65,7 +65,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1 data-t="titulo">Pato goma</h1></div>
+  <div class="top"><h1 data-t="titulo">Rubber Duck</h1></div>
   <p class="sub" data-t="bajada">Los scripts de teclado y mouse que el reloj puede
      ejecutar por USB en la computadora. Se guardan en la tarjeta; en el reloj los
      elegís y confirmás antes de que se envíe nada.</p>
@@ -139,21 +139,21 @@
      los lee al abrir. No pongas contraseñas: cualquier computadora lee lo que escribe
      un teclado USB.</footer>
   <footer data-t="descargo" style="margin-top:10px">Esta app es sólo con fines educativos y
-     demostrativos de las capacidades HID del ESP32-S3 en AmoledOS. No nos hacemos responsables
+     demostrativos de las capacidades HID del ESP32-S3 en PocketOS. No nos hacemos responsables
      de los scripts que ejecuten terceros ni de los malos usos que le puedan dar.</footer>
 </div>
 
 <script src="/aos.js"></script>
 <script>
 /* El formato .pato es el contrato entre esta pagina y el firmware
-   (components/aos_apps/aos_app_pato.c). Escrito en los dos lados a proposito:
+   (apps/rubberduck/main/rubberduck.c). Escrito en los dos lados a proposito:
    el firmware solo guarda y devuelve bytes por /api/upload y /api/download. */
 const DIR = "pato";
 const $ = aos.$;
 
 const TR = {
   en: {
-    titulo: "Pato goma",
+    titulo: "Rubber Duck",
     bajada: "The keyboard-and-mouse scripts the device can play over USB onto the computer. " +
             "They live on the card; on the device you pick one and confirm before anything is sent.",
     h_scripts: "Scripts", btn_nuevo: "New script",
@@ -170,7 +170,7 @@ const TR = {
     pie: "The .pato files live in /pato on the card. The device app reads them when it opens. " +
          "Do not put passwords in them: any computer reads whatever a USB keyboard types.",
     descargo: "This app is for educational purposes only, to demonstrate the HID capabilities of the " +
-              "ESP32-S3 in AmoledOS. We take no responsibility for the scripts third parties run with it " +
+              "ESP32-S3 in PocketOS. We take no responsibility for the scripts third parties run with it " +
               "or for any misuse they may put it to.",
     op_string: "Type", op_key: "Key", op_delay: "Wait", op_mouse: "Mouse",
     op_scroll: "Scroll", op_click: "Click", op_repeat: "Repeat", op_com: "Comment", op_raw: "Other",

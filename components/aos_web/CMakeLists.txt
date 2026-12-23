@@ -16,7 +16,7 @@ idf_component_register(
     # the pages of the card's apps (clima, radio, mapas...) are not here: each
     # lives in its app, apps/<app>/web/<app>.html, and is served from the card
     EMBED_TXTFILES "portal.html" "wifi.html" "red.html"
-                   "ap.html" "pato.html" "usb.html" "iconos.html"
+                   "ap.html" "usb.html" "iconos.html"
                    "inicio.html" "ajustes.html" "pantalla.html" "registro.html" "alarmas.html"
                    "aos.css" "aos.js" "menu.html" "aic.js" "glifos.js" "tienda.html"
 )
