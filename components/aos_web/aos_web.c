@@ -4243,8 +4243,10 @@ static const httpd_uri_t ROUTES[] = {
         { .uri = "/api/status",  .method = HTTP_GET,  .handler = status_handler },
         { .uri = "/api/pmu",     .method = HTTP_GET,  .handler = pmu_handler },
         { .uri = "/api/mem",     .method = HTTP_GET,  .handler = aos_mem_handler },
+#ifdef CONFIG_POCKETOS_DEV_BENCHMARKS
         { .uri = "/api/jpegbench", .method = HTTP_GET, .handler = aos_jpegbench_handler },
         { .uri = "/api/h264bench", .method = HTTP_GET, .handler = aos_h264bench_handler },
+#endif
         { .uri = "/api/imu",     .method = HTTP_GET,  .handler = aos_imu_dump_handler },
         { .uri = "/api/link",    .method = HTTP_GET,  .handler = aos_link_handler },
         { .uri = "/api/ble",     .method = HTTP_GET,  .handler = aos_ble_api_handler },

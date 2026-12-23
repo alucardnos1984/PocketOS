@@ -69,3 +69,20 @@ menu "PocketOS phone integration"
             compatibility identifier do not change.
 
 endmenu
+
+menu "PocketOS development"
+
+    config POCKETOS_DEV_BENCHMARKS
+        bool "Developer benchmarks in the portal (/api/jpegbench, /api/h264bench)"
+        default n
+        help
+            The JPEG and H.264 decoder benchmarks inherited from AmoledOS.
+            They only measure: nothing in PocketOS needs them, and the
+            decoders themselves (photos, wallpapers, video, cameras) are
+            built in either way. Off in normal builds (Beta 1.1, decision
+            D-7). To build them, add the overlay sdkconfig.bench:
+                idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
+            in a build directory of its own (docs/BETA11-REPORT.md).
+
+endmenu
+

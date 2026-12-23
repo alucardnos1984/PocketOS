@@ -1,5 +1,9 @@
-# Beta 1.1: the radio's station editor only on a board with audio output (D-2).
-set(_aos_web_srcs "aos_web.c" "aos_web_access.c" "aos_log.c" "aos_mem.c" "aos_jpegbench.c" "aos_h264bench.c" "aos_player_api.c" "aos_ble_api.c" "aos_store.c")
+# Beta 1.1: the developer benchmarks only with POCKETOS_DEV_BENCHMARKS (D-7),
+# the radio's station editor only on a board with audio output (D-2).
+set(_aos_web_srcs "aos_web.c" "aos_web_access.c" "aos_log.c" "aos_mem.c" "aos_jpegbench.c" "aos_player_api.c" "aos_ble_api.c" "aos_store.c")
+if(CONFIG_POCKETOS_DEV_BENCHMARKS)
+    list(APPEND _aos_web_srcs "aos_h264bench.c")   # aos_jpegbench.c gates its own
+endif()
 if(CONFIG_AOS_BOARD_HAS_AUDIO_OUT)
     list(APPEND _aos_web_srcs "aos_radio_api.c")
 endif()

@@ -26,6 +26,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "sdkconfig.h"
 #include "esp_jpeg_dec.h"
 
 #include "aos_hal.h"
@@ -57,6 +58,10 @@ static bool query_str(httpd_req_t *req, const char *key, char *out, size_t len)
     return httpd_query_key_value(query, key, out, len) == ESP_OK;
 }
 
+/* Beta 1.1 (D-7): only in a developer build (CONFIG_POCKETOS_DEV_BENCHMARKS,
+ * sdkconfig.bench). /api/imu and /api/link below are not benchmarks and are
+ * always built. The decoder itself is the firmware's either way. */
+#ifdef CONFIG_POCKETOS_DEV_BENCHMARKS
 esp_err_t aos_jpegbench_handler(httpd_req_t *req)
 {
     char name[64];
@@ -239,6 +244,7 @@ esp_err_t aos_jpegbench_handler(httpd_req_t *req)
     httpd_resp_send(req, out, len);
     return ESP_OK;
 }
+#endif  /* CONFIG_POCKETOS_DEV_BENCHMARKS */
 
 /* GET /api/imu: the last minute of the accelerometer as CSV
  * (t_ms,ax,ay,az,steps), 25 Hz, milli-g. Walk a counted number of steps

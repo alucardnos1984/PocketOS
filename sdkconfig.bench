@@ -1,0 +1,4 @@
+# Overlay for a developer build with the JPEG and H.264 benchmarks
+# (Beta 1.1, D-7). Never for a release. Use a build directory of its own:
+#   idf.py -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
+CONFIG_POCKETOS_DEV_BENCHMARKS=y
