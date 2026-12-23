@@ -107,14 +107,14 @@ The rows with a REMOVE of 0 are deliberate: see the rule above.
 
 | Face | Class | Notes |
 | --- | --- | --- |
-| minimal | **CONVERT** → the Minimal lock screen | The only built-in lock screen. Redrawn to the brief: lock icon, large clock, date, power line, swipe up. |
-| analog, binary, digital, flip, nixie, rings | **REVIEW** | The brief keeps only Minimal in the firmware. All six can still be chosen, under "Clock styles (built-in)". See D-3. |
+| minimal | **CONVERT** → the Minimal lock screen | The only built-in lock screen. Redrawn to the brief: lock icon, large clock, date, power line, swipe up. **Done** (docs/LOCKSCREEN.md); the first start of Beta 1.1 switches to it once. |
+| analog, binary, digital, flip, nixie, rings | **REVIEW** | The brief keeps only Minimal in the firmware. All six can still be chosen, in Settings → Display → Lock screen. See D-3. |
 
 ### Face management
 
 | Part | Class | Notes |
 | --- | --- | --- |
-| Watchface picker (long press on the face) | **REMOVE from navigation** | Redundant: Personalization chooses the lock screen. The code stays. |
+| Watchface picker (long press or double tap on the face) | **REMOVE from navigation** | **Done**: neither gesture opens it now. Settings → Display → Lock screen opens it. The code stays. |
 | "Watchfaces (internal memory)" in About | **CONVERT** | Becomes a line in the System Monitor's storage section. |
 | Faces copied from the card into the internal SPIFFS | KEEP | That is how a face runs today. |
 

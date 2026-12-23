@@ -159,6 +159,14 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
   - The exported functions are unchanged, so the symbol table and the compatibility identifier are too.
   - Details: [docs/LAUNCHER.md](docs/LAUNCHER.md).
 - **"Device", not "watch".** The English texts on the screen, in the card modules' catalogues and in the portal called PocketOS "the watch": 45 catalogue entries and 106 portal texts now say "device". The BLE scanner's names for other people's devices ("Watch", "Sports watch") stay. The Spanish source strings are unchanged, so nothing a module looks up changes.
+- **The Minimal lock screen.** On black: a small lock, a large clock, the date, "USB Powered" or the battery %, and "Swipe up to unlock".
+  - The 12- or 24-hour clock follows the `clock24` setting.
+  - Dimmed, it turns grey, hides the hint, redraws once a minute and shifts by up to 4 px each minute to spread pixel wear. The dimmed brightness and both timeouts are separate settings, as before.
+  - The first start of Beta 1.1 switches the lock screen to Minimal once. A later choice is kept.
+  - A double tap or a long press no longer opens the design list; it is in Settings → Display → Lock screen.
+  - The touch that wakes the screen still only wakes it, so a swipe on a dark screen does not unlock.
+  - The raise-to-wake texts no longer mention a wrist.
+  - Details, including what locking costs in power and how it differs from night deep sleep: [docs/LOCKSCREEN.md](docs/LOCKSCREEN.md).
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 

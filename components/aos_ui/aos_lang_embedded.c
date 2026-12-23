@@ -14,6 +14,8 @@
 #include "aos_lang_embedded.h"
 
 static const char blob_en__sistema_lang[] =
+    "Pantalla de bloqueo\tLock screen\n"
+    "Desliza hacia arriba para desbloquear\tSwipe up to unlock\n"
     "Todavía no hay apps aquí\tNo apps here yet\n"
     "Las apps se ordenan en las ocho categorías de la pantalla de inicio. Cuáles se ocultan y en qué orden aparecen se elige en el portal.\tApps are sorted into the eight categories of the home screen. Which apps are hidden, and their order, is set in the portal.\n"
     "Abrir en el portal\tOpen in the portal\n"
@@ -517,7 +519,7 @@ static const char blob_en__sistema_lang[] =
     "Esfera\tWatch face\n"
     "la hora sigue a la vista, tenue, con la pantalla atenuada\tthe time stays in view, faint, while the screen is dimmed\n"
     "Levantar la muñeca\tRaise to wake\n"
-    "girar la muñeca hacia vos enciende la pantalla\tturning your wrist towards you lights the screen\n"
+    "girar la muñeca hacia vos enciende la pantalla\ttilting the device towards you lights the screen\n"
     "BRILLO ATENUADA\tDIMMED BRIGHTNESS\n"
     "nunca\tnever\n"
     "SE ATENUA DESPUES DE\tDIMS AFTER\n"
@@ -1695,7 +1697,7 @@ static const char blob_en_aos_remoto_lang[] =
     "boca abajo\tface down\n"
     "poner la placa de pie\tstand the board upright\n"
     "girar - soltar para fijar\tturn - release to set\n"
-    "mantener y girar la muneca\thold and turn your wrist\n"
+    "mantener y girar la muneca\thold and tilt the device\n"
     "Remoto\tRemote\n"
     "Todavia no esta configurado.\\n\\nAbri desde la compu\\n\\n  http://%s/remoto\\n\\ny arma ahi las paginas, los botones y los gestos.\\n\\n%s%s\\n%s\tNot set up yet.\\n\\nOpen from your computer\\n\\n  http://%s/remoto\\n\\nand build the pages, buttons and gestures there.\\n\\n%s%s\\n%s\n"
     "<ip de la placa>\t<board ip>\n"

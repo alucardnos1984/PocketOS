@@ -685,9 +685,11 @@ static void host_event_cb(lv_event_t *event)
                       LV_ABS(p.x - s_tap_at.x) < DOUBLE_TAP_PX &&
                       LV_ABS(p.y - s_tap_at.y) < DOUBLE_TAP_PX;
         if (second) {
+            /* PocketOS: a double tap on the lock screen no longer opens the
+             * face picker (a pocket brushes it); the lock screen is chosen in
+             * Settings > Display > Lock screen. */
             s_tap_ms = 0;
             tap_cancel();
-            aos_watchface_open_picker();
             break;
         }
         s_tap_ms = now;
@@ -704,10 +706,10 @@ static void host_event_cb(lv_event_t *event)
         if (aos_watchface_picker_visible()) {
             break;
         }
-        if (face_takes_touch() && s_cur.touch(s_ctx, AOS_FACE_TOUCH_LONG, p.x, p.y)) {
-            break;
+        if (face_takes_touch()) {
+            (void)s_cur.touch(s_ctx, AOS_FACE_TOUCH_LONG, p.x, p.y);
         }
-        aos_watchface_open_picker();
+        /* PocketOS: and neither does a long press (see above) */
         break;
 
     default:
@@ -737,9 +739,20 @@ lv_obj_t *aos_watchface_create(lv_obj_t *parent)
 
     register_builtin_once();
 
+    /* PocketOS (docs/LOCKSCREEN.md): the lock screen is Minimal. The first
+     * start of Beta 1.1 moves a saved AmoledOS face to it, once ("ls" = 1
+     * marks it done); after that the owner's own choice, from Settings or
+     * the portal, is kept. With no choice saved, Minimal. */
     char saved[24];
-    int index = 0;
-    if (aos_hal_pref_get_str("face", saved, sizeof(saved))) {
+    int index = index_of("minimal");
+    if (index < 0) {
+        index = 0;
+    }
+    int32_t moved = 0;
+    if (!aos_hal_pref_get_i32("ls", &moved) || moved < 1) {
+        aos_hal_pref_set_str("face", "minimal");
+        aos_hal_pref_set_i32("ls", 1);
+    } else if (aos_hal_pref_get_str("face", saved, sizeof(saved))) {
         int found = index_of(saved);
         if (found >= 0) {
             index = found;

@@ -167,15 +167,6 @@ static void volume_cb(lv_event_t *event)
     aos_hal_beep(1000, 40);
 }
 
-static void style_cb(lv_event_t *event)
-{
-    aos_launcher_style_t style =
-        (aos_launcher_style_t)(uintptr_t)lv_event_get_user_data(event);
-    aos_ui_launcher_set_style(style);
-    aos_ui_toast(style == AOS_LAUNCHER_LIST ? _("Menu: lista") :
-                 style == AOS_LAUNCHER_GRID ? _("Menu: grilla") : _("Menu: panal"), 1200);
-}
-
 static void face_cb(lv_event_t *event)
 {
     (void)event;
@@ -1449,36 +1440,6 @@ static void usb_refresh(void)
 /* Bluetooth and notifications                                                 */
 /* -------------------------------------------------------------------------- */
 
-/* A "text on the left, switch on the right" row. The two that already existed
- * -always-on and WiFi- are written by hand; from here on there are four more
- * and repeating them would be copying twenty lines four times. */
-static lv_obj_t *switch_row(lv_obj_t *parent, const char *texto, bool puesto,
-                            lv_event_cb_t cb)
-{
-    lv_obj_t *row = lv_obj_create(parent);
-    lv_obj_remove_style_all(row);
-    lv_obj_set_size(row, AOS_SCREEN_W - 70, 44);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN,
-                          LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
-
-    /* The text with a bounded width and line wrapping: in German
-     * "Benachrichtigungen stumm" does not fit on one line beside the switch. */
-    lv_obj_t *lbl = aos_label(row, texto, aos_font_body, AOS_C_TEXT);
-    lv_obj_set_width(lbl, AOS_SCREEN_W - 70 - 66);
-    lv_label_set_long_mode(lbl, LV_LABEL_LONG_MODE_WRAP);
-
-    lv_obj_t *sw = lv_switch_create(row);
-    lv_obj_set_size(sw, 56, 30);
-    lv_obj_set_style_bg_color(sw, AOS_C_GREEN, LV_PART_INDICATOR | LV_STATE_CHECKED);
-    if (puesto) {
-        lv_obj_add_state(sw, LV_STATE_CHECKED);
-    }
-    lv_obj_add_event_cb(sw, cb, LV_EVENT_VALUE_CHANGED, NULL);
-    return sw;
-}
-
 static void bt_box_close(void)
 {
     /* Hand the pairing request back to the system overlay: while this screen
@@ -2656,7 +2617,7 @@ static void build_display(lv_obj_t *p)
 
     lv_obj_t *c = card(p);
     lv_obj_t *face_val = NULL;
-    nav_row(c, NULL, AOS_C_CARD, _("Esfera"), &face_val, face_cb, NULL);
+    nav_row(c, NULL, AOS_C_CARD, _("Pantalla de bloqueo"), &face_val, face_cb, NULL);
     lv_label_set_text(face_val, face_name());
     switch_row2(c, _("Siempre encendido"),
                 _("la hora sigue a la vista, tenue, con la pantalla atenuada"),

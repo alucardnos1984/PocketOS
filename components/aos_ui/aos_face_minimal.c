@@ -1,106 +1,218 @@
 /*
- * AmoledOS - Minimal face: hours and minutes stacked, left-aligned.
+ * PocketOS - the Minimal lock screen (Beta 1.1).
  *
- * It is the kindest one to always-on: nearly the whole screen stays pure
- * black, which on AMOLED is a pixel switched off.
+ * The one lock screen built into the firmware (docs/LOCKSCREEN.md): black, a
+ * small lock at the top, a large digital clock in the middle, the date under
+ * it, the power line near the bottom ("USB Powered" or the battery's
+ * percentage, aos_shell_power.c) and "swipe up to unlock" at the foot.
+ *
+ * Kind to the always-on mode: nearly the whole screen stays black, which on
+ * AMOLED is a pixel switched off. Dimmed, the hint goes, the rest turns grey,
+ * and everything moves a few pixels every minute (pixel shift) so no pixel
+ * stays lit in the same place for hours. Nothing animates: the host calls
+ * refresh() once a minute while dimmed, and this redraws only when the
+ * minute or the power line changes.
+ *
+ * It keeps the id "minimal" of the AmoledOS face it replaces, so a saved
+ * choice of it still finds it.
  */
 #include "aos_watchface.h"
 #include "aos_theme.h"
 #include "aos_i18n.h"
 #include "aos_hal.h"
+#include "aos_shell.h"
 
 #include <stdio.h>
 #include <string.h>
 
+#define TIME_SCALE      420     /* 48 px digits at 1.64x: "00:00" ~210 px */
+#define POWER_EVERY_MS  10000   /* the power line is read this often, lit */
+
+/* The pixel shift's path: eight places within 4 px of the centre, one per
+ * minute, so each comes back every eight minutes. */
+static const int8_t SHIFT[8][2] = {
+    { 0, 0 }, { 3, -2 }, { -3, 2 }, { 2, 3 }, { -2, -3 }, { 4, 1 }, { -4, -1 }, { 1, -4 },
+};
+
 typedef struct {
-    lv_obj_t *hour;
-    lv_obj_t *minute;
+    lv_obj_t *box;          /* everything, moved as one by the pixel shift */
+    lv_obj_t *lock;
+    lv_obj_t *time;
+    lv_obj_t *ampm;
     lv_obj_t *date;
-    lv_obj_t *battery;
+    lv_obj_t *power;
+    lv_obj_t *hint;
     bool      aod;
-    char      last[8];
-} minimal_t;
+    int       last_min;     /* minute of the day last drawn, -1 = none */
+    char      last_power[40];
+    uint64_t  power_at;
+} lockscreen_t;
+
+/* A padlock made of two objects: the shackle (a rounded outline) and the
+ * body over its lower half. No bitmap and no font glyph: LVGL's symbol set
+ * has no lock. */
+static lv_obj_t *make_lock(lv_obj_t *parent)
+{
+    lv_obj_t *lock = lv_obj_create(parent);
+    lv_obj_remove_style_all(lock);
+    lv_obj_set_size(lock, 20, 24);
+
+    lv_obj_t *shackle = lv_obj_create(lock);
+    lv_obj_remove_style_all(shackle);
+    lv_obj_set_size(shackle, 12, 16);
+    lv_obj_align(shackle, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_set_style_radius(shackle, 6, 0);
+    lv_obj_set_style_border_width(shackle, 2, 0);
+    lv_obj_set_style_border_color(shackle, AOS_C_DIM, 0);
+    lv_obj_set_style_border_opa(shackle, LV_OPA_COVER, 0);
+
+    lv_obj_t *body = lv_obj_create(lock);
+    lv_obj_remove_style_all(body);
+    lv_obj_set_size(body, 20, 13);
+    lv_obj_align(body, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_radius(body, 3, 0);
+    lv_obj_set_style_bg_color(body, AOS_C_DIM, 0);
+    lv_obj_set_style_bg_opa(body, LV_OPA_COVER, 0);
+    return lock;
+}
+
+static bool clock_24h(void)
+{
+    int32_t v = 1;
+    aos_hal_pref_get_i32("clock24", &v);
+    return v != 0;
+}
 
 static void *create(lv_obj_t *root)
 {
-    minimal_t *face = lv_malloc_zeroed(sizeof(minimal_t));
-    if (!face) {
+    lockscreen_t *ls = lv_malloc_zeroed(sizeof(lockscreen_t));
+    if (!ls) {
         return NULL;
     }
+    ls->last_min = -1;
 
-    face->hour = aos_label_scaled(root, "--", aos_font_huge, AOS_C_TEXT, 560);
-    lv_obj_align(face->hour, LV_ALIGN_CENTER, 0, -76);
+    ls->box = lv_obj_create(root);
+    lv_obj_remove_style_all(ls->box);
+    lv_obj_set_size(ls->box, lv_pct(100), lv_pct(100));
+    lv_obj_remove_flag(ls->box, LV_OBJ_FLAG_SCROLLABLE);
 
-    face->minute = aos_label_scaled(root, "--", aos_font_huge, AOS_C_ACCENT, 560);
-    lv_obj_align(face->minute, LV_ALIGN_CENTER, 0, 76);
+    ls->lock = make_lock(ls->box);
+    lv_obj_align(ls->lock, LV_ALIGN_TOP_MID, 0, 40);
 
-    face->date = aos_label(root, "", aos_font_small, AOS_C_DIM);
-    lv_obj_align(face->date, LV_ALIGN_TOP_LEFT, 40, 54);
+    ls->time = aos_label_scaled(ls->box, "--:--", aos_font_huge, AOS_C_TEXT, TIME_SCALE);
+    lv_obj_align(ls->time, LV_ALIGN_CENTER, 0, -40);
+    ls->ampm = aos_label(ls->box, "", aos_font_body, AOS_C_DIM);
+    lv_obj_add_flag(ls->ampm, LV_OBJ_FLAG_HIDDEN);
 
-    face->battery = aos_label(root, "", aos_font_small, AOS_C_DIM);
-    lv_obj_align(face->battery, LV_ALIGN_BOTTOM_LEFT, 40, -54);
+    ls->date = aos_label(ls->box, "", aos_font_body, AOS_C_DIM);
+    lv_obj_align(ls->date, LV_ALIGN_CENTER, 0, 34);
 
-    return face;
+    ls->power = aos_label(ls->box, "", aos_font_small, AOS_C_DIM);
+    lv_obj_align(ls->power, LV_ALIGN_BOTTOM_MID, 0, -76);
+
+    char hint[64];
+    snprintf(hint, sizeof(hint), LV_SYMBOL_UP "  %s", _("Desliza hacia arriba para desbloquear"));
+    ls->hint = aos_label(ls->box, hint, aos_font_small, lv_color_hex(0x636366));
+    lv_obj_set_width(ls->hint, AOS_SCREEN_W - 24);
+    lv_label_set_long_mode(ls->hint, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_style_text_align(ls->hint, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ls->hint, LV_ALIGN_BOTTOM_MID, 0, -28);
+
+    /* the host takes the touch: swipes and the wake */
+    aos_make_decorative(ls->box);
+    return ls;
+}
+
+static void shift_to(lockscreen_t *ls, int step)
+{
+    int i = step & 7;
+    lv_obj_set_pos(ls->box, SHIFT[i][0], SHIFT[i][1]);
 }
 
 static void set_aod(void *ctx, bool aod)
 {
-    minimal_t *face = (minimal_t *)ctx;
-    if (!face) {
+    lockscreen_t *ls = (lockscreen_t *)ctx;
+    if (!ls) {
         return;
     }
-    face->aod = aod;
-
-    lv_obj_set_style_text_color(face->hour,
-                                aod ? lv_color_hex(0x8A8A8A) : AOS_C_TEXT, 0);
-    lv_obj_set_style_text_color(face->minute,
-                                aod ? lv_color_hex(0x30506E) : AOS_C_ACCENT, 0);
-
+    ls->aod = aod;
+    lv_obj_set_style_text_color(ls->time, aod ? lv_color_hex(0x9A9A9A) : AOS_C_TEXT, 0);
+    lv_obj_set_style_text_color(ls->date, aod ? lv_color_hex(0x5A5A5E) : AOS_C_DIM, 0);
+    lv_obj_set_style_text_color(ls->power, aod ? lv_color_hex(0x5A5A5E) : AOS_C_DIM, 0);
+    lv_obj_set_style_opa(ls->lock, aod ? LV_OPA_50 : LV_OPA_COVER, 0);
     if (aod) {
-        lv_obj_add_flag(face->date, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(face->battery, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(ls->hint, LV_OBJ_FLAG_HIDDEN);
     } else {
-        lv_obj_remove_flag(face->date, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(face->battery, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(ls->hint, LV_OBJ_FLAG_HIDDEN);
+        shift_to(ls, 0);                /* lit: back in its place */
     }
+    ls->power_at = 0;                   /* read it on the next refresh */
+}
+
+static void draw_power(lockscreen_t *ls)
+{
+    aos_shell_power_t pw;
+    aos_shell_power_get(&pw);
+    char text[32], line[40];
+    aos_shell_power_text(&pw, text, sizeof(text));
+    if (pw.kind == AOS_SHELL_POWER_USB) {
+        snprintf(line, sizeof(line), LV_SYMBOL_USB "  %s", text);
+    } else if (pw.kind == AOS_SHELL_POWER_BATTERY && pw.charging_known && pw.charging) {
+        snprintf(line, sizeof(line), LV_SYMBOL_CHARGE " %s", text);
+    } else {
+        snprintf(line, sizeof(line), "%s", text);
+    }
+    if (strcmp(line, ls->last_power) != 0) {
+        memcpy(ls->last_power, line, sizeof(ls->last_power));
+        lv_label_set_text(ls->power, line);
+    }
+    bool red = pw.kind == AOS_SHELL_POWER_BATTERY && pw.low && !ls->aod;
+    lv_obj_set_style_text_color(ls->power, red ? AOS_C_RED
+                                : ls->aod ? lv_color_hex(0x5A5A5E) : AOS_C_DIM, 0);
 }
 
 static void refresh(void *ctx, const struct tm *now)
 {
-    minimal_t *face = (minimal_t *)ctx;
-    if (!face) {
+    lockscreen_t *ls = (lockscreen_t *)ctx;
+    if (!ls) {
         return;
     }
+    uint64_t ms = aos_hal_uptime_ms();
+    if (ls->power_at == 0 || ms - ls->power_at >= POWER_EVERY_MS || ls->aod) {
+        ls->power_at = ms ? ms : 1;
+        draw_power(ls);
+    }
+
+    int minute = now->tm_hour * 60 + now->tm_min;
+    if (minute == ls->last_min) {
+        return;                         /* it only changes once a minute */
+    }
+    ls->last_min = minute;
 
     char buf[32];
-    char hhmm[8];
-    snprintf(hhmm, sizeof(hhmm), "%02d:%02d", now->tm_hour, now->tm_min);
-    if (strcmp(face->last, hhmm) == 0) {
-        return;             /* it only changes once a minute */
+    bool h24 = clock_24h();
+    if (h24) {
+        snprintf(buf, sizeof(buf), "%02d:%02d", now->tm_hour, now->tm_min);
+        lv_obj_add_flag(ls->ampm, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        int h = now->tm_hour % 12;
+        snprintf(buf, sizeof(buf), "%d:%02d", h ? h : 12, now->tm_min);
+        lv_label_set_text(ls->ampm, now->tm_hour < 12 ? "AM" : "PM");
+        lv_obj_remove_flag(ls->ampm, LV_OBJ_FLAG_HIDDEN);
     }
-    memcpy(face->last, hhmm, sizeof(face->last));
-
-    snprintf(buf, sizeof(buf), "%02d", now->tm_hour);
-    lv_label_set_text(face->hour, buf);
-    lv_obj_align(face->hour, LV_ALIGN_CENTER, 0, -76);
-
-    snprintf(buf, sizeof(buf), "%02d", now->tm_min);
-    lv_label_set_text(face->minute, buf);
-    lv_obj_align(face->minute, LV_ALIGN_CENTER, 0, 76);
-
-    if (face->aod) {
-        return;
+    lv_label_set_text(ls->time, buf);
+    lv_obj_align(ls->time, LV_ALIGN_CENTER, 0, -40);
+    if (!h24) {
+        lv_obj_align(ls->ampm, LV_ALIGN_CENTER, 0, -88);
     }
 
     snprintf(buf, sizeof(buf), "%s %d %s",
              aos_day_name(now->tm_wday), now->tm_mday, aos_month_name(now->tm_mon));
-    lv_label_set_text(face->date, buf);
+    lv_label_set_text(ls->date, buf);
+    lv_obj_align(ls->date, LV_ALIGN_CENTER, 0, 34);
 
-    aos_battery_t batt;
-    if (aos_hal_battery_read(&batt) && batt.percent >= 0) {
-        snprintf(buf, sizeof(buf), "%s%d%%",
-                 batt.charging ? LV_SYMBOL_CHARGE " " : "", batt.percent);
-        lv_label_set_text(face->battery, buf);
+    if (ls->aod) {
+        shift_to(ls, minute);
     }
 }
 
