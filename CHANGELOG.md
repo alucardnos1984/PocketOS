@@ -126,12 +126,22 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 - **Deferred, not cancelled:** the remaining stand-alone diagnostic tests.
 - Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md).
 
-### Full firmware on the board, layout fix and boot logo — 2026-12-22 to 23 (branch `migration/esp-idf-6.1`, not merged into main)
+### 1.0.0-beta.2 — prepared 2026-12-23, not flashed (branch `migration/esp-idf-6.1`, not merged into main)
 
-- **Flashed and booted.** The full firmware `5a42dde7` was flashed with the owner's approval (NVS-only erase, read-only verification): the first complete boot of the full PocketOS firmware.
+The first image to carry a version. Built and checked offline; it needs the owner's approval to be flashed.
+
+- **Versioning.** `version.txt` is the one source of the firmware version, `1.0.0-beta.2`. Each image also carries a build id, the git commit it was built from. The version is shown in Settings → About PocketOS, on the portal's home page and `/api/status`, in the startup console and in the image metadata, and is not part of the module compatibility identifier. Convention: a beta number per approved development update, release candidates before the stable `1.0.0`, then patch, minor and major. Details: [docs/VERSIONING.md](docs/VERSIONING.md).
+- **"About this watch" is now "About PocketOS"** in Settings (Spanish "Acerca de PocketOS", German "Über PocketOS"). Its row now shows the whole version; it used to cut it at the first dash.
+- **240 px layout fix** (`c63450d3`): menu names on one line, Settings values under their names, and quick tiles two per row, so words no longer break mid-word on the 240 px screen.
+- **Boot logo:** "PocketOS" in white and red on black, read in landscape with USB-C on the left, with no version on it. It is the first thing lit and stays until the interface is ready. The interface stays portrait, and the benchmark test fills no longer show at boot (the benchmarks themselves are unchanged). Details: [docs/BOOT-LOGO.md](docs/BOOT-LOGO.md).
+- **Checks.** The module symbols (2,987) and the compatibility identifier `PCOMPAT1-93f75a5a…` are unchanged; 45/45 host unit tests pass.
+
+### 1.0.0-beta.1 — flashed 2026-12-22 (build `5a42dde7`)
+
+The first full PocketOS firmware on the board. The version was designated afterwards; this image predates `version.txt` and shows `5a42dde7` as its version.
+
+- **Flashed and booted.** Flashed with the owner's approval (NVS-only erase, read-only verification): the first complete boot of the full PocketOS firmware.
 - **Acceptance paused by the owner, not cancelled.** F8 passed; F2 passed with layout defects; F1 (a cold-boot freeze and a double restart) and F12 (no USB console after start-up) failed; the rest are partial or not run. Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused).
-- **240 px layout fix** (`c63450d3`, built, not flashed): menu names on one line, Settings values under their names, and quick tiles two per row, so words no longer break mid-word on the 240 px screen.
-- **Boot logo** (built, not flashed): "PocketOS" in white and red on black, read in landscape with USB-C on the left. It is the first thing lit and stays until the interface is ready. The interface stays portrait, and the benchmark test fills no longer show at boot. The image grows by 21 KB of flash and 16 B of static RAM; the module symbols and compatibility identifier are unchanged; 38/38 unit tests pass. Details: [docs/BOOT-LOGO.md](docs/BOOT-LOGO.md).
 
 ---
 

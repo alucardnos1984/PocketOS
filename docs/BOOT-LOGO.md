@@ -1,8 +1,9 @@
 # The boot logo
 
 The screen PocketOS shows from the moment the panel lights up until the
-interface is ready. Added 2026-12-23 at the owner's request: built and tested
-offline, **not yet run on the board**.
+interface is ready. Added 2026-12-23 at the owner's request, in
+**1.0.0-beta.2** ([VERSIONING.md](VERSIONING.md)): built and tested offline,
+**not yet run on the board**. The logo carries no version.
 
 ![The boot logo, 536 × 240, read with USB-C on the left](img/boot-logo.png)
 

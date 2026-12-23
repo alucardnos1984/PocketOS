@@ -101,16 +101,17 @@ Each step that touches the board needs the owner's approval:
    - Results: [PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22).
    - The owner waived the second physical copy of the backup.
 5. **The full firmware** (plan step 4.2g): **flashed 2026-12-22** with
-   the owner's approval: the first complete boot of the full firmware, a
-   milestone ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)).
+   the owner's approval, designated **1.0.0-beta.1**
+   ([VERSIONING.md](VERSIONING.md)): the first complete boot of the full
+   firmware, a milestone ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)).
    - Acceptance **paused by the owner on 2026-12-23**, not cancelled:
      F8 passed and F2 passed with layout defects; F1 (cold-boot freeze,
      double restart) and F12 (no USB console) failed; the rest are
      partial or not run, starting with F4, the raw touch coordinates
      before calibration.
-   - Built offline, not flashed: the 240 px layout fix (`c63450d3`) and
-     the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)), to be checked together
-     in the next flash session.
+   - Built offline, not flashed: **1.0.0-beta.2**, with the 240 px layout
+     fix (`c63450d3`), the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and the
+     version system, to be checked together in the next flash session.
    - Open investigations: the USB console and the cold-boot freeze.
    - The card stress tests (4.2f) and the remaining bring-up tests are
      deferred, not cancelled.

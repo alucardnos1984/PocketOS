@@ -42,7 +42,7 @@ yet, and the current firmware must not be flashed on the 1.91-M
 | 4.2a | Board-version test with the factory firmware, TE/SDO investigation, measurement equipment checklist, board-support plan | **done, approved 2026-12-22**, committed as `9f9d532e`. microSD test passed, and the USB console agrees with the V2 SDMMC code: **V2 is the working configuration**; TE/SDO wiring electrically unresolved ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md), [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md), [HARDWARE.md](HARDWARE.md#equipment-checklist-phase-42a)) |
 | 4.2b | Board layer for the 1.91-M (plan steps 4.2c and 4.2d): pins and safe GPIO init, RM67162, FT3168, QMI8658, SDMMC, battery ADC, stubs for the missing hardware, PocketOS names, security changes, bring-up image, flashing safeguards | **done, approved 2026-12-22**, committed (`e02132f3`…, see the report's section 16); compiled and statically verified; the bring-up image has since run on the board (Phase 4.2c). New module identifier `PCOMPAT1-93f75a5a…ddf5f4` (the display geometry is now an input), accepted. ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)) |
 | 4.2c | First flash of the bring-up image (plan step 4.2e) and its acceptance checklist | **flashed and tested 2026-12-22; first results accepted** (`67f154ad`). Touch investigation: [section 14](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22); Phase 4.2d: the revised diagnostic application (`32b81ec1`) is on the board; results in [section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22). The image was written and verified, boots in QIO and ran for about an hour with no reset. I2C, the IMU chip, the display (colours, orientation, grid, brightness) and the touch mapping and range pass. **Still open:** a touch read error every ~3.4 s, touch accuracy, the IMU axes, the corner radius, the card and deep sleep. ([PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)) |
-| 4.2g | Full PocketOS firmware on the board (plan step 4.2g), ahead of the deferred card stress tests (4.2f) | **flashed 2026-12-22** with the owner's approval (NVS-only erase, `5a42dde7`, verified): the first complete boot of the full firmware. **Acceptance paused by the owner on 2026-12-23**, not cancelled: F8 pass, F2 pass with layout defects, F1 and F12 fail (cold-boot freeze, no USB console), the rest partial or not run ([section 11](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)). Built offline, not flashed: the 240 px layout fix `c63450d3` and the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) |
+| 4.2g | Full PocketOS firmware on the board (plan step 4.2g), ahead of the deferred card stress tests (4.2f) | **flashed 2026-12-22** with the owner's approval (NVS-only erase, `5a42dde7`, verified, designated **1.0.0-beta.1**): the first complete boot of the full firmware. **Acceptance paused by the owner on 2026-12-23**, not cancelled: F8 pass, F2 pass with layout defects, F1 and F12 fail (cold-boot freeze, no USB console), the rest partial or not run ([section 11](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)). Built offline, not flashed: **1.0.0-beta.2**, with the 240 px layout fix `c63450d3`, the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and versioning ([VERSIONING.md](VERSIONING.md)) |
 | 4.2d– | Meter checks, stress tests, all 115 modules rebuilt (after orientation, touch and geometry are validated), the battery | not started; needs owner approval for each step that touches the board |
 
 ### Why the path must not contain spaces
@@ -194,9 +194,17 @@ Not implemented in Phase 3; recorded so later work preserves it.
 ## Next
 
 **Now (2026-12-23):** the hardware validation is paused by the owner, not
-cancelled. Built offline and awaiting approval to flash, in one image: the
-240 px layout fix (`c63450d3`) and the boot logo
-([BOOT-LOGO.md](BOOT-LOGO.md), checks L1–L5). After that, in order: the
+cancelled. The board runs **1.0.0-beta.1** (`5a42dde7`). Built offline and
+awaiting approval to flash, in one image, **1.0.0-beta.2**: the 240 px
+layout fix (`c63450d3`), the boot logo
+([BOOT-LOGO.md](BOOT-LOGO.md), checks L1–L5) and the version system
+([VERSIONING.md](VERSIONING.md)).
+
+**Main** has four documentation commits the branch does not:
+`803da448`, `f9ba7966`, `4ea47e4e` and `ad1ee67e`, all in `README.md` and
+`CHANGELOG.md`. They are to be merged into the branch at the next
+synchronisation, with the owner's approval, keeping the branch's newer
+entries. Nothing is merged now. After that, in order: the
 rest of the acceptance plan from F4 (raw touch), the USB console and the
 cold-boot freeze
 ([PHASE42G-FULL-FIRMWARE-FLASH.md, section 11](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)).
