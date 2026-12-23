@@ -18,6 +18,9 @@
  * possible for NimBLE's callback to stall the drawing, which is worse than
  * losing a notification when the queue fills up.
  */
+#if __has_include("sdkconfig.h")
+#include "sdkconfig.h"     /* CONFIG_AOS_PHONE_LINK; the simulator has none: off */
+#endif
 #include "aos_hal.h"
 #include "aos_notif_internal.h"
 
@@ -82,6 +85,9 @@ static void cargar(void)
     if (aos_hal_pref_get_i32("dnd_prog", &v)) s_dnd_sched  = (v != 0);
     if (aos_hal_pref_get_i32("dnd_from", &v) && v >= 0 && v < 24 * 60) s_dnd_from = (int)v;
     if (aos_hal_pref_get_i32("dnd_to",   &v) && v >= 0 && v < 24 * 60) s_dnd_to   = (int)v;
+#ifndef CONFIG_AOS_PHONE_LINK
+    s_enabled = false;      /* no phone integration in PocketOS: always off */
+#endif
 }
 
 void aos_hal_notif_dnd_schedule_set(bool on, int from_min, int to_min)
@@ -127,6 +133,10 @@ bool aos_hal_notif_dnd_active(void)
 void aos_hal_notif_enable(bool on)
 {
     cargar();
+#ifndef CONFIG_AOS_PHONE_LINK
+    (void)on;               /* refused: the setting stays off */
+    return;
+#endif
     s_enabled = on;
     aos_hal_pref_set_i32("nt_on", on ? 1 : 0);
 }
@@ -285,6 +295,9 @@ bool aos_notif_push(const aos_notif_t *in)
         return false;
     }
 
+#ifndef CONFIG_AOS_PHONE_LINK
+    return false;           /* nothing is mirrored: see aos_hal_notif_enable() */
+#endif
     aos_notif_t n = *in;
     if (n.category >= AOS_NOTIF_CATEGORY_COUNT) {
         n.category = AOS_NOTIF_OTHER;

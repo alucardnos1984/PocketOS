@@ -11,6 +11,7 @@
 #include "aos_i18n.h"
 #include "aos_settings_glyphs.h"
 #include "aos_fonts.h"
+#include "aos_shell.h"      /* CONFIG_AOS_PHONE_LINK */
 
 #include <stdint.h>
 
@@ -187,7 +188,10 @@ lv_obj_t *aos_quick_tiles_create(lv_obj_t *parent, int32_t width, int32_t tile_h
     tile_new(tiles, TILE_LIGHT, AOS_SG_FLASHLIGHT,           _("Linterna"), w, tile_h, two_cols);
     tile_new(tiles, TILE_AOD,   AOS_SG_WATCH_VARIANT,        _("Siempre encendido"), w, tile_h, two_cols);
     tile_new(tiles, TILE_SAVE,  AOS_SG_LEAF,                 _("Ahorro"), w, tile_h, two_cols);
+#ifdef CONFIG_AOS_PHONE_LINK
+    /* Do not disturb silences the phone's notifications: only with them. */
     tile_new(tiles, TILE_DND,   AOS_SG_MOON_WANING_CRESCENT, _("No molestar"), w, tile_h, two_cols);
+#endif
     aos_quick_tiles_paint(tiles);
     return tiles;
 }

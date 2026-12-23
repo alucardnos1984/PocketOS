@@ -50,3 +50,22 @@ menu "PocketOS distribution"
             written. Serial flashing is not affected.
 
 endmenu
+
+menu "PocketOS phone integration"
+
+    config AOS_PHONE_LINK
+        bool "Smartphone integration (iPhone notifications and music control)"
+        default n
+        help
+            The inherited AmoledOS smartwatch features: advertising to phones
+            as a watch, pairing with a phone, Apple ANCS notification
+            mirroring and Apple AMS music control. PocketOS is not a phone
+            companion (docs/BETA11-OS-AUDIT.md), so this is off. With it off
+            the Bluetooth stack still runs for the BLE scanner and the BLE
+            apps, nothing advertises to phones, the Notifications and BT
+            remote apps are not registered, and the exported functions stay
+            (aos_hal_notif_*, aos_hal_media_*, aos_hal_bt_pair_*) but report
+            the feature off, so the module symbol table and the
+            compatibility identifier do not change.
+
+endmenu

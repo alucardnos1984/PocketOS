@@ -190,7 +190,7 @@ not exported to modules. Nothing is uninstalled from the card.
 | USB | KEEP | Console, keyboard, disk. Host mode was already refused on this board. |
 | Display | **CONVERT** | Brightness and timeout stay. The face choice moves to Personalization. |
 | Sound | **DISABLE** | Hidden: the board has no speaker. |
-| Notifications | **DISABLE** | Hidden: iPhone notifications are disabled. |
+| Notifications | **DISABLE** | Hidden: iPhone notifications are disabled. Its do-not-disturb schedule also sets the night deep-sleep window, which only acts on battery. Until a battery is configured, that schedule is set from the portal only. Move it to the Energy page with battery support. |
 | Menu (launcher style, QR) | **CONVERT** | The style choice is gone: the category launcher is the only home. The honeycomb overflow goes with it. The portal QR stays. |
 | Personalization | **new** | Lock screen, wallpapers, clock colour, 12/24 h, lock brightness, always-on display. |
 | Time | KEEP | |

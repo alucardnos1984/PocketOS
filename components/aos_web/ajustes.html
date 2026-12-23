@@ -167,10 +167,11 @@
   </div>
   <div class="ajuste">
     <div class="texto"><b>Bluetooth</b>
-      <span data-t="bt_pie">Para las notificaciones y la música del iPhone. El emparejado se hace desde el reloj.</span></div>
+      <span data-t="bt_pie">Para el escáner BLE y las apps BLE.</span></div>
     <label class="interruptor"><input type="checkbox" id="bt"><i></i></label>
   </div>
 
+  <div id="sec-notif" hidden>
   <h2 data-t="h_notif">Notificaciones</h2>
   <div class="ajuste">
     <div class="texto"><b data-t="dnd">No molestar</b>
@@ -195,6 +196,8 @@
     <div class="texto"><b data-t="dnd_horas">Desde / hasta</b>
       <span id="dnd-ahora"></span></div>
     <div><input type="time" id="dnd_desde" step="900"> <input type="time" id="dnd_hasta" step="900"></div>
+  </div>
+
   </div>
 
   <h2 data-t="h_respaldo">Respaldo</h2>
@@ -264,7 +267,7 @@ const TR = {
     h_idioma: "Language", idioma: "Watch language", idioma_pie: "Changes the screen and this portal too.",
     h_conexiones: "Connections",
     wifi_pie: "Turning it off cuts this very page. It is turned back on from the watch.",
-    bt_pie: "For the iPhone's notifications and music. Pairing is done from the watch.",
+    bt_pie: "For the BLE scanner and the BLE apps.",
     h_notif: "Notifications", notif: "Notifications", notif_sonido: "Sound",
     dnd: "Do not disturb", dnd_pie: "Notifications stay in the list but don't light the screen or sound.",
     pant_activa: "Dims after", pant_activa_pie: "Untouched. Without \"Always on\", it turns off.",
@@ -321,7 +324,7 @@ const TR = {
     h_idioma: "Sprache", idioma: "Sprache der Uhr", idioma_pie: "Aendert den Bildschirm und auch dieses Portal.",
     h_conexiones: "Verbindungen",
     wifi_pie: "Ausschalten trennt genau diese Seite. Wieder einschalten geht von der Uhr aus.",
-    bt_pie: "Fuer Benachrichtigungen und Musik des iPhones. Gekoppelt wird von der Uhr aus.",
+    bt_pie: "Fuer den BLE-Scanner und die BLE-Apps.",
     h_notif: "Benachrichtigungen", notif: "Benachrichtigungen", notif_sonido: "Ton",
     dnd: "Nicht stören", dnd_pie: "Mitteilungen bleiben in der Liste, wecken aber weder Bildschirm noch Ton.",
     pant_activa: "Dimmt nach", pant_activa_pie: "Unberührt. Ohne \"Immer an\" geht er aus.",
@@ -486,7 +489,11 @@ function pintar(s) {
 
 async function cargar() {
   try {
-    pintar(await (await fetch("/api/ajustes")).json());
+    const aj = await (await fetch("/api/ajustes")).json();
+    /* PocketOS: the phone's notifications exist only in a build with the
+       phone link (CONFIG_AOS_PHONE_LINK); otherwise the section stays hidden. */
+    $("sec-notif").hidden = !aj.telefono;
+    pintar(aj);
   } catch (e) {
     $("aviso").hidden = false;
     $("aviso").className = "aviso mal";

@@ -132,6 +132,13 @@ Work in progress, kept local until it is reviewed. Each stage is a separate comm
 
 - **New version convention.** The machine-readable version is `1.0.0-beta.<major>[.<minor>]`; the screen shows "Beta 1.1". Several builds can share a version: the build ID tells them apart. Beta 1 to Beta 3 keep their numbers. Details: [docs/VERSIONING.md](docs/VERSIONING.md).
 - **USB console at start-up.** PocketOS no longer drops the USB pad at every start: only when the previous run left the PHY in an OTG mode. On Beta 2 the drop left a Windows host with a listed but silent port. Corrected offline, **not yet verified on the board**. Details: [docs/RELIABILITY.md](docs/RELIABILITY.md#usb), with the PSRAM and cold-boot findings.
+- **No smartphone integration.** iPhone notification mirroring (ANCS), phone music control (AMS), advertising to phones and phone pairing are switched off by a new option, `CONFIG_AOS_PHONE_LINK`, off by default.
+  - Bluetooth still runs for the BLE scanner and the BLE apps.
+  - The Notifications and BT remote apps, the Notifications and Sound pages of Settings, the Do not disturb tile and the portal's notification settings are gone.
+  - The board has no speaker, so there is nothing for the Sound page to control.
+  - The exported functions stay, so the module symbol table and the compatibility identifier are unchanged.
+  - The audit behind this: [docs/BETA11-OS-AUDIT.md](docs/BETA11-OS-AUDIT.md).
+- **Chess clock in English and German.** Its name in the launcher and its own screens were Spanish in every language.
 
 ### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 

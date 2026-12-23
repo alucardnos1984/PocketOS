@@ -33,5 +33,17 @@ class InternalNamesTests(unittest.TestCase):
             self.assertEqual(gs.internal_names([path]), {"aos_board_real", "aos_board_table"})
 
 
+
+class ExcludedPrefixTests(unittest.TestCase):
+    def test_shell_internals_are_not_lent(self):
+        # Beta 1.1: the shell's aos_shell_* functions stay out of the table,
+        # so adding them does not change the compatibility identifier.
+        self.assertTrue("aos_shell_power_get".startswith(gs.EXCLUDE_PREFIXES))
+        self.assertTrue("aos_access_check".startswith(gs.EXCLUDE_PREFIXES))
+        for public in ("aos_ui_toast", "aos_hal_notif_count", "aos_hal_bt_state",
+                       "aos_app_notifs_get"):
+            self.assertFalse(public.startswith(gs.EXCLUDE_PREFIXES), public)
+
+
 if __name__ == "__main__":
     unittest.main()

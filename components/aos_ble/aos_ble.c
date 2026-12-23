@@ -207,6 +207,13 @@ static void advertise(void)
     if (!s_running) {
         return;
     }
+#ifndef CONFIG_AOS_PHONE_LINK
+    /* PocketOS is not a phone companion (CONFIG_AOS_PHONE_LINK, off): the
+     * stack runs for the scanner and the BLE apps, and nothing advertises
+     * itself to phones as a watch. Without advertising no phone connects,
+     * so ANCS, AMS and pairing never start either. */
+    return;
+#endif
 
     uint8_t adv[31];
     int i = 0;
@@ -738,6 +745,9 @@ static int on_name(uint16_t conn, const struct ble_gatt_error *error,
 
 static bool media_pedido(void)
 {
+#ifndef CONFIG_AOS_PHONE_LINK
+    return false;
+#endif
     int32_t v = 0;
     aos_hal_pref_get_i32("ms_on", &v);
     return v != 0;
@@ -1477,6 +1487,9 @@ const char *aos_ble_peer(void)
 
 void aos_ble_media_enable(bool on)
 {
+#ifndef CONFIG_AOS_PHONE_LINK
+    on = false;             /* AMS is phone integration: see advertise() */
+#endif
     aos_hal_pref_set_i32("ms_on", on ? 1 : 0);
     if (on) {
         ams_start();
@@ -1588,6 +1601,9 @@ void aos_ble_pair_begin(void)
      * and to note that the pairing screen is open, which is what puts the bar
      * icon in the accent colour. */
     s_pair_code   = 0;
+#ifndef CONFIG_AOS_PHONE_LINK
+    return;                 /* no phone pairing: see advertise() */
+#endif
     s_pair_wanted = true;
     advertise();
 }

@@ -1,0 +1,111 @@
+/*
+ * PocketOS - the shell's firmware-internal interface (Beta 1.1).
+ *
+ * The launcher's categories, the power line, the Minimal lock screen,
+ * Personalization and the System Monitor. Everything here is named
+ * aos_shell_*, which tools/gen_symbols.py keeps out of the table lent to
+ * loadable modules: a module cannot call it, and adding to it does not change
+ * the compatibility identifier. See docs/BETA11-OS-AUDIT.md.
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#if __has_include("sdkconfig.h")
+#include "sdkconfig.h"
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* --------------------------------------------------------------------------
+ * The board's audio
+ *
+ * The Waveshare 1.91-M has no speaker, no headphone output and no
+ * microphone (docs/HARDWARE.md). The simulator stands in for that board, so
+ * it answers the same. Static inline on purpose: no symbol at all.
+ * -------------------------------------------------------------------------- */
+static inline bool aos_shell_audio_out(void)
+{
+#if defined(CONFIG_AOS_BOARD_WAVESHARE_AMOLED_1_91M) || !defined(ESP_PLATFORM)
+    return false;
+#else
+    return true;
+#endif
+}
+
+static inline bool aos_shell_audio_in(void)
+{
+    return aos_shell_audio_out();
+}
+
+/* --------------------------------------------------------------------------
+ * Launcher categories (aos_shell_categories.c)
+ * -------------------------------------------------------------------------- */
+typedef enum {
+    AOS_SHELL_CAT_GAMES = 0,
+    AOS_SHELL_CAT_TOOLS,
+    AOS_SHELL_CAT_WIRELESS,
+    AOS_SHELL_CAT_MEDIA,
+    AOS_SHELL_CAT_CLOCK,
+    AOS_SHELL_CAT_FILES,
+    AOS_SHELL_CAT_LIVE,
+    AOS_SHELL_CAT_SETTINGS,
+    AOS_SHELL_CAT_COUNT,
+    AOS_SHELL_CAT_HIDDEN = -1,      /* not shown: needs hardware the board lacks */
+} aos_shell_cat_t;
+
+/* The category an app goes in: the card's pocketos/categories.txt first
+ * (validated), then the firmware's table, then Tools for an unknown app.
+ * AOS_SHELL_CAT_HIDDEN for an app that needs a speaker or a microphone on a
+ * board without one. */
+int aos_shell_app_category(const char *app_id);
+
+/* The category's name, translated, and its colours for the tile. */
+const char *aos_shell_category_name(int cat);
+uint32_t    aos_shell_category_color(int cat);
+
+/* Reads the card's category overrides again (at start-up and after the card
+ * changes). Missing or invalid lines are ignored; never fails. Returns the
+ * number of overrides accepted. */
+int aos_shell_categories_load(void);
+
+/* Parses one override line, "<app id> = <category>", into its parts. Exposed
+ * for the host tests; false for anything malformed. */
+bool aos_shell_category_parse_line(const char *line, char *id, size_t id_len,
+                                   int *cat);
+
+/* --------------------------------------------------------------------------
+ * The power line (aos_shell_power.c)
+ *
+ * What the status bar and the lock screen show about power. With no battery
+ * configured the board can only be running from USB: "USB Powered", never a
+ * percentage. With a battery configured: the percentage, and charging only
+ * when the hardware can confirm it, which the 1.91-M cannot (no charge
+ * status signal), so it never claims it there.
+ * -------------------------------------------------------------------------- */
+typedef enum {
+    AOS_SHELL_POWER_UNKNOWN = 0,    /* nothing measured yet */
+    AOS_SHELL_POWER_USB,            /* no battery configured: running from USB */
+    AOS_SHELL_POWER_BATTERY,        /* a battery is configured: percent is valid */
+} aos_shell_power_kind_t;
+
+typedef struct {
+    aos_shell_power_kind_t kind;
+    int  percent;                   /* 0..100 with BATTERY, else -1 */
+    bool charging_known;            /* the hardware confirms the charge state */
+    bool charging;                  /* only meaningful with charging_known */
+    bool low;                       /* at or below the warning level */
+} aos_shell_power_t;
+
+void aos_shell_power_get(aos_shell_power_t *out);
+
+/* The text for it: "USB Powered", "73%", "73% charging" (translated). */
+void aos_shell_power_text(const aos_shell_power_t *p, char *out, size_t len);
+
+#ifdef __cplusplus
+}
+#endif

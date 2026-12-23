@@ -173,7 +173,13 @@ EXCLUDE_PREFIXES = ("_", ".", "$", "__",
                     # wall; it keeps a careless one from doing it by a call.
                     # (Regenerating the table for v0.15.0 is what brought
                     # them in: v0.13.0 and v0.14.0 shipped a table from before.)
-                    "aos_access_")
+                    "aos_access_",
+                    # PocketOS Beta 1.1: the shell's internals (launcher
+                    # categories, lock screen, Personalization, System
+                    # Monitor; components/aos_ui/include/aos_shell.h). They
+                    # are firmware-internal, and keeping them out leaves the
+                    # table and the compatibility identifier unchanged.
+                    "aos_shell_")
 EXCLUDE_EXACT = {"elf_find_sym", "elf_find_sym_default", "elf_set_symbol_resolver"}
 
 # The board layer's firmware-internal API (Phase 4.2b): the panel and touch

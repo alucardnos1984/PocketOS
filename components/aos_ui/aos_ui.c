@@ -26,6 +26,7 @@
 #include "aos_notif_ui.h"
 #include "aos_pair_ui.h"
 #include "aos_access.h"   /* the portal asks the watch to let a browser in */
+#include "aos_shell.h"    /* PocketOS: CONFIG_AOS_PHONE_LINK, the power line */
 
 #include <string.h>
 #include <stdio.h>
@@ -229,6 +230,14 @@ static void radios_refresh(void)
     /* Bluetooth, with the same colour code as WiFi: on and working in white,
      * searching in grey at half opacity, and in the accent colour when there
      * is something to look at on the screen. */
+#ifndef CONFIG_AOS_PHONE_LINK
+    /* No phone link (PocketOS): nothing advertises or pairs, so the state
+     * never leaves OFF; the stack runs for the scanner whenever Bluetooth is
+     * switched on, and that is what the icon says. */
+    icono(s_sb_bt, aos_hal_bt_enabled() ? LV_SYMBOL_BLUETOOTH : NULL,
+          AOS_C_TEXT, LV_OPA_COVER);
+    return;
+#endif
     switch (aos_hal_bt_state()) {
     case AOS_BT_CONNECTED:
         icono(s_sb_bt, LV_SYMBOL_BLUETOOTH, AOS_C_TEXT, LV_OPA_COVER);

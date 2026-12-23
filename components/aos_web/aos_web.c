@@ -3267,7 +3267,7 @@ static bool leer_cuerpo(httpd_req_t *req, char *body, size_t body_len)
  * chunks so no single buffer has to hold the list of watchfaces. */
 static esp_err_t ajustes_get_handler(httpd_req_t *req)
 {
-    char item[200];
+    char item[256];
     char tz[48];
     json_escape(tz, sizeof(tz), aos_hal_timezone_get());
 
@@ -3288,11 +3288,18 @@ static esp_err_t ajustes_get_handler(httpd_req_t *req)
 
     snprintf(item, sizeof(item),
              "\"tz\":\"%s\",\"hora_ok\":%s,\"wifi\":%d,\"bt\":%d,"
-             "\"notif\":%d,\"notif_sonido\":%d,\"llamadas\":%d,\"nombre\":\"%s\",",
+             "\"notif\":%d,\"notif_sonido\":%d,\"llamadas\":%d,\"nombre\":\"%s\","
+             "\"telefono\":%d,",
              tz, aos_hal_time_is_valid() ? "true" : "false",
              aos_hal_net_enabled() ? 1 : 0, aos_hal_bt_enabled() ? 1 : 0,
              aos_hal_notif_enabled() ? 1 : 0, aos_hal_notif_sound() ? 1 : 0,
-             aos_hal_notif_calls_always() ? 1 : 0, aos_hal_device_name());
+             aos_hal_notif_calls_always() ? 1 : 0, aos_hal_device_name(),
+#ifdef CONFIG_AOS_PHONE_LINK
+             1
+#else
+             0
+#endif
+             );
     httpd_resp_sendstr_chunk(req, item);
 
     uint32_t act_s, aod_s;

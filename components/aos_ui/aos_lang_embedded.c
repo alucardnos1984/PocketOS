@@ -14,6 +14,9 @@
 #include "aos_lang_embedded.h"
 
 static const char blob_en__sistema_lang[] =
+    "para el escaner BLE y las apps BLE\tfor the BLE scanner and the BLE apps\n"
+    "encendido\ton\n"
+    "Reloj de ajedrez\tChess clock\n"
     "Esferas (memoria interna)\tWatchfaces (internal memory)\n"
     "%.1f de %.1f MB  ·  %d esferas instaladas\t%.1f of %.1f MB  ·  %d watchfaces installed\n"
     "Compartir esta red\tShare this network\n"
@@ -3428,10 +3431,99 @@ static const char blob_en_face_palabras_lang[] =
     "Palabras\tWords\n"
     ;
 
+static const char blob_en_aos_chessclock_lang[] =
+    "Bala\tBullet\n"
+    "Blitz\tBlitz\n"
+    "Rápida\tRapid\n"
+    "Clásica\tClassical\n"
+    "Con retardo\tWith delay\n"
+    "Bronstein\tBronstein\n"
+    "Juego de mesa\tBoard game\n"
+    "Reloj de arena\tHourglass\n"
+    "Incremento\tIncrement\n"
+    "Retardo\tDelay\n"
+    "Por turno\tPer turn\n"
+    "Después de cada jugada se suma el extra.\tAfter each move the extra time is added.\n"
+    "Se devuelve lo que tomó la jugada, hasta el extra.\tThe time the move took is given back, up to the extra.\n"
+    "El reloj espera el extra antes de descontar.\tThe clock waits for the extra before counting down.\n"
+    "Cada turno tiene su tiempo; si se acaba, pasa al otro.\tEach turn has its own time; when it runs out, the turn passes.\n"
+    "Lo que gasta uno se lo suma al otro.\tTime one player uses goes to the other.\n"
+    "Mío %d\tMine %d\n"
+    "%d s\t%d s\n"
+    "%d min\t%d min\n"
+    "Sin incremento\tNo increment\n"
+    "Tocá y empieza el otro\tTap and the other one starts\n"
+    "Pausa\tPaused\n"
+    "Sin tiempo\tOut of time\n"
+    "Ganás por tiempo\tYou win on time\n"
+    "Se acabó el turno\tTurn over\n"
+    "Jugadas: %d\tMoves: %d\n"
+    "Mantené apretado para pausar\tHold to pause\n"
+    "Sonido: sí\tSound: on\n"
+    "Sonido: no\tSound: off\n"
+    "Se acabó el tiempo\tTime is up\n"
+    "Seguir\tResume\n"
+    "Revancha\tRematch\n"
+    "Reiniciar\tReset\n"
+    "Ritmos\tTime controls\n"
+    "Reloj de ajedrez\tChess clock\n"
+    "Tus ritmos\tYour time controls\n"
+    "Para elegir\tPresets\n"
+    "Tiempo por turno\tTime per turn\n"
+    "Tiempo de cada uno\tTime per player\n"
+    "Extra por jugada\tExtra per move\n"
+    "Modo\tMode\n"
+    "Usar\tUse\n";
+
+static const char blob_de_aos_chessclock_lang[] =
+    "Bala\tBullet\n"
+    "Blitz\tBlitz\n"
+    "Rápida\tSchnell\n"
+    "Clásica\tKlassisch\n"
+    "Con retardo\tMit Verzögerung\n"
+    "Bronstein\tBronstein\n"
+    "Juego de mesa\tBrettspiel\n"
+    "Reloj de arena\tSanduhr\n"
+    "Incremento\tInkrement\n"
+    "Retardo\tVerzögerung\n"
+    "Por turno\tPro Zug\n"
+    "Después de cada jugada se suma el extra.\tNach jedem Zug wird die Zusatzzeit addiert.\n"
+    "Se devuelve lo que tomó la jugada, hasta el extra.\tDie Zeit des Zuges wird erstattet, höchstens die Zusatzzeit.\n"
+    "El reloj espera el extra antes de descontar.\tDie Uhr wartet die Zusatzzeit ab, bevor sie abläuft.\n"
+    "Cada turno tiene su tiempo; si se acaba, pasa al otro.\tJeder Zug hat seine Zeit; ist sie um, ist der andere dran.\n"
+    "Lo que gasta uno se lo suma al otro.\tWas einer verbraucht, bekommt der andere.\n"
+    "Mío %d\tEigen %d\n"
+    "%d s\t%d s\n"
+    "%d min\t%d min\n"
+    "Sin incremento\tOhne Inkrement\n"
+    "Tocá y empieza el otro\tTippen, dann ist der andere dran\n"
+    "Pausa\tPause\n"
+    "Sin tiempo\tZeit abgelaufen\n"
+    "Ganás por tiempo\tDu gewinnst nach Zeit\n"
+    "Se acabó el turno\tZug vorbei\n"
+    "Jugadas: %d\tZüge: %d\n"
+    "Mantené apretado para pausar\tGedrückt halten zum Pausieren\n"
+    "Sonido: sí\tTon: an\n"
+    "Sonido: no\tTon: aus\n"
+    "Se acabó el tiempo\tZeit ist um\n"
+    "Seguir\tWeiter\n"
+    "Revancha\tRevanche\n"
+    "Reiniciar\tZurücksetzen\n"
+    "Ritmos\tBedenkzeiten\n"
+    "Reloj de ajedrez\tSchachuhr\n"
+    "Tus ritmos\tDeine Bedenkzeiten\n"
+    "Para elegir\tVorgaben\n"
+    "Tiempo por turno\tZeit pro Zug\n"
+    "Tiempo de cada uno\tZeit pro Spieler\n"
+    "Extra por jugada\tZusatz pro Zug\n"
+    "Modo\tModus\n"
+    "Usar\tVerwenden\n";
+
 static const aos_lang_file_t files_en[] = {
     { "_sistema.lang", blob_en__sistema_lang },
     { "aos.ble.lang", blob_en_aos_ble_lang },
     { "aos.camaras.lang", blob_en_aos_camaras_lang },
+    { "aos.chessclock.lang", blob_en_aos_chessclock_lang },
     { "aos.clima.lang", blob_en_aos_clima_lang },
     { "aos.cotiz.lang", blob_en_aos_cotiz_lang },
     { "aos.dice.lang", blob_en_aos_dice_lang },
@@ -3483,6 +3575,9 @@ static const aos_lang_file_t files_en[] = {
 };
 
 static const char blob_de__sistema_lang[] =
+    "para el escaner BLE y las apps BLE\tfür den BLE-Scanner und die BLE-Apps\n"
+    "encendido\tan\n"
+    "Reloj de ajedrez\tSchachuhr\n"
     "Esferas (memoria interna)\tZifferblätter (interner Speicher)\n"
     "%.1f de %.1f MB  ·  %d esferas instaladas\t%.1f von %.1f MB  ·  %d Zifferblätter installiert\n"
     "Compartir esta red\tDieses Netz teilen\n"
@@ -6901,6 +6996,7 @@ static const aos_lang_file_t files_de[] = {
     { "_sistema.lang", blob_de__sistema_lang },
     { "aos.ble.lang", blob_de_aos_ble_lang },
     { "aos.camaras.lang", blob_de_aos_camaras_lang },
+    { "aos.chessclock.lang", blob_de_aos_chessclock_lang },
     { "aos.clima.lang", blob_de_aos_clima_lang },
     { "aos.cotiz.lang", blob_de_aos_cotiz_lang },
     { "aos.dice.lang", blob_de_aos_dice_lang },
@@ -6952,7 +7048,7 @@ static const aos_lang_file_t files_de[] = {
 };
 
 const aos_lang_pack_t aos_lang_packs[] = {
-    { "en", "English", 667, 50, files_en, 51 },
-    { "de", "Deutsch", 667, 50, files_de, 51 },
+    { "en", "English", 710, 51, files_en, 52 },
+    { "de", "Deutsch", 710, 51, files_de, 52 },
 };
 const int aos_lang_pack_count = 2;

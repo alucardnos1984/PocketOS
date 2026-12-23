@@ -28,6 +28,7 @@
 #include "aos_gesture.h"
 #include "aos_update.h"      /* Settings -> Update */
 #include "aos_version.h"     /* the build id, under the version in About */
+#include "aos_shell.h"       /* PocketOS: audio presence, power line */
 #ifdef ESP_PLATFORM
 #include "sdkconfig.h"
 #endif
@@ -2296,6 +2297,12 @@ static void values_refresh(void)
         break;
     }
 
+#ifndef CONFIG_AOS_PHONE_LINK
+    /* No phone link: Bluetooth is the stack for the scanner and the BLE apps,
+     * and on/off is all there is to say. */
+    set_value(SUB_BT, aos_hal_bt_enabled() ? _("encendido") : _("apagado"));
+    if (0)
+#endif
     switch (aos_hal_bt_state()) {
     case AOS_BT_CONNECTED:   set_value(SUB_BT, aos_hal_bt_peer()); break;
     case AOS_BT_ADVERTISING: set_value(SUB_BT, aos_hal_bt_bonded() ? _("buscando")
@@ -2406,6 +2413,16 @@ static void build_main(lv_obj_t *root)
     lv_obj_t *c = NULL;
     for (size_t i = 0; i < sizeof(ROWS) / sizeof(ROWS[0]); i++) {
         int k = ROWS[i].kind;
+        /* PocketOS: no controls for hardware the board does not have (a
+         * speaker) nor for the phone integration it does not offer. */
+        if (k == SUB_SOUND && !aos_shell_audio_out()) {
+            continue;
+        }
+#ifndef CONFIG_AOS_PHONE_LINK
+        if (k == SUB_NOTIF) {
+            continue;
+        }
+#endif
         if (k == SUB_WIFI || k == SUB_DISPLAY || k == SUB_ENERGY) {
             caption(p, k == SUB_WIFI ? _("CONEXIONES")
                      : k == SUB_DISPLAY ? _("RELOJ") : _("SISTEMA"));
@@ -2574,8 +2591,14 @@ static void build_bt(lv_obj_t *p)
     lv_label_set_long_mode(s_set.bt_label, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_style_text_align(s_set.bt_label, LV_TEXT_ALIGN_CENTER, 0);
 
+#ifdef CONFIG_AOS_PHONE_LINK
     aos_button(p, _("Emparejar telefono"), AOS_C_ACCENT, bt_pair_cb, NULL);
     s_set.bt_forget = aos_button(p, _("Olvidar telefono"), AOS_C_CARD2, bt_forget_cb, NULL);
+#else
+    (void)bt_pair_cb;
+    (void)bt_forget_cb;
+    s_set.bt_forget = NULL;
+#endif
 }
 
 static void build_usb(lv_obj_t *p)
@@ -4080,6 +4103,16 @@ static void refresh(lv_timer_t *timer)
 
     if (s_set.bt_label) {
         char bt[128];
+#ifndef CONFIG_AOS_PHONE_LINK
+        if (aos_hal_bt_enabled()) {
+            snprintf(bt, sizeof(bt), "%s  %s", LV_SYMBOL_BLUETOOTH,
+                     _("para el escaner BLE y las apps BLE"));
+        } else {
+            snprintf(bt, sizeof(bt), "%s  %s", LV_SYMBOL_CLOSE,
+                     _("bluetooth apagado"));
+        }
+        if (0)
+#endif
         switch (aos_hal_bt_state()) {
         case AOS_BT_CONNECTED: {
             int pila = 0;
