@@ -34,6 +34,7 @@ Contents:
 9. Deferred and unresolved items carried over
 10. What was not done
 11. Flash and acceptance so far (2026-12-22 to 23, paused)
+12. 1.0.0-beta.2 on the board (2026-12-23)
 
 ## 1. Build
 
@@ -594,3 +595,157 @@ none is marked passed:
 
 The next firmware image combines the 240 px layout fix (`c63450d3`) and
 the boot logo, so both are checked in one flash session.
+
+Resumed on 2026-12-23 with that image, 1.0.0-beta.2: see section 12.
+
+## 12. 1.0.0-beta.2 on the board (2026-12-23)
+
+Installed with the owner's approval: 1.0.0-beta.2, build `088bd634`
+([VERSIONING.md](VERSIONING.md)). Only the application slot was written.
+The console and photo records are kept privately, outside the repository.
+
+### 12.1 Before the flash (all passed)
+
+- The flash set matched its checksums. `tools/check_flash.py` reported
+  version `1.0.0-beta.2`, build `088bd634`, not dirty, flash mode QIO.
+- The beta.1 recovery set and the factory backup verified against their
+  checksums.
+- Battery disconnected, no microSD card (owner).
+- The buttons were identified before any press was asked for. BOOT
+  (GPIO0) is the **right** button: a press woke the screen, a second went
+  back a screen, and the board did not restart. RESET is the **left**
+  button.
+- Download mode by hand: BOOT held while the cable was plugged in. The
+  screen stayed dark.
+- Read-only checks, all identical to the factory records:
+  - chip type and revision (v0.2), features and crystal;
+  - flash identity, 16 MB;
+  - security: secure boot and flash encryption disabled, no protection
+    flags.
+- The partition table read back identical to the build's. The OTA selector
+  showed slot 0 valid, and the settings partition held data.
+- The running image (beta.1, `5a42dde7`) verified against the recovery set
+  before it was replaced.
+
+### 12.2 The flash
+
+- **Write:** `pocketos.bin` alone at `0x20000`, keeping the flash mode,
+  frequency and size. Only the region the image covers was erased. The
+  tool verified the written data's hash.
+- **Read-back:** a separate `verify-flash` of the image matched.
+- **Preserved:** the partition table, the OTA selector and the settings
+  partition (NVS) read back byte for byte identical to before. The
+  interface came back in English, the language the owner had chosen.
+- **Not touched:** the bootloader, the partition table, the OTA data and
+  NVS were not written. No full erase, no eFuse change.
+
+**Restarting out of download mode (procedure finding).** With download mode
+entered by hand, esptool's `--after hard-reset` (the RTS line) did **not**
+restart the chip: the screen stayed dark. `--after watchdog-reset` did. Use
+`watchdog-reset` after a flash in manual download mode.
+
+### 12.3 Results
+
+| Status | Item |
+| --- | --- |
+| **Pass** | Flash, hash and read-back verification; settings, partition table and OTA data preserved |
+| **Pass** | V2 (photo): About PocketOS shows `PocketOS 1.0.0-beta.2`, `Build 088bd634`, `AMOLED-1.91-M V2` |
+| **Pass** | V3: `App version: 1.0.0-beta.2` in the console, at every start captured (six) |
+| **Pass**, owner-reported, no photo | V1 (the About row); the menu, Settings rows and quick tiles fit the 240 px screen (`c63450d3`); touch and navigation responsive, the BOOT button goes back |
+| **Pass** | Five controlled restarts (12.4): each reached a working interface |
+| **Fail** (layout) | About PocketOS page: the title wraps to two lines and is clipped by the status bar; "Watchfaces (internal memory)" runs past the right edge |
+| **Partial** | L4 (starts are reliable, logo not judged), L5 (touch after boot fine, touch during the logo not tested) |
+| **Open** | L1–L3: the logo was up for a fraction of a second, too short to judge. The owner asked for a minimum time; this is 1.0.0-beta.3, built and not flashed ([BOOT-LOGO.md](BOOT-LOGO.md#timing)) |
+| **Open**, not run | V4 (portal; no network configured) |
+| **Open** | F1, the cold-boot freeze: not reproduced in five tries, not ruled out (12.4). F12, the USB console: still no output after `app_main` (12.5) |
+
+### 12.4 Controlled restarts
+
+The console was recorded before each test. The owner watched the screen
+and confirmed each test finished before the next one started. A test
+counted only if the interface came up on its own; none needed help.
+
+| # | How | Off for | PSRAM timing tuning | On screen |
+| --- | --- | --- | --- | --- |
+| 0 | first start after the flash: watchdog reset out of download mode | — | passed | logo very briefly, then the interface |
+| 1 | USB unplugged and replugged | 10 s | **failed**, fell back to index 5 | normal; still alive and on time later |
+| 2 | USB unplugged and replugged | 10 s | **failed** | normal; dimmed on its own after 60 s, one tap woke it |
+| 3 | USB unplugged and replugged | 10 s | **failed** | as 2 |
+| 4 | USB unplugged and replugged | 60 s | passed | as 2 |
+| 5 | RESET (left) button, cable in | — | **failed** | one restart, no double restart; as 2 |
+
+- **No freeze** in five tries. F1 stays open: it happened once on beta.1
+  and has not been reproduced.
+- **The PSRAM timing tuning** (`W MSPI Timing: tuning fail, best point is
+  fallen back to index 5`) failed on four of six starts. In each of those
+  the board had been running seconds before. It passed after a minute
+  unpowered and after a long stay in download mode. The beta.1 start that
+  froze (11.2) had the same warning. The PSRAM memory test that follows it
+  passed every time.
+- **Hypothesis, unverified:** the 80 MHz octal PSRAM timing is marginal
+  while the chip is warm, and the fallback point is good enough most of
+  the time but not always. The warning came with a freeze once and
+  without one four times, so it is a lead, not a cause.
+- **Not done, proposals for the owner:**
+  - more restarts with the board warm, counting freezes against the
+    warning;
+  - logging the tuning point chosen;
+  - a test build with PSRAM at 40 MHz, for comparison.
+
+### 12.5 The USB console
+
+- **The port stays listed.** While PocketOS runs, the computer still shows
+  the board's USB serial/JTAG port as working. The recording's connection
+  was never reported lost after start-up. Yet nothing arrives after
+  `main_task: Calling app_main()`. Once, a single line more came through:
+  the board layer's "safe GPIO state applied", the first thing `app_main`
+  logs.
+- **The silence starts where `aos_usb_init()` runs.** That function drops
+  the USB pad for 100 ms on purpose, so a host still holding an earlier USB
+  mode's address sees a detach.
+- **Refined hypothesis, unverified:** the host does not register that short
+  detach. The chip's USB serial side comes back reset, while the host keeps
+  its old state for it. The result is a port that is listed but dead, which
+  would also explain why the flashing tools cannot reach the chip.
+- **Light sleep is not involved.** It is only allowed on battery, and with
+  no battery declared the board always counts itself as on USB.
+- **Not done, proposals for the owner:**
+  - restarting the port from the computer's side while PocketOS runs;
+  - a test build that skips the pad drop at a plain power-on;
+  - confirming through the portal's log that the firmware keeps logging.
+- No code was changed.
+
+### 12.6 The desktop simulator
+
+The project's desktop simulator was built and run for the first time in
+this migration, on Ubuntu 24.04 under WSL.
+
+- **Build workarounds, at build time only, no source change:**
+  - mbedtls 3.6 built locally;
+  - `SO_NOSIGPIPE` defined to Linux's equivalent;
+  - the JPEG headers copied from the managed components.
+- **What was audited:** the committed 1.0.0-beta.3 source, whose interface
+  is the same as beta.2's. In English, with screenshots and the layout
+  audit, it covered the home screen, the launcher in all three styles, the
+  control centre, Settings and its 14 pages.
+- **Agrees with the board:** the About PocketOS defects match the owner's
+  photo, and the menu, Settings list and quick tiles fit.
+- **Also found (open, not fixed):**
+  - Settings → Menu: the "Honeycomb" style label runs off the right edge,
+    and the portal explanation next to the QR code breaks words mid-word.
+  - Settings → Battery: "plugged in" is split mid-word, and two row labels
+    are cut to "Char…" and "Time on bat…". The simulator has a battery
+    gauge that the 1.91-M does not, so this page differs on the board.
+  - Settings → Diagnostics: row labels cut to "Fre…", "PMU pow…" and
+    "Last …".
+  - The launcher shows one app's Spanish name in English ("Reloj de
+    ajedrez", the chess clock).
+  - The honeycomb launcher has two icons partly past the screen edge,
+    probably by design of its layout; to be confirmed.
+
+### 12.7 Still open after this session
+
+F1 and F12 (12.4, 12.5); L1–L3 and the logo parts of L4 and L5, on
+1.0.0-beta.3; V4; the layout defects in 12.3 and 12.6; the acceptance
+tests of section 11.3 not run yet, from F4 (raw touch); and everything in
+section 9. None is marked passed.

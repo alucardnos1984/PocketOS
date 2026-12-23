@@ -2,8 +2,11 @@
 
 The screen PocketOS shows from the moment the panel lights up until the
 interface is ready. Added 2026-12-23 at the owner's request, in
-**1.0.0-beta.2** ([VERSIONING.md](VERSIONING.md)): built and tested offline,
-**not yet run on the board**. The logo carries no version.
+**1.0.0-beta.2** ([VERSIONING.md](VERSIONING.md)), which was flashed the same
+day. On the board it was up for only a fraction of a second, too short to
+check, so the owner asked for a minimum time: since **1.0.0-beta.3** (built
+offline, not flashed) it stays at least two seconds ([Timing](#timing)).
+The logo carries no version.
 
 ![The boot logo, 536 × 240, read with USB-C on the left](img/boot-logo.png)
 
@@ -50,7 +53,7 @@ How the direction was established:
 | `components/aos_bootlogo/aos_boot_logo_data.h` | Generated, committed: the two masks, "Pocket" 56 × 261 and "OS" 54 × 104, their colours and positions. The font file's SHA-256 is in the header. |
 | `components/aos_bootlogo/aos_boot_logo.c` | `aos_boot_logo_show()` puts a black layer the size of the screen and one LVGL image per word on the active screen. `aos_boot_logo_hide()` deletes them. |
 | `aos_hal_init()` | Shows the logo after the display benchmarks, draws it once, then raises the brightness. |
-| `main.c` | Hides the logo in the same locked block that builds the interface, so no frame is drawn without one or the other. |
+| `main.c` | Waits out what is left of the logo's minimum time (since 1.0.0-beta.3), then hides the logo in the same locked block that builds the interface, so no frame is drawn without one or the other. |
 
 The font file comes with LVGL 9.5.0, which `main/idf_component.yml` pins, so
 it is in `managed_components` after any build; it is not part of this
@@ -72,9 +75,10 @@ a design change: `python tools/gen_boot_logo.py --preview docs/img/boot-logo.png
 
 The panel's init table already keeps the brightness at 0 "until the first
 frame is on the glass". The first frame is now the logo. The benchmarks
-still run and still log their figures. No delay was added: the only extra
-work is one refresh to put the logo on the glass, and the boot log reports
-its duration ("boot logo drawn in … ms").
+still run and still log their figures. In 1.0.0-beta.2 no delay was added:
+the only extra work is one refresh to put the logo on the glass, and the
+boot log reports its duration ("boot logo drawn in … ms"). 1.0.0-beta.3
+adds a minimum time on the glass, described next.
 
 ### What it does not touch
 
@@ -86,6 +90,41 @@ its duration ("boot logo drawn in … ms").
   `tools/gen_symbols.py` exports, so the regenerated symbol table is
   identical (2,987 symbols) and the compatibility identifier is unchanged
   (`PCOMPAT1-93f75a5a…ddf5f4`).
+
+## Timing
+
+Since **1.0.0-beta.3**, approved by the owner on 2026-12-23 after
+1.0.0-beta.2's logo proved too brief to see.
+
+- **At least 2,000 ms** (`AOS_BOOT_LOGO_MIN_MS`), counted from the moment
+  the panel is lit on the logo: `aos_hal_init()` calls
+  `aos_boot_logo_mark_visible()` right after the brightness comes up.
+- **Start-up continues behind it.** The rest of `aos_hal_init()` (touch,
+  storage, sensors, the background tasks) and the watchfaces' installation
+  run as before. Only then does `main.c` call `aos_boot_logo_hold()`, which
+  sleeps out what is left of the two seconds, then builds the interface.
+  If start-up took two seconds or more, it waits for nothing.
+- **No interference with watchdogs or other tasks.** The wait is a plain
+  `vTaskDelay()` in the main task, outside the LVGL lock. LVGL, the touch
+  task, the housekeeping task and the idle tasks the watchdog checks all
+  keep running.
+- **No touch is taken while the logo is up.** Both touch read paths (the
+  CST820's and the FT3168's, through the driver) report no finger, to LVGL
+  and to the gesture frames alike, so nothing is queued and replayed later.
+  A finger still down when the logo goes stays unseen until it lifts, so a
+  press made on the logo never lands on the interface.
+- **The BOOT button and the power notices** are connected only once the
+  interface exists. A BOOT press or a USB notice during the logo is not
+  delivered: both act on the interface, which is not built yet.
+- **The transition is unchanged:** the interface still replaces the logo in
+  one locked block.
+- **The design is unchanged:** words, colours, font, size, position and
+  orientation are as above. There is no animation, progress indicator or
+  version.
+
+`tools/tests/test_boot_logo_timing.py` (11 tests) checks these rules in the
+source: the 2,000 ms value, where the time starts, the order of the wait and
+the interface, the locked block, and the touch gate in both read paths.
 
 ## Cost
 
@@ -99,6 +138,12 @@ Measured on the build, compared with the menu-fix build `c63450d3`:
 | Internal RAM, static | +16 B (one pointer, aligned) |
 | IRAM, PSRAM static | 0 |
 | At run time, until the UI is built | three LVGL objects in PSRAM, freed when the logo goes. The masks are drawn straight from flash: no decode or copy buffer. |
+
+The minimum time (1.0.0-beta.3, build `be165bb0`, compared with
+1.0.0-beta.2's `088bd634`): application image +656 B (4,405,824 →
+4,406,480 B), of which +600 B code, +64 B constants and +16 B static
+internal RAM. At run time it costs nothing but time: up to two seconds,
+and only when start-up is faster than that.
 
 ## Validation
 
@@ -115,18 +160,25 @@ Done offline:
   launcher, settings, the touch code and the display configuration are as
   in `c63450d3`.
 
-Not done: nothing has run on the board. There is no simulator for this
-board.
+1.0.0-beta.3, offline (2026-12-23): the firmware builds with no new
+warnings; the symbol table (2,987) and the compatibility identifier are
+unchanged; all 56 host unit tests pass, 11 of them new.
 
-## On-board checks (next flash, with the owner's approval)
+On the board, 1.0.0-beta.2 (2026-12-23): results in the table below. The
+logo itself was seen only for a fraction of a second, so its checks stay
+open until 1.0.0-beta.3 is on the board.
 
-| # | Check | Expected |
-| --- | --- | --- |
-| L1 | Power on (USB plugged in) | the panel lights directly on the logo: no blue or teal test fills, no white frame |
-| L2 | Hold the board with USB-C on the left | "PocketOS" reads upright, left to right, "Pocket" white and "OS" red, centred |
-| L3 | Watch until the home screen | the logo stays until the clock appears in portrait, with nothing between them |
-| L4 | The reset button, then a USB unplug and replug | the same at each start |
-| L5 | Touch, the menu and Settings after boot | unchanged; a touch during the logo does nothing |
+## On-board checks
+
+| # | Check | Expected | 1.0.0-beta.2 (2026-12-23) |
+| --- | --- | --- | --- |
+| L1 | Power on (USB plugged in) | the panel lights directly on the logo: no blue or teal test fills, no white frame | **open**: the logo was up for a fraction of a second; no flash or frame could be judged |
+| L2 | Hold the board with USB-C on the left | "PocketOS" reads upright, left to right, "Pocket" white and "OS" red, centred | **open**: the owner saw "PocketOS" briefly; colours, centring and direction could not be judged |
+| L3 | Watch until the home screen | the logo stays at least 2 s (1.0.0-beta.3), then the clock appears in portrait, with nothing between them | **open**: too fast to judge the transition |
+| L4 | The reset button, then a USB unplug and replug | the same at each start | **partial**: one reset-button start and four USB replugs all reached a working interface; the logo itself was not judged |
+| L5 | Touch, the menu and Settings after boot | unchanged; a touch during the logo does nothing, and a finger held on the logo is not delivered to the interface | **partial**: touch, the menu and Settings work after boot; touch during the logo not tested |
+
+L1–L3, and the logo part of L4 and L5, are to be done on 1.0.0-beta.3.
 
 The logo also helps the open cold-boot freeze investigation
 ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)).

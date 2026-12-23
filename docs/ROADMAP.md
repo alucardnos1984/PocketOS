@@ -109,10 +109,16 @@ Each step that touches the board needs the owner's approval:
      double restart) and F12 (no USB console) failed; the rest are
      partial or not run, starting with F4, the raw touch coordinates
      before calibration.
-   - Built offline, not flashed: **1.0.0-beta.2**, with the 240 px layout
-     fix (`c63450d3`), the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and the
-     version system, to be checked together in the next flash session.
-   - Open investigations: the USB console and the cold-boot freeze.
+   - **1.0.0-beta.2** flashed 2026-12-23 (`088bd634`): the 240 px layout
+     fix, the boot logo and the version system. V1–V3 pass, the layout
+     fits except the About PocketOS page, and five controlled restarts
+     were all good. The logo was too brief to check
+     ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md#12-100-beta2-on-the-board-2026-12-23)).
+   - Built offline, not flashed: **1.0.0-beta.3** (`be165bb0`), which keeps
+     the logo at least two seconds, so that L1–L3 can be checked
+     ([BOOT-LOGO.md](BOOT-LOGO.md#timing)).
+   - Open investigations: the USB console and the cold-boot freeze (a
+     lead: the PSRAM timing tuning fails on most warm restarts).
    - The card stress tests (4.2f) and the remaining bring-up tests are
      deferred, not cancelled.
 6. **First hardware validation:**

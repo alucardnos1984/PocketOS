@@ -42,7 +42,8 @@ yet, and the current firmware must not be flashed on the 1.91-M
 | 4.2a | Board-version test with the factory firmware, TE/SDO investigation, measurement equipment checklist, board-support plan | **done, approved 2026-12-22**, committed as `9f9d532e`. microSD test passed, and the USB console agrees with the V2 SDMMC code: **V2 is the working configuration**; TE/SDO wiring electrically unresolved ([PHASE42A-VERIFICATION-REPORT.md](PHASE42A-VERIFICATION-REPORT.md), [PHASE42-BOARD-SUPPORT-PLAN.md](PHASE42-BOARD-SUPPORT-PLAN.md), [HARDWARE.md](HARDWARE.md#equipment-checklist-phase-42a)) |
 | 4.2b | Board layer for the 1.91-M (plan steps 4.2c and 4.2d): pins and safe GPIO init, RM67162, FT3168, QMI8658, SDMMC, battery ADC, stubs for the missing hardware, PocketOS names, security changes, bring-up image, flashing safeguards | **done, approved 2026-12-22**, committed (`e02132f3`…, see the report's section 16); compiled and statically verified; the bring-up image has since run on the board (Phase 4.2c). New module identifier `PCOMPAT1-93f75a5a…ddf5f4` (the display geometry is now an input), accepted. ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md)) |
 | 4.2c | First flash of the bring-up image (plan step 4.2e) and its acceptance checklist | **flashed and tested 2026-12-22; first results accepted** (`67f154ad`). Touch investigation: [section 14](PHASE42C-FIRST-FLASH.md#14-touch-investigation-2026-12-22); Phase 4.2d: the revised diagnostic application (`32b81ec1`) is on the board; results in [section 15](PHASE42C-FIRST-FLASH.md#15-touchscreen-validation-phase-42d-2026-12-22). The image was written and verified, boots in QIO and ran for about an hour with no reset. I2C, the IMU chip, the display (colours, orientation, grid, brightness) and the touch mapping and range pass. **Still open:** a touch read error every ~3.4 s, touch accuracy, the IMU axes, the corner radius, the card and deep sleep. ([PHASE42C-FIRST-FLASH.md](PHASE42C-FIRST-FLASH.md#13-first-flash-and-diagnostic-results-2026-12-22)) |
-| 4.2g | Full PocketOS firmware on the board (plan step 4.2g), ahead of the deferred card stress tests (4.2f) | **flashed 2026-12-22** with the owner's approval (NVS-only erase, `5a42dde7`, verified, designated **1.0.0-beta.1**): the first complete boot of the full firmware. **Acceptance paused by the owner on 2026-12-23**, not cancelled: F8 pass, F2 pass with layout defects, F1 and F12 fail (cold-boot freeze, no USB console), the rest partial or not run ([section 11](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)). Built offline, not flashed: **1.0.0-beta.2**, with the 240 px layout fix `c63450d3`, the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and versioning ([VERSIONING.md](VERSIONING.md)) |
+| 4.2g | Full PocketOS firmware on the board (plan step 4.2g), ahead of the deferred card stress tests (4.2f) | **flashed 2026-12-22** with the owner's approval (NVS-only erase, `5a42dde7`, verified, designated **1.0.0-beta.1**): the first complete boot of the full firmware. **Acceptance paused by the owner on 2026-12-23**, not cancelled: F8 pass, F2 pass with layout defects, F1 and F12 fail (cold-boot freeze, no USB console), the rest partial or not run ([section 11](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)). Followed by **1.0.0-beta.2**, below |
+| 4.2g, beta.2 | 1.0.0-beta.2 on the board: the 240 px layout fix `c63450d3`, the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and versioning ([VERSIONING.md](VERSIONING.md)) | **flashed 2026-12-23** with the owner's approval (application slot only, settings kept, verified, `088bd634`). V1–V3 pass; menu, Settings and quick tiles fit; five controlled restarts all good; About PocketOS page has two layout defects; the logo was too brief to judge. **1.0.0-beta.3** (`be165bb0`, the logo's two-second minimum) built offline, not flashed ([section 12](PHASE42G-FULL-FIRMWARE-FLASH.md#12-100-beta2-on-the-board-2026-12-23)) |
 | 4.2d– | Meter checks, stress tests, all 115 modules rebuilt (after orientation, touch and geometry are validated), the battery | not started; needs owner approval for each step that touches the board |
 
 ### Why the path must not contain spaces
@@ -139,29 +140,30 @@ shows that the firmware boots or that a module runs.
 | Battery presence undetectable | 1.91-M | no presence, VBUS or charger-state line reaches the ESP32; `CONFIG_AOS_BOARD_BATTERY_FITTED` (default no) declares it, and with no battery declared no voltage can trigger a warning or shutdown ([PHASE42B-IMPLEMENTATION-REPORT.md](PHASE42B-IMPLEMENTATION-REPORT.md#5-battery-what-the-firmware-does-and-does-not-know)) |
 | Upstream names left | the simulator binary `amoledos_sim`; the scanner module's `amoledos.local/red` text | not flashing paths; the module text changes with the module rebuild |
 | Remaining firmware warnings | `aos_hal_esp32.c` (deprecated `esp_sleep_get_wakeup_cause`), `aos_app_settings.c` (two unused functions) | harmless at build time |
-| Untested tooling | `tools/build_apps.sh`, the desktop simulator, `tools/update_harness.c`, `tools/gen_store.py` end to end | written or updated, never run in this migration (no macOS/Linux host, no SDL2 or host C compiler, no catalogue published) |
+| Untested tooling | `tools/build_apps.sh`, `tools/update_harness.c`, `tools/gen_store.py` end to end | written or updated, never run in this migration (no catalogue published) |
 | C++ modules | `project_so()`, the loader, the symbol table | policy allows them; not supported yet ([MODULE-ABI.md](MODULE-ABI.md#c-modules)) |
 
-### Open issues for 1.0.0-beta.2 (recorded 2026-12-23, not being fixed yet)
+### Open issues (updated 2026-12-23, not being fixed yet)
 
-1.0.0-beta.2 is the prepared internal development version (`088bd634`, built
-and checked offline, not flashed). By the owner's decision these stay open
-and are not being worked on until approved:
+The board runs **1.0.0-beta.2** (`088bd634`). **1.0.0-beta.3** (`be165bb0`)
+is built and checked offline, not flashed. By the owner's decision these
+stay open and are not being worked on until approved:
 
 | Issue | State | Where |
 | --- | --- | --- |
-| USB connectivity during normal operation | no console output after `app_main`; flashing tools cannot reach the chip while PocketOS runs; download mode needs BOOT held at plug-in. Hypothesis (unverified): `aos_usb_init()` drops the USB pad and the host never re-enumerates | [PHASE42G 11.2](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused), F12 |
-| Cold-boot freeze | after a USB unplug and replug: an MSPI timing-tuning warning, then a frozen interface; one reset press cleared it, with two restarts | [PHASE42G 11.2](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused), F1 |
-| Physical acceptance tests | F4 onward not run or partial (raw touch first, before any calibration); the card, module loading, sleep and IMU tests | [PHASE42G 11.3](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused) |
-| Boot logo orientation and transition | not run on the board: L1–L5 | [BOOT-LOGO.md](BOOT-LOGO.md#on-board-checks-next-flash-with-the-owners-approval) |
-| Menu layout and version display | the 240 px layout (`c63450d3`) and V1–V4 not run on the board | [VERSIONING.md](VERSIONING.md#on-board-checks-for-100-beta2-next-flash-with-the-owners-approval) |
+| USB connectivity during normal operation | no console output after `app_main`; flashing tools cannot reach the chip while PocketOS runs; download mode needs BOOT held at plug-in. The port stays listed on the computer and the connection is never reported lost. Refined hypothesis (unverified): the 100 ms pad drop in `aos_usb_init()` is not seen as a detach, so the host keeps a stale state for a reset device | [PHASE42G 12.5](PHASE42G-FULL-FIRMWARE-FLASH.md#125-the-usb-console), F12 |
+| Cold-boot freeze | seen once on beta.1; not reproduced in five controlled restarts on beta.2. The PSRAM timing tuning fails (falls back to a default point) on four of six starts, every one soon after the board had been running, and failed on the start that froze. A lead, not a proven cause | [PHASE42G 12.4](PHASE42G-FULL-FIRMWARE-FLASH.md#124-controlled-restarts), F1 |
+| Boot logo checks | L1–L3 open: on beta.2 the logo was up for a fraction of a second. To be done on beta.3, which keeps it at least two seconds. L4 and L5 partial | [BOOT-LOGO.md](BOOT-LOGO.md#on-board-checks) |
+| Layout defects at 240 px | About PocketOS: title wraps and is clipped, "Watchfaces (internal memory)" runs off the right edge (owner's photo and simulator). Simulator only: "Honeycomb" off the edge and the QR text broken mid-word on the Menu page, words split or cut on Battery and Diagnostics, one app name untranslated | [PHASE42G 12.3, 12.6](PHASE42G-FULL-FIRMWARE-FLASH.md#126-the-desktop-simulator) |
+| Physical acceptance tests | F4 onward not run or partial (raw touch first, before any calibration); the card, module loading, sleep and IMU tests; V4 (portal) | [PHASE42G 11.3, 12.7](PHASE42G-FULL-FIRMWARE-FLASH.md#127-still-open-after-this-session) |
 | OTA pre-release comparison | `aos_update_newer()` compares only MAJOR.MINOR.PATCH, so `-beta.N` and `-rc.N` are not ordered; OTA is disabled; fix before any update channel is enabled | [VERSIONING.md](VERSIONING.md#known-limitation-updates-and-pre-releases) |
 | Generated translation sources | `components/aos_ui/aos_lang_embedded.c` is generated by `tools/gen_lang.py embed` from language packs that are not in the repository (`sim/sim_fs/` is ignored); the "About PocketOS" and "Build" entries were edited in the generated file. The packs must be restored or rebuilt before the next regeneration, or those edits are lost | `tools/gen_lang.py` |
-| Desktop simulator | not built or run in this migration (no host C compiler or SDL2 here); 1.0.0-beta.2 adds a build-id stub (`sim/hal_sim.c`) and an include path, both unbuilt | `sim/` |
+| Desktop simulator on Linux | built and run for the first time on 2026-12-23 (Ubuntu under WSL), but only with build-time workarounds: mbedtls 3.x built locally (Ubuntu 24.04 ships 2.28), `SO_NOSIGPIPE` (macOS only) defined to Linux's equivalent, and the JPEG headers from the managed components. The Linux build is not supported as committed | `sim/` |
 
-The beta.2 flash set (`build/phase42j-beta2-088bd634`) and the beta.1
-recovery image (`build/phase42g-full-5a42dde7`) are kept locally, outside
-git.
+The beta.3 and beta.2 flash sets (`build/phase42j-beta3-be165bb0`,
+`build/phase42j-beta2-088bd634`) and the beta.1 recovery image
+(`build/phase42g-full-5a42dde7`) are kept locally, outside git, with their
+checksums.
 
 Resolved in Phase 3.5: atomics on PSRAM, the Store and updater pointing at
 upstream, the ESP-IDF SPI patch, the two inherited module build defects, and
@@ -214,12 +216,12 @@ Not implemented in Phase 3; recorded so later work preserves it.
 
 ## Next
 
-**Now (2026-12-23):** the hardware validation is paused by the owner, not
-cancelled. The board runs **1.0.0-beta.1** (`5a42dde7`). Built offline and
-awaiting approval to flash, in one image, **1.0.0-beta.2**: the 240 px
-layout fix (`c63450d3`), the boot logo
-([BOOT-LOGO.md](BOOT-LOGO.md), checks L1–L5) and the version system
-([VERSIONING.md](VERSIONING.md)).
+**Now (2026-12-23):** the board runs **1.0.0-beta.2** (`088bd634`), flashed
+with the owner's approval and partly accepted
+([PHASE42G-FULL-FIRMWARE-FLASH.md, section 12](PHASE42G-FULL-FIRMWARE-FLASH.md#12-100-beta2-on-the-board-2026-12-23)).
+Built offline and awaiting approval to flash: **1.0.0-beta.3** (`be165bb0`),
+which keeps the boot logo at least two seconds so that checks L1–L3 can be
+done ([BOOT-LOGO.md](BOOT-LOGO.md#timing)).
 
 **Main** has four documentation commits the branch does not:
 `803da448`, `f9ba7966`, `4ea47e4e` and `ad1ee67e`, all in `README.md` and
@@ -228,7 +230,7 @@ synchronisation, with the owner's approval, keeping the branch's newer
 entries. Nothing is merged now. After that, in order: the
 rest of the acceptance plan from F4 (raw touch), the USB console and the
 cold-boot freeze
-([PHASE42G-FULL-FIRMWARE-FLASH.md, section 11](PHASE42G-FULL-FIRMWARE-FLASH.md#11-flash-and-acceptance-so-far-2026-12-22-to-23-paused)).
+([PHASE42G-FULL-FIRMWARE-FLASH.md, sections 11 and 12](PHASE42G-FULL-FIRMWARE-FLASH.md#12-100-beta2-on-the-board-2026-12-23)).
 
 Phase 4.1 is approved and committed (`90c123b8`). Phase 4.2a is approved
 and committed (`9f9d532e`). Phase 4.2b, the board layer and the bring-up

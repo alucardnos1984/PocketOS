@@ -126,9 +126,20 @@ PocketOS release history is separate from AmoledOS. No stable PocketOS release h
 - **Deferred, not cancelled:** the remaining stand-alone diagnostic tests.
 - Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md).
 
-### 1.0.0-beta.2 — prepared 2026-12-23, not flashed (branch `migration/esp-idf-6.1`, not merged into main)
+### 1.0.0-beta.3 — prepared 2026-12-23, not flashed (build `be165bb0`, branch `migration/esp-idf-6.1`, not merged into main)
 
-The first image to carry a version. Built and checked offline; it needs the owner's approval to be flashed.
+Built and checked offline; it needs the owner's approval to be flashed.
+
+- **The boot logo stays at least two seconds**, counted from the moment the panel is lit on it. On 1.0.0-beta.2 it was up for a fraction of a second, too short to see. Start-up keeps running behind it, and when start-up takes longer there is no extra wait. The interface replaces the logo exactly as before. Details: [docs/BOOT-LOGO.md](docs/BOOT-LOGO.md#timing).
+- **No touch while the logo is up.** Touches are dropped, not queued, and a finger still down when the logo goes is ignored until it lifts. The BOOT button and the power notices are connected once the interface exists.
+- **Unchanged:** the logo's design, colours, font, size and orientation; it still carries no version.
+- **Checks.** Image +656 B; the module symbols (2,987) and the compatibility identifier `PCOMPAT1-93f75a5a…` are unchanged; 56/56 host unit tests pass, 11 of them new.
+
+### 1.0.0-beta.2 — flashed 2026-12-23 (build `088bd634`)
+
+The first image to carry a version. Flashed with the owner's approval: the application slot only, settings kept, verified by read-back.
+
+- **On the board:** V1–V3 pass; the menu, Settings rows and quick tiles fit the 240 px screen; touch and navigation work; five controlled restarts all reached a working interface. Two layout defects remain on the About PocketOS page, and the boot logo was too brief to check. The USB console and the cold-boot freeze are still open. Details: [docs/PHASE42G-FULL-FIRMWARE-FLASH.md](docs/PHASE42G-FULL-FIRMWARE-FLASH.md#12-100-beta2-on-the-board-2026-12-23).
 
 - **Versioning.** `version.txt` is the one source of the firmware version, `1.0.0-beta.2`. Each image also carries a build id, the git commit it was built from. The version is shown in Settings → About PocketOS, on the portal's home page and `/api/status`, in the startup console and in the image metadata, and is not part of the module compatibility identifier. Convention: a beta number per approved development update, release candidates before the stable `1.0.0`, then patch, minor and major. Details: [docs/VERSIONING.md](docs/VERSIONING.md).
 - **"About this watch" is now "About PocketOS"** in Settings (Spanish "Acerca de PocketOS", German "Über PocketOS"). Its row now shows the whole version; it used to cut it at the first dash.

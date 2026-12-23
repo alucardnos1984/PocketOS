@@ -22,11 +22,12 @@ warns about a version that does not follow this.
 | Version | Build | State |
 | --- | --- | --- |
 | `1.0.0-beta.1` | `5a42dde7` | the first full PocketOS firmware, on the board since 2026-12-22 ([PHASE42G-FULL-FIRMWARE-FLASH.md](PHASE42G-FULL-FIRMWARE-FLASH.md)). It predates this scheme, so it **shows `5a42dde7` as its version** everywhere; `1.0.0-beta.1` is its designation. |
-| `1.0.0-beta.2` | the commit it is built from | the next image: the 240 px layout fix, the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and this versioning. Built and checked offline; **not flashed**. The first image to show its version. |
+| `1.0.0-beta.2` | `088bd634` | the 240 px layout fix, the boot logo ([BOOT-LOGO.md](BOOT-LOGO.md)) and this versioning. **On the board since 2026-12-23** (application slot only; settings kept). The first image to show its version. |
+| `1.0.0-beta.3` | `be165bb0` | the boot logo's minimum time of two seconds and no touch while it is up ([BOOT-LOGO.md](BOOT-LOGO.md#timing)). Built and checked offline; **not flashed**. |
 
-No tag has been created and no release published. A tag (`v1.0.0-beta.2`)
-or a release is made only with the owner's approval, on the commit whose
-image was flashed.
+No tag has been created and no release published. A tag (for example
+`v1.0.0-beta.2`) or a release is made only with the owner's approval, on
+the commit whose image was flashed.
 
 ## One source: `version.txt`
 
@@ -99,14 +100,24 @@ and manual firmware upload are disabled ([DISTRIBUTION.md](DISTRIBUTION.md)),
 so nothing uses it today. It must learn to order `-beta.N` and `-rc.N`
 before any update channel is turned on.
 
-## On-board checks for 1.0.0-beta.2 (next flash, with the owner's approval)
+## On-board checks
 
-| # | Check | Expected |
-| --- | --- | --- |
-| V1 | Settings: the About row | named "About PocketOS", value `1.0.0-beta.2` |
-| V2 | Settings → About PocketOS | `PocketOS 1.0.0-beta.2`, then `Build` and the flashed commit, then the board name |
-| V3 | The console at boot, if it can be captured | `App version:      1.0.0-beta.2` before `app_main` |
-| V4 | The portal, when a network is configured (deferred with F9) | `1.0.0-beta.2 · build <commit>` under System |
+| # | Check | Expected | 1.0.0-beta.2 (2026-12-23) |
+| --- | --- | --- | --- |
+| V1 | Settings: the About row | named "About PocketOS", value `1.0.0-beta.2` | **pass**, reported by the owner (no photo) |
+| V2 | Settings → About PocketOS | `PocketOS 1.0.0-beta.2`, then `Build` and the flashed commit, then the board name | **pass** (photo): `PocketOS 1.0.0-beta.2`, `Build 088bd634`, `AMOLED-1.91-M V2`. The page has two layout defects, listed below |
+| V3 | The console at boot, if it can be captured | `App version:      1.0.0-beta.2` before `app_main` | **pass**: on the first boot and on all five later starts |
+| V4 | The portal, when a network is configured (deferred with F9) | `1.0.0-beta.2 · build <commit>` under System | **not run**: no network configured |
+
+The About PocketOS page's layout defects, seen in the owner's photo and
+reproduced in the desktop simulator (open, not fixed):
+
+- the page title "About PocketOS" is too wide for its box, wraps to two
+  lines and is clipped by the status bar;
+- the label "Watchfaces (internal memory)" runs past the right edge of the
+  screen.
+
+For 1.0.0-beta.3 the same checks apply, with `1.0.0-beta.3` and its build.
 
 With the boot-logo checks L1–L5 ([BOOT-LOGO.md](BOOT-LOGO.md)) and the
 240 px layout checks, these are the acceptance of 1.0.0-beta.2. The open
