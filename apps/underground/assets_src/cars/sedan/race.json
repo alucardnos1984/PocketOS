@@ -1,0 +1,68 @@
+{
+ "anchor": [
+  [
+   152,
+   78
+  ]
+ ],
+ "canvas": [
+  [
+   304,
+   184,
+   152,
+   78
+  ]
+ ],
+ "car": "sedan",
+ "cell": [
+  304,
+  184
+ ],
+ "finish": "gloss",
+ "frames": [
+  "c"
+ ],
+ "group": "race",
+ "layers": [
+  "base"
+ ],
+ "origin": "original artwork for Pocket Underground, rendered by tools/art",
+ "paint": [
+  0.35,
+  0.38,
+  0.44
+ ],
+ "points": [
+  {
+   "exh0": [
+    199.86,
+    137.5
+   ],
+   "glow": [
+    152.0,
+    122.65
+   ],
+   "lamp0": [
+    85.64,
+    86.75
+   ],
+   "lamp1": [
+    218.36,
+    86.75
+   ],
+   "mount": [
+    152.0,
+    62.37
+   ],
+   "tyre_l": [
+    79.95,
+    146.15
+   ],
+   "tyre_r": [
+    224.05,
+    146.15
+   ]
+  }
+ ],
+ "scale": "2x PocketOS"
+}

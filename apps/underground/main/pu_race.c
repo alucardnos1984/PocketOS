@@ -323,7 +323,7 @@ void pu_race_step(pu_race_t *r, const pu_race_input_t *in, float dt)
     float sw = pu_track_wrap(t, r->s);
     road.kappa = pu_track_curve(t, sw);
     road.slope = pu_track_slope(t, sw);
-    road.wet = false;
+    road.wet = r->cfg.wet;
     float hw = r->spec.width_m * 0.5f;
     r->offroad = fabsf(c->x) > t->half_w + hw * 0.4f;
     road.grip = r->offroad ? 0.62f : 1.0f;

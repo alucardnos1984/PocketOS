@@ -1,0 +1,71 @@
+{
+ "images": [
+  {
+   "file": "nos0.png",
+   "format": "add565",
+   "id": "nos0",
+   "keyed": false
+  },
+  {
+   "file": "turbo0.png",
+   "format": "add565",
+   "id": "turbo0",
+   "keyed": false
+  },
+  {
+   "file": "nos1.png",
+   "format": "add565",
+   "id": "nos1",
+   "keyed": false
+  },
+  {
+   "file": "turbo1.png",
+   "format": "add565",
+   "id": "turbo1",
+   "keyed": false
+  },
+  {
+   "file": "nos2.png",
+   "format": "add565",
+   "id": "nos2",
+   "keyed": false
+  },
+  {
+   "file": "turbo2.png",
+   "format": "add565",
+   "id": "turbo2",
+   "keyed": false
+  },
+  {
+   "file": "nos3.png",
+   "format": "add565",
+   "id": "nos3",
+   "keyed": false
+  },
+  {
+   "file": "turbo3.png",
+   "format": "add565",
+   "id": "turbo3",
+   "keyed": false
+  },
+  {
+   "file": "glow.png",
+   "format": "a8",
+   "id": "glow",
+   "keyed": false
+  },
+  {
+   "file": "puff.png",
+   "format": "a8",
+   "id": "puff",
+   "keyed": false
+  },
+  {
+   "file": "streak.png",
+   "format": "a8",
+   "id": "streak",
+   "keyed": false
+  }
+ ],
+ "meta": []
+}

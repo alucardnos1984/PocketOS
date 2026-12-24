@@ -73,7 +73,7 @@ typedef struct {
     bool           tilt_calibrated;
     pu_touch_cfg_t touch;
     uint8_t        units_mph;     /* 0 = km/h */
-    uint8_t        effects;       /* 0 = low, 1 = normal */
+    uint8_t        effects;       /* graphics: 0 = low, 1 = medium, 2 = high (pu_gfx_quality_t) */
     uint8_t        dev_overlay;   /* frame time and input state on screen */
 } pu_settings_t;
 

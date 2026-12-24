@@ -1,2 +1,6 @@
 # host test output (binaries, screenshots, the fake card)
 tests/out/
+
+# Python bytecode from the art tools
+__pycache__/
+*.pyc

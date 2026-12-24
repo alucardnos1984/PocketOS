@@ -1,0 +1,57 @@
+{
+ "images": [
+  {
+   "file": "bg_title.png",
+   "format": "idx8",
+   "id": "bg/title",
+   "keyed": false,
+   "master": 2
+  },
+  {
+   "file": "bg_garage.png",
+   "format": "idx8",
+   "id": "bg/garage",
+   "keyed": false,
+   "master": 2
+  },
+  {
+   "file": "bg_dealer.png",
+   "format": "idx8",
+   "id": "bg/dealer",
+   "keyed": false,
+   "master": 2
+  },
+  {
+   "file": "bg_loading.png",
+   "format": "idx8",
+   "id": "bg/loading",
+   "keyed": false,
+   "master": 2
+  },
+  {
+   "file": "logo.png",
+   "format": "idx8",
+   "id": "logo",
+   "keyed": true,
+   "master": 2
+  },
+  {
+   "file": "icons.png",
+   "format": "idx8",
+   "id": "icons",
+   "keyed": true,
+   "master": 1
+  }
+ ],
+ "meta": [
+  {
+   "id": "icons/m",
+   "points": {
+    "n": [
+     16,
+     24
+    ]
+   }
+  }
+ ]
+}

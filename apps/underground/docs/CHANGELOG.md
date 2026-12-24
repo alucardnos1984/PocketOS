@@ -1,5 +1,17 @@
 # Pocket Underground: changelog
 
+## 0.3.0-dev (2026-12-24): Phase 3 in part, the final ESP32 checkpoint
+
+- Art tools and masters for the five cars, traffic, the three Harbor Loop
+  zones, effects and the interface; `tools/pack_assets.py` and the PUA1 packs.
+- `pu_pack`, `pu_carart`; `pu_art` loads the packs with the painted art as
+  fallback; the renderer's textures, lights, reflections, particles, flames,
+  speed lines, rain and three quality levels.
+- The game's font, `pu_ui` and the new HUD; LOOK and WEATHER in the test drive.
+- Fix: layer overlays read their colour bytewise (a misaligned 16-bit load
+  that would fault on the ESP32-S3).
+- 1,196 unit checks. ESP32 development stops here; see DEVELOPMENT_STATUS.md.
+
 ## 0.2.0-dev (2026-12-24): Phase 2, the racing engine
 
 - Vehicle model (`pu_car`): factory specs for the five cars, a modifier

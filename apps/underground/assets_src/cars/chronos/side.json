@@ -1,0 +1,82 @@
+{
+ "anchor": [
+  [
+   350,
+   97
+  ]
+ ],
+ "canvas": [
+  [
+   700,
+   186,
+   350,
+   97
+  ]
+ ],
+ "car": "chronos",
+ "cell": [
+  700,
+  186
+ ],
+ "finish": "brushed",
+ "frames": [
+  "side"
+ ],
+ "group": "side",
+ "layers": [
+  "base",
+  "sp1",
+  "sp2",
+  "sp3",
+  "kit1",
+  "kit2",
+  "rim1",
+  "rim2",
+  "rim3",
+  "dmg1",
+  "dmg2"
+ ],
+ "origin": "original artwork for Pocket Underground, rendered by tools/art",
+ "paint": [
+  0.58,
+  0.61,
+  0.66
+ ],
+ "points": [
+  {
+   "exh0": [
+    93.29,
+    131.07
+   ],
+   "exh1": [
+    91.61,
+    131.93
+   ],
+   "glow": [
+    350.0,
+    165.04
+   ],
+   "lamp0": [
+    95.78,
+    75.79
+   ],
+   "lamp1": [
+    77.65,
+    81.22
+   ],
+   "mount": [
+    118.52,
+    48.35
+   ],
+   "tyre_l": [
+    191.51,
+    155.73
+   ],
+   "tyre_r": [
+    177.0,
+    170.04
+   ]
+  }
+ ],
+ "scale": "2x PocketOS"
+}

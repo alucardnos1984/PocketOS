@@ -50,22 +50,50 @@ void pu_shade(pu_surface_t *s, int x, int y, int w, int h, uint16_t c);
 uint16_t pu_mix565(uint16_t a, uint16_t b, int t256);   /* t256: 0 = a, 256 = b */
 
 /* ---- images ----------------------------------------------------------------
- * RGB565 in CPU order; 'key' is the transparent colour when has_key. */
+ * RGB565 in CPU order (px), optionally with a coverage plane (alpha, 0..255),
+ * or 8-bit palette indices (idx + pal, 256 RGB565 entries). has_key makes
+ * the key colour (px) or index 0 (idx) transparent. */
 typedef struct {
-    uint16_t *px;
-    int       w, h;
-    uint16_t  key;
-    bool      has_key;
+    uint16_t      *px;
+    const uint8_t *alpha;
+    const uint8_t *idx;
+    const uint16_t *pal;
+    int            w, h;
+    uint16_t       key;
+    bool           has_key;
 } pu_image_t;
 
 #define PU_KEY 0xF81Fu     /* magenta: the colour the art never uses */
 
+static inline bool pu_image_ok(const pu_image_t *im)
+{
+    return im && (im->px || im->idx) && im->w > 0 && im->h > 0;
+}
+
 /* Draws the source rectangle (sx, sy, sw, sh) of im scaled to the
  * destination (dx, dy, dw, dh), nearest neighbour. Rows at or below
  * clip_y are not drawn (a hill in front hides them). fog256 > 0 mixes each
- * pixel towards fog. flip mirrors it left to right. */
+ * pixel towards fog. flip mirrors it left to right. Alpha images blend. */
 void pu_blit(pu_surface_t *s, const pu_image_t *im, int sx, int sy, int sw, int sh,
              int dx, int dy, int dw, int dh, int clip_y, uint16_t fog, int fog256, bool flip);
+
+/* Additive light: im's px (RGB565) added to the surface, scaled by k256/256,
+ * saturating per channel. Black adds nothing. */
+void pu_blit_add(pu_surface_t *s, const pu_image_t *im, int dx, int dy, int dw, int dh, int k256, int clip_y);
+
+/* A coverage mask (0..255) drawn in one colour, added or blended over. */
+typedef struct {
+    const uint8_t *a;
+    int w, h;
+} pu_mask_t;
+
+typedef enum { PU_BLEND_OVER = 0, PU_BLEND_ADD } pu_blend_t;
+
+void pu_blit_mask(pu_surface_t *s, const pu_mask_t *m, int dx, int dy, int dw, int dh, uint16_t color,
+                  int k256, pu_blend_t mode, int clip_y);
+
+uint16_t pu_add565(uint16_t a, uint16_t b);           /* saturating per channel */
+uint16_t pu_scale565(uint16_t c, int k256);           /* c * k / 256 */
 
 /* ---- the developer font: 5x7 glyphs on a 6x9 cell, scaled by integers ---- */
 
@@ -81,6 +109,21 @@ int  pu_text_width(const char *s, int scale);
  * drop shadow in shadow unless shadow == color. Returns the width drawn. */
 int  pu_text(pu_surface_t *s, int x, int y, const char *str, int scale,
              uint16_t color, uint16_t shadow, pu_align_t align);
+
+/* ---- the game's font: what the player reads ---------------------------------
+ * The same glyphs doubled by EPX (diagonals smoothed, not stair-stepped) to
+ * 10x14, spaced by their own width, drawn with a dark outline and a light
+ * top so they stay readable over busy art on the AMOLED. 'scale' means what
+ * it means to pu_text(), so a call can switch over without moving: scale 2
+ * and 3 are 14 px tall, 4 and 5 are 28 px, and so on; scale 1 is 14 px too
+ * (7 px text is not readable on the panel). Lines are PU_UI_LINE * (scale / 2). */
+#define PU_UI_H    14
+#define PU_UI_LINE 18
+
+int  pu_ui_text_width(const char *s, int scale);
+int  pu_ui_text(pu_surface_t *s, int x, int y, const char *str, int scale,
+                uint16_t color, uint16_t outline, pu_align_t align);
+int  pu_ui_scale(int scale);                     /* the font's own scale for a pu_text() scale */
 
 #ifdef __cplusplus
 }

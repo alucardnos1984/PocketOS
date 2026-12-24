@@ -1,0 +1,76 @@
+{
+ "anchor": [
+  [
+   257,
+   103
+  ]
+ ],
+ "canvas": [
+  [
+   574,
+   252,
+   257,
+   103
+  ]
+ ],
+ "car": "shinobi",
+ "cell": [
+  574,
+  252
+ ],
+ "finish": "metallic",
+ "frames": [
+  "front"
+ ],
+ "group": "front",
+ "layers": [
+  "base",
+  "sp1",
+  "sp2",
+  "sp3",
+  "kit1",
+  "kit2",
+  "rim1",
+  "rim2",
+  "rim3"
+ ],
+ "origin": "original artwork for Pocket Underground, rendered by tools/art",
+ "paint": [
+  0.33,
+  0.2,
+  0.48
+ ],
+ "points": [
+  {
+   "exh0": [
+    94.52,
+    105.81
+   ],
+   "glow": [
+    257.0,
+    158.89
+   ],
+   "lamp0": [
+    176.85,
+    52.69
+   ],
+   "lamp1": [
+    83.99,
+    61.95
+   ],
+   "mount": [
+    143.81,
+    42.92
+   ],
+   "tyre_l": [
+    232.57,
+    126.51
+   ],
+   "tyre_r": [
+    117.52,
+    143.53
+   ]
+  }
+ ],
+ "scale": "2x PocketOS"
+}

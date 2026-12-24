@@ -21,6 +21,7 @@ typedef struct {
     long     write_budget;     /* bytes left before writes fail; < 0 = unlimited */
     int      rename_fail_in;   /* fail the Nth rename from now (1 = the next); 0 = never */
     int      exit_requests;
+    int      seeks;            /* file_seek calls (the asset loader skips with them) */
     int      sfx_count;
     bool     quiet;            /* no log lines on stderr */
 } pu_host_t;

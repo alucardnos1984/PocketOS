@@ -152,6 +152,7 @@ bool pu_settings_read(pu_settings_t *s, uint16_t schema, const void *buf, uint32
     if (t.touch.brake_delay_ms > 250 || t.touch.tap_max_ms < 80 || t.touch.tap_max_ms > 400 ||
         t.touch.dtap_gap_ms < 120 || t.touch.dtap_gap_ms > 600 || t.touch.slop_px > 60)
         pu_touch_cfg_default(&t.touch);
+    if (t.effects > 2) t.effects = 1;
     t.seq = s->seq;
     *s = t;
     return true;

@@ -62,6 +62,8 @@ typedef struct pu_platform {
     size_t     (*file_read)(void *user, pu_file_t *f, void *buf, size_t n);
     size_t     (*file_write)(void *user, pu_file_t *f, const void *buf, size_t n);
     int        (*file_close)(void *user, pu_file_t *f);    /* 0 = flushed and closed */
+    /* To an absolute byte offset; 0 = ok. May be NULL: readers then skip forward. */
+    int        (*file_seek)(void *user, pu_file_t *f, uint32_t offset);
     int        (*file_remove)(void *user, const char *rel_path);       /* 0 = ok or absent */
     int        (*file_rename)(void *user, const char *from, const char *to); /* 0 = ok */
     bool       (*file_exists)(void *user, const char *rel_path);

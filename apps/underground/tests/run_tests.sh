@@ -12,7 +12,8 @@ cd "$(dirname "$0")"
 mkdir -p out
 MAIN=../main
 CORE="$MAIN/pu_util.c $MAIN/pu_input.c $MAIN/pu_gfx.c $MAIN/pu_save.c $MAIN/pu_json.c $MAIN/pu_profile.c $MAIN/pu_game.c
-      $MAIN/pu_car.c $MAIN/pu_track.c $MAIN/pu_race.c $MAIN/pu_art.c $MAIN/pu_render.c $MAIN/pu_hud.c"
+      $MAIN/pu_car.c $MAIN/pu_track.c $MAIN/pu_race.c $MAIN/pu_art.c $MAIN/pu_render.c $MAIN/pu_hud.c
+      $MAIN/pu_pack.c $MAIN/pu_carart.c $MAIN/pu_ui.c"
 WARN="-Wall -Wextra -Wpedantic -Wshadow -Wdouble-promotion -Wformat=2 -Wcast-align -Wstrict-prototypes -Werror"
 
 # the core alone, as C99, no platform headers reachable but its own

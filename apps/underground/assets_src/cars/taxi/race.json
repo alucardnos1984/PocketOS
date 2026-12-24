@@ -1,0 +1,68 @@
+{
+ "anchor": [
+  [
+   152,
+   87
+  ]
+ ],
+ "canvas": [
+  [
+   304,
+   192,
+   152,
+   87
+  ]
+ ],
+ "car": "taxi",
+ "cell": [
+  304,
+  192
+ ],
+ "finish": "gloss",
+ "frames": [
+  "c"
+ ],
+ "group": "race",
+ "layers": [
+  "base"
+ ],
+ "origin": "original artwork for Pocket Underground, rendered by tools/art",
+ "paint": [
+  0.92,
+  0.7,
+  0.06
+ ],
+ "points": [
+  {
+   "exh0": [
+    199.86,
+    146.5
+   ],
+   "glow": [
+    152.0,
+    131.65
+   ],
+   "lamp0": [
+    85.64,
+    95.75
+   ],
+   "lamp1": [
+    218.36,
+    95.75
+   ],
+   "mount": [
+    152.0,
+    71.37
+   ],
+   "tyre_l": [
+    79.95,
+    155.15
+   ],
+   "tyre_r": [
+    224.05,
+    155.15
+   ]
+  }
+ ],
+ "scale": "2x PocketOS"
+}

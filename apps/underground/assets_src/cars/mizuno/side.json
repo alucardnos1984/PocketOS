@@ -1,0 +1,82 @@
+{
+ "anchor": [
+  [
+   331,
+   89
+  ]
+ ],
+ "canvas": [
+  [
+   662,
+   176,
+   331,
+   89
+  ]
+ ],
+ "car": "mizuno",
+ "cell": [
+  662,
+  176
+ ],
+ "finish": "gloss",
+ "frames": [
+  "side"
+ ],
+ "group": "side",
+ "layers": [
+  "base",
+  "sp1",
+  "sp2",
+  "sp3",
+  "kit1",
+  "kit2",
+  "rim1",
+  "rim2",
+  "rim3",
+  "dmg1",
+  "dmg2"
+ ],
+ "origin": "original artwork for Pocket Underground, rendered by tools/art",
+ "paint": [
+  0.8,
+  0.05,
+  0.06
+ ],
+ "points": [
+  {
+   "exh0": [
+    78.54,
+    130.61
+   ],
+   "exh1": [
+    77.1,
+    131.41
+   ],
+   "glow": [
+    331.0,
+    157.04
+   ],
+   "lamp0": [
+    92.5,
+    78.76
+   ],
+   "lamp1": [
+    76.63,
+    84.56
+   ],
+   "mount": [
+    115.73,
+    58.38
+   ],
+   "tyre_l": [
+    184.07,
+    148.44
+   ],
+   "tyre_r": [
+    172.12,
+    161.2
+   ]
+  }
+ ],
+ "scale": "2x PocketOS"
+}

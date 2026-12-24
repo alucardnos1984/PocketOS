@@ -45,6 +45,7 @@ typedef enum {
     PU_PROP_CHEVRON,        /* bend warning, on the outside */
     PU_PROP_GANTRY,         /* the start / finish line, spans the road */
     PU_PROP_BILLBOARD,
+    PU_PROP_WAREHOUSE,      /* harbor sheds, set back from the road */
     PU_PROP_COUNT
 } pu_prop_kind_t;
 

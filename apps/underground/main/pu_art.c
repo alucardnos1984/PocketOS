@@ -1,22 +1,39 @@
 /*
- * Pocket Underground - TEMPORARY development artwork (see pu_art.h)
+ * Pocket Underground - the race's artwork (see pu_art.h)
  *
- * Everything here is painted with rectangles at load time so Phase 2 can
- * be played and measured. It is original and deliberately plain; Phase 3
- * replaces all of it with the detailed pixel art of assets/.
+ * The packed pixel art is read from the card; the painted development
+ * artwork of Phase 2 stays as the fallback for a pack that is missing or
+ * damaged. It is original and deliberately plain.
  */
 #include "pu_art.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 /* ---- painting helpers --------------------------------------------------------- */
 
+static bool keep(pu_art_t *a, pu_mem_t *mem, void *p)
+{
+    if (!p) return false;
+    if (a->nblk >= PU_ART_BLOCKS) {
+        pu_mem_free(mem, p);
+        return false;
+    }
+    a->blk[a->nblk++] = p;
+    return true;
+}
+
 static bool image_new(pu_art_t *a, pu_mem_t *mem, pu_image_t *im, int w, int h, bool keyed)
 {
+    memset(im, 0, sizeof *im);
     im->px = (uint16_t *)pu_mem_alloc(mem, (size_t)w * (size_t)h * 2u);
     if (!im->px) return false;
+    if (a && !keep(a, mem, im->px)) {
+        im->px = NULL;
+        return false;
+    }
     im->w = w;
     im->h = h;
     im->key = PU_KEY;
@@ -80,6 +97,8 @@ static void sprite_set(pu_sprite_t *sp, float w_m, float anchor_x, bool sided)
     sp->w_m = w_m;
     sp->h_m = w_m * (float)sp->im.h / (float)sp->im.w;
     sp->anchor_x = anchor_x;
+    sp->anchor_y = 1.0f;
+    sp->nmip = 1;
     sp->sided = sided;
 }
 
@@ -446,43 +465,516 @@ static bool paint_skyline(pu_art_t *a, pu_mem_t *mem)
     return true;
 }
 
-/* ---- loading ---------------------------------------------------------------------------- */
+/* ---- the fallback: everything painted by code ------------------------------------------- */
 
-bool pu_art_load(pu_art_t *a, pu_mem_t *mem, int model)
+static bool paint_props(pu_art_t *a, pu_mem_t *mem, const bool *packed)
 {
-    memset(a, 0, sizeof *a);
+    bool ok = true;
+    if (!packed[PU_PROP_LAMP]) {
+        ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][0], PU_HEX(0xF0E8D0));
+        ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][1], PU_HEX(0xF0E8D0));
+        ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][2], PU_HEX(0xFFB040));
+        ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][3], PU_HEX(0xC8F0FF));
+        a->nvar[PU_PROP_LAMP] = 4;
+    }
+    if (!packed[PU_PROP_TOWER]) {
+        for (int v = 0; v < 3 && ok; v++) ok = paint_tower(a, mem, &a->prop[PU_PROP_TOWER][v], v);
+        a->nvar[PU_PROP_TOWER] = 3;
+    }
+    if (!packed[PU_PROP_NEON]) {
+        for (int v = 0; v < 3 && ok; v++) ok = paint_neon(a, mem, &a->prop[PU_PROP_NEON][v], v);
+        a->nvar[PU_PROP_NEON] = 3;
+    }
+    if (!packed[PU_PROP_PALM]) {
+        ok = ok && paint_palm(a, mem, &a->prop[PU_PROP_PALM][0]);
+        a->nvar[PU_PROP_PALM] = 1;
+    }
+    if (!packed[PU_PROP_CONTAINER]) {
+        for (int v = 0; v < 3 && ok; v++) ok = paint_container(a, mem, &a->prop[PU_PROP_CONTAINER][v], v);
+        a->nvar[PU_PROP_CONTAINER] = 3;
+    }
+    if (!packed[PU_PROP_CRANE]) {
+        ok = ok && paint_crane(a, mem, &a->prop[PU_PROP_CRANE][0]);
+        a->nvar[PU_PROP_CRANE] = 1;
+    }
+    if (!packed[PU_PROP_CHEVRON]) {
+        ok = ok && paint_chevron(a, mem, &a->prop[PU_PROP_CHEVRON][0]);
+        a->nvar[PU_PROP_CHEVRON] = 1;
+    }
+    if (!packed[PU_PROP_GANTRY]) {
+        ok = ok && paint_gantry(a, mem, &a->prop[PU_PROP_GANTRY][0]);
+        a->nvar[PU_PROP_GANTRY] = 1;
+    }
+    if (!packed[PU_PROP_BILLBOARD]) {
+        for (int v = 0; v < 2 && ok; v++) ok = paint_billboard(a, mem, &a->prop[PU_PROP_BILLBOARD][v], v);
+        a->nvar[PU_PROP_BILLBOARD] = 2;
+    }
+    a->nvar[PU_PROP_BARRIER] = 0;        /* drawn as walls, not sprites */
+    return ok;
+}
+
+/* ---- reading packs ------------------------------------------------------------------------ */
+
+static const char *const MODEL_NAME[PU_MODEL_COUNT] = { "chronos", "kairo", "mizuno", "shinobi", "tora" };
+
+const char *pu_art_model_name(int model)
+{
+    return model >= 0 && model < PU_MODEL_COUNT ? MODEL_NAME[model] : MODEL_NAME[0];
+}
+
+/* the renderer's F / CAM_BACK at PU_ART_REF_W: the race views' pixels per (drawn) metre */
+#define PX_M ((float)PU_ART_REF_W * 0.43f / 6.5f)
+
+static void *read_kept(pu_art_t *a, pu_pack_t *pk, pu_mem_t *mem, const char *id, const pu_pack_entry_t **e)
+{
+    void *m = pu_pack_read_id(pk, mem, id, e);
+    if (!m || !keep(a, mem, m)) return NULL;
+    a->bytes += (*e)->size;
+    return m;
+}
+
+/* the levels of an IDX8 or IDX8MIP entry, which stay in its block */
+static int idx_levels(const pu_pack_entry_t *e, uint8_t *blob, pu_image_t *lv, int max)
+{
+    const uint16_t *pal = (const uint16_t *)(const void *)blob;
+    const uint8_t *p = blob + 512;
+    int n = e->fmt == PU_FMT_IDX8MIP ? e->extra : 1;
+    int w = e->w, h = e->h, k = 0;
+    for (int l = 0; l < n && w > 0 && h > 0; l++) {
+        if (k < max) {
+            pu_image_t *im = &lv[k++];
+            memset(im, 0, sizeof *im);
+            im->idx = p;
+            im->pal = pal;
+            im->w = w;
+            im->h = h;
+            im->has_key = (e->flags & PU_PACK_FLAG_KEY) != 0;
+        }
+        p += (size_t)w * (size_t)h;
+        w /= 2;
+        h /= 2;
+    }
+    return k;
+}
+
+static int read_idx(pu_art_t *a, pu_pack_t *pk, pu_mem_t *mem, const char *id, pu_image_t *lv, int max)
+{
+    const pu_pack_entry_t *e;
+    uint8_t *b = (uint8_t *)read_kept(a, pk, mem, id, &e);
+    if (!b || (e->fmt != PU_FMT_IDX8 && e->fmt != PU_FMT_IDX8MIP)) return 0;
+    return idx_levels(e, b, lv, max);
+}
+
+static uint16_t meta_color(int x, int y)
+{
+    /* tools/art/envart.py col_meta(): x = R << 7 | G >> 1, y = B */
+    return PU_RGB((x >> 7) & 255, (x & 127) << 1, y & 255);
+}
+
+/* one prop: "p/lamp0" and its "p/lamp0/m" (wm: width in cm, ax: anchor in 1/1000,
+ * head: the light in 1/1000 of the image, col: its colour) */
+static bool read_prop(pu_art_t *a, pu_pack_t *pk, pu_mem_t *mem, pu_sprite_t *sp, const char *id, bool sided)
+{
+    memset(sp, 0, sizeof *sp);
+    pu_image_t lv[PU_SPRITE_MIPS];
+    int n = read_idx(a, pk, mem, id, lv, PU_SPRITE_MIPS);
+    if (n <= 0) return false;
+    char mid[PU_PACK_ID_LEN + 16];
+    snprintf(mid, sizeof mid, "%s/m", id);
+    const pu_pack_entry_t *e;
+    void *m = pu_pack_read_id(pk, mem, mid, &e);
+    int x = 0, y = 0;
+    bool ok = m && pu_pack_point(m, e->size, "wm", &x, &y) && x > 0;
+    if (ok) {
+        sp->im = lv[0];
+        for (int l = 1; l < n; l++) sp->mip[l - 1] = lv[l];
+        sp->nmip = (uint8_t)n;
+        sp->w_m = (float)x / 100.0f;
+        sp->h_m = sp->w_m * (float)lv[0].h / (float)lv[0].w;
+        sp->anchor_x = pu_pack_point(m, e->size, "ax", &x, &y) ? (float)x / 1000.0f : 0.5f;
+        sp->anchor_y = 1.0f;
+        sp->sided = sided;
+        int cx = 0, cy = 0;
+        if (pu_pack_point(m, e->size, "col", &cx, &cy)) {
+            sp->glow = true;
+            sp->glow_col = meta_color(cx, cy);
+            sp->glow_k = 255;
+            sp->glow_x = 0.5f;
+            sp->glow_y = 0.32f;
+            if (pu_pack_point(m, e->size, "head", &x, &y)) {
+                sp->glow_x = (float)x / 1000.0f;
+                sp->glow_y = (float)y / 1000.0f;
+            }
+        }
+    }
+    pu_mem_free(mem, m);
+    return ok;
+}
+
+static const struct {
+    uint8_t     kind;
+    const char *id;
+    uint8_t     n;
+    bool        sided;
+} PACKED_PROPS[] = {
+    { PU_PROP_LAMP, "p/lamp", 4, true },        /* the arm reaches over the road */
+    { PU_PROP_TOWER, "p/tower", 4, false },
+    { PU_PROP_NEON, "p/neon", 5, false },
+    { PU_PROP_PALM, "p/palm", 2, false },
+    { PU_PROP_CONTAINER, "p/cont", 3, false },
+    { PU_PROP_CRANE, "p/crane", 1, false },
+    { PU_PROP_CHEVRON, "p/chev", 1, true },     /* the arrows point right */
+    { PU_PROP_GANTRY, "p/gantry", 1, false },
+    { PU_PROP_BILLBOARD, "p/bill", 3, false },
+    { PU_PROP_WAREHOUSE, "p/wareh", 3, false },
+};
+
+static const char *const ZONE_ID[PU_ZONE_COUNT] = { "down", "harb", "high" };
+
+static uint16_t *fog_pal(pu_art_t *a, pu_mem_t *mem, const uint16_t *pal, const pu_art_cfg_t *cfg)
+{
+    uint16_t *o = (uint16_t *)pu_mem_alloc(mem, (PU_FOG_STEPS + 1) * 256 * sizeof(uint16_t));
+    if (!keep(a, mem, o)) return NULL;
+    a->bytes += (PU_FOG_STEPS + 1) * 256 * sizeof(uint16_t);
+    for (int f = 0; f <= PU_FOG_STEPS; f++) {
+        int t = cfg->fog_mix ? cfg->fog_mix[f] : 0;
+        for (int i = 0; i < 256; i++) o[f * 256 + i] = pu_mix565(pal[i], cfg->fog_color, t);
+    }
+    return o;
+}
+
+static uint16_t average(const pu_image_t *im)
+{
+    uint32_t r = 0, g = 0, b = 0, n = (uint32_t)im->w * (uint32_t)im->h;
+    for (uint32_t i = 0; i < n; i++) {
+        uint16_t c = im->pal[im->idx[i]];
+        r += c >> 11;
+        g += (c >> 5) & 63;
+        b += c & 31;
+    }
+    if (!n) return 0;
+    return (uint16_t)(((r / n) << 11) | ((g / n) << 5) | (b / n));
+}
+
+static bool read_zone(pu_art_t *a, pu_pack_t *pk, pu_mem_t *mem, int z, const pu_art_cfg_t *cfg)
+{
+    pu_zone_art_t *za = &a->zone[z];
+    char id[PU_PACK_ID_LEN];
+    snprintf(id, sizeof id, "sky/%s", ZONE_ID[z]);
+    const pu_pack_entry_t *e;
+    void *m = pu_pack_read_id(pk, mem, id, &e);
+    if (!m) return false;
+    bool ok = true;
+    for (int i = 0; i < 4 && ok; i++) {
+        char nm[4] = { 's', (char)('0' + i), 0, 0 };
+        int x, y;
+        ok = pu_pack_point(m, e->size, nm, &x, &y);
+        if (ok) za->sky[i] = meta_color(x, y);
+    }
+    pu_mem_free(mem, m);
+    snprintf(id, sizeof id, "bg/%s/far", ZONE_ID[z]);
+    ok = ok && read_idx(a, pk, mem, id, &za->far, 1) == 1;
+    snprintf(id, sizeof id, "bg/%s/mid", ZONE_ID[z]);
+    ok = ok && read_idx(a, pk, mem, id, &za->mid, 1) == 1;
+    if (ok && cfg->textures) {
+        snprintf(id, sizeof id, "road/%s", ZONE_ID[z]);
+        za->nroad = (uint8_t)read_idx(a, pk, mem, id, za->road, PU_ZONE_TEX_MIPS);
+        snprintf(id, sizeof id, "gnd/%s", ZONE_ID[z]);
+        za->nground = (uint8_t)read_idx(a, pk, mem, id, za->ground, PU_ZONE_TEX_MIPS);
+        if (za->nroad) {
+            za->road_pal = fog_pal(a, mem, za->road[0].pal, cfg);
+            za->road_avg = average(&za->road[za->nroad - 1]);
+            if (!za->road_pal) za->nroad = 0;
+        }
+        if (za->nground) {
+            za->ground_pal = fog_pal(a, mem, za->ground[0].pal, cfg);
+            za->ground_avg = average(&za->ground[za->nground - 1]);
+            if (!za->ground_pal) za->nground = 0;
+        }
+    }
+    return ok;
+}
+
+static void read_env(pu_art_t *a, pu_mem_t *mem, const pu_platform_t *plat, const pu_art_cfg_t *cfg, bool *packed)
+{
+    pu_pack_t pk;
+    a->status.env = pu_pack_open(&pk, plat, mem, "assets/env.pua");
+    if (a->status.env != PU_PACK_OK) return;
+    for (size_t i = 0; i < sizeof PACKED_PROPS / sizeof PACKED_PROPS[0]; i++) {
+        int k = PACKED_PROPS[i].kind, n = 0;
+        for (int v = 0; v < PACKED_PROPS[i].n && v < PU_ART_VARIANTS; v++) {
+            char id[PU_PACK_ID_LEN + 8];
+            snprintf(id, sizeof id, "%s%d", PACKED_PROPS[i].id, v);
+            if (!read_prop(a, &pk, mem, &a->prop[k][n], id, PACKED_PROPS[i].sided)) break;
+            n++;
+        }
+        /* all or nothing: a kind's variants are told apart by the track (lamps by zone) */
+        packed[k] = n == PACKED_PROPS[i].n;
+        a->nvar[k] = packed[k] ? (uint8_t)n : 0;
+        if (!packed[k]) memset(a->prop[k], 0, sizeof a->prop[k]);
+    }
+    bool zones = true;
+    for (int z = 0; z < PU_ZONE_COUNT; z++) zones = read_zone(a, &pk, mem, z, cfg) && zones;
+    a->zones_packed = zones;
+    if (!zones) memset(a->zone, 0, sizeof a->zone);
+    if (read_idx(a, &pk, mem, "wall/0", &a->wall_tex, 1) != 1) memset(&a->wall_tex, 0, sizeof a->wall_tex);
+    a->status.bad_entries = (uint16_t)(a->status.bad_entries + pk.bad);
+    pu_pack_close(&pk, mem);
+}
+
+/* Cars stand on their rear tyres: the point a little below where they touch
+ * the road is the sprite's ground point, so the player's car and the traffic
+ * beside it line up (the packs' own anchor is under the middle of the car). */
+static void car_anchor(pu_sprite_t *sp, const pu_car_frame_t *cf)
+{
+    int lx, ly, rx, ry;
+    sp->anchor_x = (float)cf->ax / (float)cf->im.w;
+    if (pu_carart_point(cf, "tyre_l", &lx, &ly) && pu_carart_point(cf, "tyre_r", &rx, &ry)) {
+        float y = (float)(ly + ry) * 0.5f + 6.0f;
+        sp->anchor_y = PU_MIN(1.0f, y / (float)cf->im.h);
+    } else {
+        sp->anchor_y = 0.92f;
+    }
+}
+
+/* the player's car: five views from car_<model>.pua */
+static bool read_car(pu_art_t *a, pu_mem_t *mem, const pu_platform_t *plat, const pu_art_cfg_t *cfg)
+{
+    static const char *const VIEW[PU_CAR_FRAMES] = { "race/l2", "race/l1", "race/c", "race/r1", "race/r2" };
+    char path[40];
+    snprintf(path, sizeof path, "assets/car_%s.pua", pu_art_model_name(cfg->model));
+    pu_pack_t pk;
+    a->status.car = pu_pack_open(&pk, plat, mem, path);
+    if (a->status.car != PU_PACK_OK) return false;
+    uint32_t paint = pu_carart_paint(&pk, mem, "");   /* the car pack's own "info" */
     bool ok = true;
     for (int f = 0; f < PU_CAR_FRAMES && ok; f++) {
-        ok = pu_art_paint_car(&a->car[f], mem, model, f);
-        if (ok) a->bytes += (size_t)a->car[f].im.w * (size_t)a->car[f].im.h * 2u;
+        pu_car_frame_t *cf = &a->carf[f];
+        ok = pu_carart_frame(cf, &pk, mem, VIEW[f], &cfg->look, paint);
+        if (!ok) break;
+        a->bytes += cf->bytes;
+        pu_sprite_t *sp = &a->car[f];
+        memset(sp, 0, sizeof *sp);
+        sp->im = cf->im;
+        sp->nmip = 1;
+        sp->w_m = (float)cf->im.w / PX_M;
+        sp->h_m = (float)cf->im.h / PX_M;
+        car_anchor(sp, cf);
     }
-    for (int k = 0; k < PU_TRAFFIC_KINDS && ok; k++)
-        for (int c = 0; c < PU_TRAFFIC_COLORS && ok; c++) ok = paint_traffic(a, mem, k, c);
+    a->status.bad_entries = (uint16_t)(a->status.bad_entries + pk.bad);
+    pu_pack_close(&pk, mem);
+    if (!ok) {
+        for (int f = 0; f < PU_CAR_FRAMES; f++) pu_carart_free(&a->carf[f], mem);
+        memset(a->car, 0, sizeof a->car);
+        a->status.car = PU_PACK_CORRUPT;
+    }
+    return ok;
+}
 
-    ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][0], PU_HEX(0xF0E8D0));
-    ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][1], PU_HEX(0xF0E8D0));
-    ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][2], PU_HEX(0xC8F0FF));
-    ok = ok && paint_lamp(a, mem, &a->prop[PU_PROP_LAMP][3], PU_HEX(0xFFB040));
-    a->nvar[PU_PROP_LAMP] = 4;
-    for (int v = 0; v < 3 && ok; v++) ok = paint_tower(a, mem, &a->prop[PU_PROP_TOWER][v], v);
-    a->nvar[PU_PROP_TOWER] = 3;
-    for (int v = 0; v < 3 && ok; v++) ok = paint_neon(a, mem, &a->prop[PU_PROP_NEON][v], v);
-    a->nvar[PU_PROP_NEON] = 3;
-    ok = ok && paint_palm(a, mem, &a->prop[PU_PROP_PALM][0]);
-    a->nvar[PU_PROP_PALM] = 1;
-    for (int v = 0; v < 3 && ok; v++) ok = paint_container(a, mem, &a->prop[PU_PROP_CONTAINER][v], v);
-    a->nvar[PU_PROP_CONTAINER] = 3;
-    ok = ok && paint_crane(a, mem, &a->prop[PU_PROP_CRANE][0]);
-    a->nvar[PU_PROP_CRANE] = 1;
-    ok = ok && paint_chevron(a, mem, &a->prop[PU_PROP_CHEVRON][0]);
-    a->nvar[PU_PROP_CHEVRON] = 1;
-    ok = ok && paint_gantry(a, mem, &a->prop[PU_PROP_GANTRY][0]);
-    a->nvar[PU_PROP_GANTRY] = 1;
-    for (int v = 0; v < 2 && ok; v++) ok = paint_billboard(a, mem, &a->prop[PU_PROP_BILLBOARD][v], v);
-    a->nvar[PU_PROP_BILLBOARD] = 2;
-    a->nvar[PU_PROP_BARRIER] = 0;        /* drawn as walls, not sprites */
-    ok = ok && paint_sky(a, mem);
-    ok = ok && paint_skyline(a, mem);
+/* the far versions of a composed car: halvings with coverage */
+static void car_mips(pu_art_t *a, pu_mem_t *mem, pu_sprite_t *sp)
+{
+    const pu_image_t *prev = &sp->im;
+    for (int l = 0; l < 2; l++) {
+        pu_image_t *h = &sp->mip[l];
+        if (prev->w < 16 || !pu_image_halve(h, prev, mem)) break;
+        if (!keep(a, mem, h->px)) {
+            memset(h, 0, sizeof *h);
+            break;
+        }
+        a->bytes += (size_t)h->w * (size_t)h->h * 3u;
+        sp->nmip++;
+        prev = h;
+    }
+}
+
+static bool read_traffic(pu_art_t *a, pu_mem_t *mem, const pu_platform_t *plat)
+{
+    static const char *const NAME[PU_TRAFFIC_KINDS] = { "sedan", "van", "taxi" };
+    /* 0 = the model's own colour */
+    static const uint32_t COLOR[PU_TRAFFIC_KINDS][PU_TRAFFIC_COLORS] = {
+        { 0, 0x7A2028, 0x2A5A48, 0xC8C4B8 },
+        { 0, 0xE8E4DC, 0x2A3A5A, 0 },
+        { 0, 0, 0, 0 },
+    };
+    static const uint8_t NCOL[PU_TRAFFIC_KINDS] = { 4, 3, 1 };
+    pu_pack_t pk;
+    a->status.traffic = pu_pack_open(&pk, plat, mem, "assets/traffic.pua");
+    if (a->status.traffic != PU_PACK_OK) return false;
+    bool ok = true;
+    for (int k = 0; k < PU_TRAFFIC_KINDS && ok; k++) {
+        uint32_t own = pu_carart_paint(&pk, mem, NAME[k]);
+        for (int c = 0; c < NCOL[k] && ok; c++) {
+            pu_look_t look;
+            memset(&look, 0, sizeof look);
+            look.paint = COLOR[k][c];
+            pu_car_frame_t *cf = &a->trf[k][c];
+            ok = pu_carart_frame(cf, &pk, mem, NAME[k], &look, own);
+            if (!ok) break;
+            if (c > 0 && cf->blk[1]) {
+                /* the lamps are the same in every colour: share the first one's */
+                pu_mem_free(mem, cf->blk[1]);
+                cf->blk[1] = NULL;
+                cf->bytes -= (size_t)cf->lit.w * (size_t)cf->lit.h * 2u;
+                memset(&cf->lit, 0, sizeof cf->lit);
+            }
+            a->bytes += cf->bytes;
+            pu_sprite_t *sp = &a->traffic[k][c];
+            memset(sp, 0, sizeof *sp);
+            sp->im = cf->im;
+            sp->nmip = 1;
+            sp->w_m = (float)cf->im.w / PX_M;
+            sp->h_m = (float)cf->im.h / PX_M;
+            car_anchor(sp, cf);
+            const pu_car_frame_t *c0 = &a->trf[k][0];
+            if (c0->lit.px) {
+                sp->lit = c0->lit;
+                sp->lit_x = (float)c0->lit_x / (float)cf->im.w;
+                sp->lit_y = (float)c0->lit_y / (float)cf->im.h;
+            }
+            car_mips(a, mem, sp);
+        }
+        a->ntcol[k] = ok ? NCOL[k] : 0;
+    }
+    a->status.bad_entries = (uint16_t)(a->status.bad_entries + pk.bad);
+    pu_pack_close(&pk, mem);
+    if (!ok) {
+        for (int k = 0; k < PU_TRAFFIC_KINDS; k++)
+            for (int c = 0; c < PU_TRAFFIC_COLORS; c++) pu_carart_free(&a->trf[k][c], mem);
+        memset(a->traffic, 0, sizeof a->traffic);
+        memset(a->ntcol, 0, sizeof a->ntcol);
+        a->status.traffic = PU_PACK_CORRUPT;
+    }
+    return ok;
+}
+
+/* ---- effects ----------------------------------------------------------------------------- */
+
+static bool mask_new(pu_art_t *a, pu_mem_t *mem, pu_mask_t *m, int w, int h)
+{
+    uint8_t *p = (uint8_t *)pu_mem_alloc(mem, (size_t)w * (size_t)h);
+    if (!keep(a, mem, p)) return false;
+    a->bytes += (size_t)w * (size_t)h;
+    m->a = p;
+    m->w = w;
+    m->h = h;
+    return true;
+}
+
+/* the masks, by code when fx.pua lacks them */
+static bool paint_masks(pu_art_t *a, pu_mem_t *mem)
+{
+    if (!a->glow.a) {
+        if (!mask_new(a, mem, &a->glow, 32, 32)) return false;
+        uint8_t *p = (uint8_t *)(void *)a->glow.a;
+        for (int y = 0; y < 32; y++)
+            for (int x = 0; x < 32; x++) {
+                float dx = ((float)x - 15.5f) / 16.0f, dy = ((float)y - 15.5f) / 16.0f;
+                float r = sqrtf(dx * dx + dy * dy);
+                float v = r < 1.0f ? (1.0f - r) * (1.0f - r) : 0.0f;
+                p[y * 32 + x] = (uint8_t)(v * 255.0f);
+            }
+    }
+    if (!a->puff.a) {
+        if (!mask_new(a, mem, &a->puff, 32, 32)) return false;
+        uint8_t *p = (uint8_t *)(void *)a->puff.a;
+        for (int y = 0; y < 32; y++)
+            for (int x = 0; x < 32; x++) {
+                float dx = ((float)x - 15.5f) / 16.0f, dy = ((float)y - 15.5f) / 16.0f;
+                float r2 = dx * dx + dy * dy;
+                float n = 0.75f + 0.25f * sinf((float)x * 0.9f) * cosf((float)y * 0.7f);
+                float v = r2 < 1.0f ? (1.0f - r2) * n : 0.0f;
+                p[y * 32 + x] = (uint8_t)(v * 230.0f);
+            }
+    }
+    if (!a->streak.a) {
+        if (!mask_new(a, mem, &a->streak, 16, 64)) return false;
+        uint8_t *p = (uint8_t *)(void *)a->streak.a;
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 16; x++) {
+                float dx = ((float)x - 7.5f) / 8.0f;
+                float t = (float)y / 63.0f;
+                float v = (1.0f - dx * dx) * (1.0f - t) * (0.75f + 0.25f * sinf((float)y * 1.3f));
+                p[y * 16 + x] = (uint8_t)(v > 0.0f ? v * 255.0f : 0.0f);
+            }
+    }
+    return true;
+}
+
+static void read_fx(pu_art_t *a, pu_mem_t *mem, const pu_platform_t *plat)
+{
+    pu_pack_t pk;
+    a->status.fx = pu_pack_open(&pk, plat, mem, "assets/fx.pua");
+    if (a->status.fx != PU_PACK_OK) return;
+    for (int f = 0; f < PU_FLAME_FRAMES; f++) {
+        for (int t = 0; t < 2; t++) {
+            char id[PU_PACK_ID_LEN];
+            snprintf(id, sizeof id, "%s%d", t ? "turbo" : "nos", f);
+            const pu_pack_entry_t *e;
+            uint16_t *px = (uint16_t *)read_kept(a, &pk, mem, id, &e);
+            if (!px || e->fmt != PU_FMT_ADD565) continue;
+            pu_image_t *im = t ? &a->flame_turbo[f] : &a->flame_nos[f];
+            memset(im, 0, sizeof *im);
+            im->px = px;
+            im->w = e->w;
+            im->h = e->h;
+        }
+    }
+    static const char *const MASK[3] = { "glow", "puff", "streak" };
+    pu_mask_t *dst[3] = { &a->glow, &a->puff, &a->streak };
+    for (int i = 0; i < 3; i++) {
+        const pu_pack_entry_t *e;
+        uint8_t *p = (uint8_t *)read_kept(a, &pk, mem, MASK[i], &e);
+        if (!p || e->fmt != PU_FMT_A8) continue;
+        dst[i]->a = p;
+        dst[i]->w = e->w;
+        dst[i]->h = e->h;
+    }
+    a->status.bad_entries = (uint16_t)(a->status.bad_entries + pk.bad);
+    pu_pack_close(&pk, mem);
+}
+
+/* ---- loading ---------------------------------------------------------------------------- */
+
+bool pu_art_load(pu_art_t *a, pu_mem_t *mem, const pu_platform_t *plat, const pu_art_cfg_t *cfg)
+{
+    memset(a, 0, sizeof *a);
+    a->status.car = a->status.traffic = a->status.env = a->status.fx = PU_PACK_NO_STORAGE;
+    a->fog_color = cfg->fog_color;
+    bool packed[PU_PROP_COUNT];
+    memset(packed, 0, sizeof packed);
+    bool files = plat && plat->file_open;
+    if (files) {
+        read_env(a, mem, plat, cfg, packed);
+        a->car_packed = read_car(a, mem, plat, cfg);
+        read_traffic(a, mem, plat);
+        read_fx(a, mem, plat);
+    }
+    bool ok = true;
+    if (!a->car_packed) {
+        /* three painted frames stand in for the five views */
+        static const int FRAME[PU_CAR_FRAMES] = { 0, 0, 1, 2, 2 };
+        for (int f = 0; f < PU_CAR_FRAMES && ok; f++) {
+            if (f == 1 || f == 4) {
+                a->car[f] = a->car[f - 1];
+                continue;
+            }
+            ok = pu_art_paint_car(&a->car[f], mem, cfg->model, FRAME[f]);
+            if (ok && !keep(a, mem, a->car[f].im.px)) ok = false;
+            if (ok) a->bytes += (size_t)a->car[f].im.w * (size_t)a->car[f].im.h * 2u;
+        }
+    }
+    if (ok && !a->ntcol[0]) {
+        for (int k = 0; k < PU_TRAFFIC_KINDS && ok; k++) {
+            for (int c = 0; c < PU_TRAFFIC_COLORS && ok; c++) ok = paint_traffic(a, mem, k, c);
+            a->ntcol[k] = PU_TRAFFIC_COLORS;
+        }
+    }
+    ok = ok && paint_props(a, mem, packed);
+    if (ok && !a->zones_packed) {
+        ok = paint_sky(a, mem) && paint_skyline(a, mem);
+    }
+    ok = ok && paint_masks(a, mem);
     a->wall[0] = PU_HEX(0x8A8494);
     a->wall[1] = PU_HEX(0x6A6474);
     if (!ok) pu_art_free(a, mem);
@@ -491,12 +983,20 @@ bool pu_art_load(pu_art_t *a, pu_mem_t *mem, int model)
 
 void pu_art_free(pu_art_t *a, pu_mem_t *mem)
 {
-    for (int k = 0; k < PU_PROP_COUNT; k++)
-        for (int v = 0; v < PU_ART_VARIANTS; v++) pu_mem_free(mem, a->prop[k][v].im.px);
-    for (int f = 0; f < PU_CAR_FRAMES; f++) pu_mem_free(mem, a->car[f].im.px);
+    for (int f = 0; f < PU_CAR_FRAMES; f++) pu_carart_free(&a->carf[f], mem);
     for (int k = 0; k < PU_TRAFFIC_KINDS; k++)
-        for (int c = 0; c < PU_TRAFFIC_COLORS; c++) pu_mem_free(mem, a->traffic[k][c].im.px);
-    pu_mem_free(mem, a->sky.px);
-    pu_mem_free(mem, a->skyline.px);
+        for (int c = 0; c < PU_TRAFFIC_COLORS; c++) pu_carart_free(&a->trf[k][c], mem);
+    for (int i = 0; i < a->nblk; i++) pu_mem_free(mem, a->blk[i]);
     memset(a, 0, sizeof *a);
+}
+
+const pu_image_t *pu_sprite_level(const pu_sprite_t *sp, int dw)
+{
+    const pu_image_t *best = &sp->im;
+    for (int l = 0; l + 1 < sp->nmip; l++) {
+        const pu_image_t *m = &sp->mip[l];
+        if (m->w < dw || !pu_image_ok(m)) break;
+        best = m;
+    }
+    return best;
 }

@@ -58,8 +58,20 @@ enum {
     A_BACK,
     A_SENS, A_DEAD, A_SMOOTH, A_INVERT, A_CALIBRATE, A_OVERLAY,
     A_RESUME, A_QUIT_RACE,
-    A_TEST_DRIVE, A_TD_CAR, A_TD_NOS, A_TD_TRAFFIC, A_TD_COND, A_TD_START,
+    A_TEST_DRIVE, A_TD_CAR, A_TD_NOS, A_TD_TRAFFIC, A_TD_COND, A_TD_LOOK, A_TD_WEATHER, A_TD_START,
+    A_GRAPHICS,
     A_RESTART, A_RACE_AGAIN,
+};
+
+/* Looks to try in the test drive until the garage fits parts (Phase 6). */
+#define LOOKS 5
+static const char *const LOOK_NAME[LOOKS] = { "STOCK", "STREET", "TUNER", "WIDEBODY", "DAMAGED" };
+static const pu_look_t LOOKS_SET[LOOKS] = {
+    { 0, 0, 0, 0, 0, 0 },
+    { 1, 1, 1, 0, 0, 0 },
+    { 2, 1, 2, 0, 0x1E50D8, 0x30E0FF },
+    { 3, 2, 3, 0, 0xE6E4EA, 0xFF2A9A },
+    { 0, 0, 0, 2, 0, 0 },
 };
 
 struct pu_game {
@@ -114,6 +126,7 @@ struct pu_game {
     pu_race_cfg_t td;
     pu_figures_t  td_fig;
     float         td_kw;
+    uint8_t       td_look;         /* LOOKS_SET: parts and paint to try (development) */
     pu_race_t    *race;
     pu_render_t  *ren;
     bool          results;         /* the finish panel is up */
@@ -178,6 +191,8 @@ static void race_unload(pu_game_t *g)
     g->st.race_bytes = 0;
 }
 
+static bool storage(const pu_game_t *g);
+
 static bool race_load(pu_game_t *g)
 {
     race_unload(g);
@@ -186,7 +201,13 @@ static bool race_load(pu_game_t *g)
     bool ok = g->race && pu_race_init(g->race, &g->mem, &g->td);
     if (ok) {
         int m = PU_MAX(g->sw, g->sh);
-        g->ren = pu_render_create(&g->mem, m, m, g->td.model);
+        pu_render_cfg_t rc;
+        memset(&rc, 0, sizeof rc);
+        rc.model = g->td.model;
+        rc.look = LOOKS_SET[g->td_look % LOOKS];
+        rc.quality = (uint8_t)PU_MIN(g->settings.effects, PU_GFX_COUNT - 1);
+        rc.rain = g->td.wet;
+        g->ren = pu_render_create(&g->mem, storage(g) ? g->plat : NULL, m, m, &rc);
         ok = g->ren != NULL;
     }
     if (!ok) {
@@ -444,6 +465,7 @@ static int screen_items(const pu_game_t *g, item_t *it, rect_t *area)
         item(&it[n++], "INVERT STEERING", g->settings.tilt.lat_sign < 0 ? "OFF" : "ON", true, A_INVERT);
         item(&it[n++], "CALIBRATE: HOLD LEVEL", g->settings.tilt_calibrated ? "SET" : "-", true, A_CALIBRATE);
         item(&it[n++], "DEVELOPER OVERLAY", g->settings.dev_overlay ? "ON" : "OFF", true, A_OVERLAY);
+        item(&it[n++], "GRAPHICS", pu_gfx_quality_name(g->settings.effects), true, A_GRAPHICS);
         item(&it[n++], "BACK", NULL, true, A_BACK);
         break;
     }
@@ -462,6 +484,8 @@ static int screen_items(const pu_game_t *g, item_t *it, rect_t *area)
         item(&it[n++], "TRAFFIC", g->td.traffic ? "ON" : "OFF", true, A_TD_TRAFFIC);
         snprintf(v, sizeof v, "%d%%", (int)(g->td.condition * 100.0f + 0.5f));
         item(&it[n++], "CONDITION", v, true, A_TD_COND);
+        item(&it[n++], "LOOK", LOOK_NAME[g->td_look], true, A_TD_LOOK);
+        item(&it[n++], "WEATHER", g->td.wet ? "RAIN" : "DRY", true, A_TD_WEATHER);
         item(&it[n++], "START", NULL, true, A_TD_START);
         item(&it[n++], "BACK", NULL, true, A_BACK);
         break;
@@ -590,6 +614,16 @@ static void activate(pu_game_t *g, int action)
     case A_TD_COND:
         g->td.condition = g->td.condition < 0.99f ? 1.0f : 0.65f;
         td_figures(g);
+        break;
+    case A_TD_LOOK:
+        g->td_look = (uint8_t)((g->td_look + 1) % LOOKS);
+        break;
+    case A_TD_WEATHER:
+        g->td.wet = !g->td.wet;
+        break;
+    case A_GRAPHICS:
+        g->settings.effects = (uint8_t)((g->settings.effects + 1) % PU_GFX_COUNT);
+        g->settings_dirty = true;
         break;
     case A_TD_START:
         if (race_load(g)) enter(g, PU_ST_RACE);
@@ -760,9 +794,9 @@ static void draw_items(pu_game_t *g, pu_surface_t *s)
         int ts = r.h >= 14 * u ? u : (u > 1 ? u - 1 : 1);
         if (ts < 1) ts = 1;
         int ty = r.y + (r.h - PU_FONT_H * ts) / 2;
-        pu_text(s, r.x + 6 * u, ty, it[i].label, ts, it[i].enabled ? C_TEXT : C_DIM, C_SHADOW, PU_ALIGN_LEFT);
+        pu_ui_text(s, r.x + 6 * u, ty, it[i].label, ts, it[i].enabled ? C_TEXT : C_DIM, C_SHADOW, PU_ALIGN_LEFT);
         if (it[i].value[0])
-            pu_text(s, r.x + r.w - 5 * u, ty, it[i].value, ts, C_CYAN, C_SHADOW, PU_ALIGN_RIGHT);
+            pu_ui_text(s, r.x + r.w - 5 * u, ty, it[i].value, ts, C_CYAN, C_SHADOW, PU_ALIGN_RIGHT);
     }
 }
 
@@ -770,7 +804,7 @@ static void draw_header(pu_game_t *g, pu_surface_t *s, const char *title)
 {
     const int u = g->u;
     pu_vgrad(s, 0, 0, s->w, s->h, C_BG1, C_BG0);
-    pu_text(s, 8 * u, 8 * u, title, 2 * u, C_TEXT, PU_HEX(0x6A1450), PU_ALIGN_LEFT);
+    pu_ui_text(s, 8 * u, 8 * u, title, 2 * u, C_TEXT, PU_HEX(0x6A1450), PU_ALIGN_LEFT);
     pu_rect(s, 8 * u, 8 * u + PU_FONT_LINE * 2 * u, s->w - 16 * u, u, C_ACCENT);
 }
 
@@ -803,12 +837,12 @@ static void draw_title(pu_game_t *g, pu_surface_t *s)
     if (ts < 1) ts = 1;
     int cx = colw / 2;
     int ty = wide ? s->h / 2 - PU_FONT_LINE * ts - 6 * u : s->h * 12 / 100;
-    pu_text(s, cx, ty, "POCKET", ts, C_TEXT, C_ACCENT, PU_ALIGN_CENTER);
-    pu_text(s, cx, ty + PU_FONT_LINE * ts, "UNDERGROUND", ts, C_CYAN, PU_HEX(0x1A3A80), PU_ALIGN_CENTER);
-    pu_text(s, cx, ty + 2 * PU_FONT_LINE * ts + 2 * u, "DEVELOPMENT BUILD", u, C_DIM, C_SHADOW, PU_ALIGN_CENTER);
+    pu_ui_text(s, cx, ty, "POCKET", ts, C_TEXT, C_ACCENT, PU_ALIGN_CENTER);
+    pu_ui_text(s, cx, ty + PU_FONT_LINE * ts, "UNDERGROUND", ts, C_CYAN, PU_HEX(0x1A3A80), PU_ALIGN_CENTER);
+    pu_ui_text(s, cx, ty + 2 * PU_FONT_LINE * ts + 2 * u, "DEVELOPMENT BUILD", u, C_DIM, C_SHADOW, PU_ALIGN_CENTER);
     draw_items(g, s);
     if (!storage(g)) {
-        pu_text(s, s->w / 2, s->h - 9 * u, "NO MICROSD: PROGRESS WILL NOT BE SAVED", u > 1 ? u - 1 : 1,
+        pu_ui_text(s, s->w / 2, s->h - 9 * u, "NO MICROSD: PROGRESS WILL NOT BE SAVED", u > 1 ? u - 1 : 1,
                 C_AMBER, C_SHADOW, PU_ALIGN_CENTER);
     }
 }
@@ -818,9 +852,9 @@ static void draw_confirm(pu_game_t *g, pu_surface_t *s)
     const int u = g->u;
     draw_header(g, s, "NEW CAREER");
     int y = 40 * u;
-    pu_text(s, s->w / 2, y, "START A NEW CAREER?", u, C_TEXT, C_SHADOW, PU_ALIGN_CENTER);
-    pu_text(s, s->w / 2, y + 12 * u, "YOUR SAVED PROGRESS", u, C_AMBER, C_SHADOW, PU_ALIGN_CENTER);
-    pu_text(s, s->w / 2, y + 22 * u, "WILL BE REPLACED.", u, C_AMBER, C_SHADOW, PU_ALIGN_CENTER);
+    pu_ui_text(s, s->w / 2, y, "START A NEW CAREER?", u, C_TEXT, C_SHADOW, PU_ALIGN_CENTER);
+    pu_ui_text(s, s->w / 2, y + 12 * u, "YOUR SAVED PROGRESS", u, C_AMBER, C_SHADOW, PU_ALIGN_CENTER);
+    pu_ui_text(s, s->w / 2, y + 22 * u, "WILL BE REPLACED.", u, C_AMBER, C_SHADOW, PU_ALIGN_CENTER);
     draw_items(g, s);
 }
 
@@ -833,17 +867,17 @@ static void draw_career(pu_game_t *g, pu_surface_t *s)
     char line[48];
     int x = 10 * u, y = 34 * u, dy = 12 * u;
     snprintf(line, sizeof line, "CAR   %s", pu_car_name(car->model));
-    pu_text(s, x, y, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "COND  %u%%", (unsigned)car->condition);
-    pu_text(s, x, y + dy, line, u, car->condition < 70 ? C_AMBER : C_GREEN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + dy, line, u, car->condition < 70 ? C_AMBER : C_GREEN, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "CASH  $%ld", (long)c->cash);
-    pu_text(s, x, y + 2 * dy, line, u, C_GREEN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 2 * dy, line, u, C_GREEN, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "REP   %ld  STREET ROOKIE", (long)c->rep);
-    pu_text(s, x, y + 3 * dy, line, u, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 3 * dy, line, u, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
     uint32_t pt = c->playtime_s + g->play_ms_accum / 1000u;
     snprintf(line, sizeof line, "TIME  %lu:%02lu", (unsigned long)(pt / 60u), (unsigned long)(pt % 60u));
-    pu_text(s, x, y + 4 * dy, line, u, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
-    pu_text(s, s->w - 8 * u, s->h - 18 * u, "THE CAREER STARTS IN A LATER PHASE", u > 1 ? u - 1 : 1, C_DIM,
+    pu_ui_text(s, x, y + 4 * dy, line, u, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, s->w - 8 * u, s->h - 18 * u, "THE CAREER STARTS IN A LATER PHASE", u > 1 ? u - 1 : 1, C_DIM,
             C_SHADOW, PU_ALIGN_RIGHT);
     draw_items(g, s);
 }
@@ -903,20 +937,20 @@ static void draw_input_test(pu_game_t *g, pu_surface_t *s)
     pu_rect(s, bar.x + bar.w / 2, bar.y - u, 1, bar.h + 2 * u, C_DIM);
     int mx = bar.x + bar.w / 2 + (int)(steer * (float)(bar.w / 2 - u));
     pu_rect(s, mx - u, bar.y - u, 2 * u, bar.h + 2 * u, C_CYAN);
-    pu_text(s, 4 * u, 4 * u, pu_input_brake(&g->in) ? "BRAKE" : "", u, C_RED, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, 4 * u, 4 * u, pu_input_brake(&g->in) ? "BRAKE" : "", u, C_RED, C_SHADOW, PU_ALIGN_LEFT);
     char line[40];
     snprintf(line, sizeof line, "NOS %lu", (unsigned long)g->nos_count);
-    pu_text(s, 4 * u, 14 * u, line, u, t - g->nos_flash_ms < 600 ? C_CYAN : C_DIM, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, 4 * u, 14 * u, line, u, t - g->nos_flash_ms < 600 ? C_CYAN : C_DIM, C_SHADOW, PU_ALIGN_LEFT);
     rect_t pb = pause_button(g);
     pu_rect(s, pb.x, pb.y, pb.w, pb.h, C_PANEL);
     pu_rect(s, pb.x + pb.w * 3 / 10, pb.y + pb.h / 4, pb.w / 7 + 1, pb.h / 2, C_TEXT);
     pu_rect(s, pb.x + pb.w * 6 / 10, pb.y + pb.h / 4, pb.w / 7 + 1, pb.h / 2, C_TEXT);
-    pu_text(s, W / 2, H - 9 * u, "TILT: STEER  HOLD: BRAKE  DOUBLE TAP: NOS", u > 1 ? u - 1 : 1, C_DIM,
+    pu_ui_text(s, W / 2, H - 9 * u, "TILT: STEER  HOLD: BRAKE  DOUBLE TAP: NOS", u > 1 ? u - 1 : 1, C_DIM,
             C_SHADOW, PU_ALIGN_CENTER);
 
     if (g->paused) {
         pu_shade(s, 0, 0, W, H, C_BG0);
-        pu_text(s, W / 2, H / 2 - 44 * u, "PAUSED", 2 * u, C_TEXT, C_ACCENT, PU_ALIGN_CENTER);
+        pu_ui_text(s, W / 2, H / 2 - 44 * u, "PAUSED", 2 * u, C_TEXT, C_ACCENT, PU_ALIGN_CENTER);
         draw_items(g, s);
     }
 }
@@ -932,23 +966,23 @@ static void draw_test_setup(pu_game_t *g, pu_surface_t *s)
     int ts = u > 1 ? u - 1 : 1;
     int kw = (int)(f->peak_kw + 0.5f);
     snprintf(line, sizeof line, "POWER  %d KW  %d HP", kw, (int)(f->peak_kw * 1.341f + 0.5f));
-    pu_text(s, x, y, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "TORQUE %d NM", (int)(f->peak_nm + 0.5f));
-    pu_text(s, x, y + dy, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + dy, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "WEIGHT %d KG  %s", (int)(b->mass_kg + 0.5f),
              b->drive == PU_DRIVE_FWD ? "FWD" : b->drive == PU_DRIVE_RWD ? "RWD" : "AWD");
-    pu_text(s, x, y + 2 * dy, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 2 * dy, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
     int t1 = (int)(f->t_0_100 * 10.0f + 0.5f), tq = (int)(f->t_quarter * 10.0f + 0.5f);
     snprintf(line, sizeof line, "0-100  %d.%d S", t1 / 10, t1 % 10);
-    pu_text(s, x, y + 3 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 3 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "1/4 MI %d.%d S", tq / 10, tq % 10);
-    pu_text(s, x, y + 4 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 4 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "TOP    %d KM/H", (int)(f->top_kmh + 0.5f));
-    pu_text(s, x, y + 5 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 5 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "100-0  %d M", (int)(f->brake_100_m + 0.5f));
-    pu_text(s, x, y + 6 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
-    pu_text(s, x, s->h - 14 * u, "HARBOR LOOP  4.1 KM  2 LAPS", ts, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
-    pu_text(s, x, s->h - 8 * u, "DEVELOPMENT TRACK, TEMPORARY ART", ts, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 6 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, s->h - 14 * u, "HARBOR LOOP  4.1 KM  2 LAPS", ts, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, s->h - 8 * u, "DEVELOPMENT TRACK, TEMPORARY ART", ts, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
     draw_items(g, s);
 }
 
@@ -957,20 +991,20 @@ static void draw_results(pu_game_t *g, pu_surface_t *s)
     const int u = g->u;
     const pu_race_t *r = g->race;
     pu_shade(s, 0, 0, s->w, s->h, C_BG0);
-    pu_text(s, s->w / 2, 10 * u, "FINISH", 3 * u, C_AMBER, C_ACCENT, PU_ALIGN_CENTER);
+    pu_ui_text(s, s->w / 2, 10 * u, "FINISH", 3 * u, C_AMBER, C_ACCENT, PU_ALIGN_CENTER);
     char line[40], t[16];
     int x = 14 * u, y = s->h / 2 - 14 * u, dy = 11 * u;
     pu_hud_time(t, sizeof t, r->race_t);
     snprintf(line, sizeof line, "TOTAL     %s", t);
-    pu_text(s, x, y, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
     pu_hud_time(t, sizeof t, r->best_lap);
     snprintf(line, sizeof line, "BEST LAP  %s", t);
-    pu_text(s, x, y + dy, line, u, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + dy, line, u, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "TOP SPEED %d %s", (int)((g->settings.units_mph ? r->top_speed * 0.621371f : r->top_speed) + 0.5f),
              g->settings.units_mph ? "MPH" : "KM/H");
-    pu_text(s, x, y + 2 * dy, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 2 * dy, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
     snprintf(line, sizeof line, "HITS      %lu", (unsigned long)r->collisions);
-    pu_text(s, x, y + 3 * dy, line, u, r->collisions ? C_AMBER : C_GREEN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_ui_text(s, x, y + 3 * dy, line, u, r->collisions ? C_AMBER : C_GREEN, C_SHADOW, PU_ALIGN_LEFT);
     draw_items(g, s);
 }
 
@@ -1000,7 +1034,7 @@ static void draw_race(pu_game_t *g, pu_surface_t *s)
         draw_results(g, s);
     } else if (g->paused) {
         pu_shade(s, 0, 0, s->w, s->h, C_BG0);
-        pu_text(s, s->w / 2, s->h / 2 - 50 * u, "PAUSED", 2 * u, C_TEXT, C_ACCENT, PU_ALIGN_CENTER);
+        pu_ui_text(s, s->w / 2, s->h / 2 - 50 * u, "PAUSED", 2 * u, C_TEXT, C_ACCENT, PU_ALIGN_CENTER);
         draw_items(g, s);
     }
 }
@@ -1032,11 +1066,11 @@ static void draw(pu_game_t *g, pu_surface_t *s)
     }
     if (g->toast[0] && (int32_t)(g->toast_until - now_ms(g)) > 0) {
         const int u = g->u;
-        int w = pu_text_width(g->toast, u) + 12 * u;
+        int w = pu_ui_text_width(g->toast, u) + 12 * u;
         int x = (s->w - w) / 2, y = s->h / 2 - 8 * u;
         pu_rect(s, x, y, w, 16 * u, C_PANEL_HI);
         pu_frame(s, x, y, w, 16 * u, u, C_AMBER);
-        pu_text(s, s->w / 2, y + 5 * u, g->toast, u, C_TEXT, C_SHADOW, PU_ALIGN_CENTER);
+        pu_ui_text(s, s->w / 2, y + 5 * u, g->toast, u, C_TEXT, C_SHADOW, PU_ALIGN_CENTER);
     }
     if (g->settings.dev_overlay) draw_overlay(g, s);
 }

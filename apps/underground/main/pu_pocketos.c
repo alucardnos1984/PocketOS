@@ -177,6 +177,12 @@ static size_t p_write(void *u, pu_file_t *f, const void *buf, size_t n)
     return fwrite(buf, 1, n, f->fp);
 }
 
+static int p_seek(void *u, pu_file_t *f, uint32_t off)
+{
+    (void)u;
+    return fseek(f->fp, (long)off, SEEK_SET) == 0 ? 0 : -1;
+}
+
 static int p_close(void *u, pu_file_t *f)
 {
     (void)u;
@@ -271,6 +277,7 @@ static void platform_init(pu_app_t *a)
         a->plat.file_read = p_read;
         a->plat.file_write = p_write;
         a->plat.file_close = p_close;
+        a->plat.file_seek = p_seek;
         a->plat.file_remove = p_remove;
         a->plat.file_rename = p_rename;
         a->plat.file_exists = p_exists;

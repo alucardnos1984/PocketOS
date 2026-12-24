@@ -64,6 +64,7 @@ typedef struct {
     bool     nos_kit;      /* development: fit a NOS kit to a stock car */
     bool     traffic;
     uint32_t seed;
+    bool     wet;          /* rain: the tyres' wet grip */
 } pu_race_cfg_t;
 
 typedef struct {

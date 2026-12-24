@@ -72,6 +72,13 @@ static size_t h_read(void *u, pu_file_t *f, void *buf, size_t n)
     return fread(buf, 1, n, f->fp);
 }
 
+static int h_seek(void *u, pu_file_t *f, uint32_t off)
+{
+    pu_host_t *h = (pu_host_t *)u;
+    h->seeks++;
+    return fseek(f->fp, (long)off, SEEK_SET) == 0 ? 0 : -1;
+}
+
 static size_t h_write(void *u, pu_file_t *f, const void *buf, size_t n)
 {
     pu_host_t *h = (pu_host_t *)u;
@@ -169,6 +176,7 @@ void pu_host_init(pu_host_t *h, pu_platform_t *p, const char *root)
         p->file_read = h_read;
         p->file_write = h_write;
         p->file_close = h_close;
+        p->file_seek = h_seek;
         p->file_remove = h_remove;
         p->file_rename = h_rename;
         p->file_exists = h_exists;

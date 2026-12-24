@@ -1,0 +1,812 @@
+{
+ "images": [
+  {
+   "file": "bg_downtown_far.png",
+   "format": "idx8",
+   "id": "bg/down/far",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "bg_downtown_mid.png",
+   "format": "idx8",
+   "id": "bg/down/mid",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "road_downtown.png",
+   "format": "idx8mip",
+   "id": "road/down",
+   "keyed": false,
+   "mips": 3
+  },
+  {
+   "file": "ground_downtown.png",
+   "format": "idx8mip",
+   "id": "gnd/down",
+   "keyed": false,
+   "mips": 3
+  },
+  {
+   "file": "bg_harbor_far.png",
+   "format": "idx8",
+   "id": "bg/harb/far",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "bg_harbor_mid.png",
+   "format": "idx8",
+   "id": "bg/harb/mid",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "road_harbor.png",
+   "format": "idx8mip",
+   "id": "road/harb",
+   "keyed": false,
+   "mips": 3
+  },
+  {
+   "file": "ground_harbor.png",
+   "format": "idx8mip",
+   "id": "gnd/harb",
+   "keyed": false,
+   "mips": 3
+  },
+  {
+   "file": "bg_highway_far.png",
+   "format": "idx8",
+   "id": "bg/high/far",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "bg_highway_mid.png",
+   "format": "idx8",
+   "id": "bg/high/mid",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "road_highway.png",
+   "format": "idx8mip",
+   "id": "road/high",
+   "keyed": false,
+   "mips": 3
+  },
+  {
+   "file": "ground_highway.png",
+   "format": "idx8mip",
+   "id": "gnd/high",
+   "keyed": false,
+   "mips": 3
+  },
+  {
+   "file": "tower0.png",
+   "format": "idx8mip",
+   "id": "p/tower0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "tower1.png",
+   "format": "idx8mip",
+   "id": "p/tower1",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "tower2.png",
+   "format": "idx8mip",
+   "id": "p/tower2",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "tower3.png",
+   "format": "idx8mip",
+   "id": "p/tower3",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "warehouse0.png",
+   "format": "idx8mip",
+   "id": "p/wareh0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "warehouse1.png",
+   "format": "idx8mip",
+   "id": "p/wareh1",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "warehouse2.png",
+   "format": "idx8mip",
+   "id": "p/wareh2",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "lamp0.png",
+   "format": "idx8mip",
+   "id": "p/lamp0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "lamp1.png",
+   "format": "idx8mip",
+   "id": "p/lamp1",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "lamp2.png",
+   "format": "idx8mip",
+   "id": "p/lamp2",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "lamp3.png",
+   "format": "idx8mip",
+   "id": "p/lamp3",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "palm0.png",
+   "format": "idx8mip",
+   "id": "p/palm0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "palm1.png",
+   "format": "idx8mip",
+   "id": "p/palm1",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "container0.png",
+   "format": "idx8mip",
+   "id": "p/cont0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "container1.png",
+   "format": "idx8mip",
+   "id": "p/cont1",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "container2.png",
+   "format": "idx8mip",
+   "id": "p/cont2",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "crane0.png",
+   "format": "idx8mip",
+   "id": "p/crane0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "neon0.png",
+   "format": "idx8mip",
+   "id": "p/neon0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "neon1.png",
+   "format": "idx8mip",
+   "id": "p/neon1",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "neon2.png",
+   "format": "idx8mip",
+   "id": "p/neon2",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "neon3.png",
+   "format": "idx8mip",
+   "id": "p/neon3",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "neon4.png",
+   "format": "idx8mip",
+   "id": "p/neon4",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "billboard0.png",
+   "format": "idx8mip",
+   "id": "p/bill0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "billboard1.png",
+   "format": "idx8mip",
+   "id": "p/bill1",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "billboard2.png",
+   "format": "idx8mip",
+   "id": "p/bill2",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "chevron0.png",
+   "format": "idx8mip",
+   "id": "p/chev0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "gantry0.png",
+   "format": "idx8mip",
+   "id": "p/gantry0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "barrier.png",
+   "format": "idx8",
+   "id": "wall/0",
+   "keyed": false,
+   "mips": 3
+  },
+  {
+   "file": "tunnel_wall.png",
+   "format": "idx8mip",
+   "id": "x/tunnel0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "pine0.png",
+   "format": "idx8mip",
+   "id": "x/pine0",
+   "keyed": true,
+   "mips": 3
+  },
+  {
+   "file": "stack0.png",
+   "format": "idx8mip",
+   "id": "x/stack0",
+   "keyed": true,
+   "mips": 3
+  }
+ ],
+ "meta": [
+  {
+   "id": "sky/down",
+   "points": {
+    "s0": [
+     641,
+     15
+    ],
+    "s1": [
+     3333,
+     51
+    ],
+    "s2": [
+     11535,
+     94
+    ],
+    "s3": [
+     22560,
+     122
+    ]
+   }
+  },
+  {
+   "id": "sky/harb",
+   "points": {
+    "s0": [
+     387,
+     18
+    ],
+    "s1": [
+     1419,
+     48
+    ],
+    "s2": [
+     3871,
+     90
+    ],
+    "s3": [
+     24632,
+     64
+    ]
+   }
+  },
+  {
+   "id": "sky/high",
+   "points": {
+    "s0": [
+     257,
+     11
+    ],
+    "s1": [
+     1287,
+     40
+    ],
+    "s2": [
+     4368,
+     90
+    ],
+    "s3": [
+     15645,
+     120
+    ]
+   }
+  },
+  {
+   "id": "p/tower0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     1500,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/tower1/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     1500,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/tower2/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     1500,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/tower3/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     1500,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/wareh0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     2400,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/wareh1/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     2400,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/wareh2/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     2400,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/lamp0/m",
+   "points": {
+    "ax": [
+     64,
+     0
+    ],
+    "col": [
+     31350,
+     216
+    ],
+    "head": [
+     795,
+     119
+    ],
+    "wm": [
+     300,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/lamp1/m",
+   "points": {
+    "ax": [
+     64,
+     0
+    ],
+    "col": [
+     31350,
+     216
+    ],
+    "head": [
+     795,
+     119
+    ],
+    "wm": [
+     300,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/lamp2/m",
+   "points": {
+    "ax": [
+     64,
+     0
+    ],
+    "col": [
+     32728,
+     64
+    ],
+    "head": [
+     795,
+     119
+    ],
+    "wm": [
+     300,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/lamp3/m",
+   "points": {
+    "ax": [
+     64,
+     0
+    ],
+    "col": [
+     25720,
+     255
+    ],
+    "head": [
+     795,
+     119
+    ],
+    "wm": [
+     300,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/palm0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     500,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/palm1/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     500,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/cont0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     650,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/cont1/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     650,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/cont2/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     650,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/crane0/m",
+   "points": {
+    "ax": [
+     460,
+     0
+    ],
+    "wm": [
+     2200,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/neon0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "col": [
+     32670,
+     154
+    ],
+    "wm": [
+     335,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/neon1/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "col": [
+     7025,
+     255
+    ],
+    "wm": [
+     515,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/neon2/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "col": [
+     32730,
+     60
+    ],
+    "wm": [
+     245,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/neon3/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "col": [
+     11903,
+     138
+    ],
+    "wm": [
+     425,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/neon4/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "col": [
+     22576,
+     255
+    ],
+    "wm": [
+     425,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/bill0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     900,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/bill1/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     900,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/bill2/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     900,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/chev0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     160,
+     0
+    ]
+   }
+  },
+  {
+   "id": "p/gantry0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     1600,
+     0
+    ]
+   }
+  },
+  {
+   "id": "x/tunnel0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     400,
+     0
+    ]
+   }
+  },
+  {
+   "id": "x/pine0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     400,
+     0
+    ]
+   }
+  },
+  {
+   "id": "x/stack0/m",
+   "points": {
+    "ax": [
+     500,
+     0
+    ],
+    "wm": [
+     500,
+     0
+    ]
+   }
+  }
+ ]
+}

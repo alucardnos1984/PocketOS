@@ -66,6 +66,8 @@ static void place(const pu_track_t *t, int i, pu_rng_t *r, sink_t *k)
         if (i % 50 == 25) put(k, PU_PROP_BILLBOARD, (v & 2) ? -(w + 7.0f) : (w + 7.0f), v, false);
         break;
     case PU_ZONE_HARBOR:
+        /* first: the sheds stand behind whatever else this segment puts beside the road */
+        if (i % 12 == 8) put(k, PU_PROP_WAREHOUSE, (v & 4) ? -(w + 17.0f + jitter * 4.0f) : (w + 17.0f + jitter * 4.0f), v, false);
         if (i % 4 == 0) put(k, PU_PROP_PALM, (i & 4) ? -(w + 2.6f) : (w + 2.6f), v, true);
         if (i % 5 == 2) put(k, PU_PROP_CONTAINER, -(w + 6.0f + jitter * 5.0f), v, false);
         if (i % 5 == 4) put(k, PU_PROP_CONTAINER, w + 6.0f + jitter * 5.0f, (uint8_t)(v ^ 0x33), false);

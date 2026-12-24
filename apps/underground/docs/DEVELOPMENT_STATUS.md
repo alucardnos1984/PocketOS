@@ -7,8 +7,14 @@ Last updated 2026-12-24.
 | 0. Repository and hardware investigation | **done** | [PHASE0_REPORT.md](PHASE0_REPORT.md) |
 | 1. Portable game foundation | **done in software; board test pending** | |
 | 2. Basic racing engine | **done in software; board test pending** | see below |
-| 3. Initial graphics package | started: the art interface is in place, the pipeline is next | [ASSET_PIPELINE.md](ASSET_PIPELINE.md) |
+| 3. Initial graphics package | **partly done (about two thirds); stopped at a checkpoint** | see "Final ESP32 checkpoint" below |
 | 4–13 | not started | |
+
+**ESP32 development of Pocket Underground stopped on 2026-12-24.** The
+project continues as Pocket Racing Underground for Android and Windows
+(github.com/alucardnos1984/Pocket-Racing-Underground), which takes over this
+portable core, its assets and its tools. This folder is kept unchanged as the
+ESP32 version's record; no further ESP32 features are planned.
 
 The board has no microSD card yet; the owner will run the device tests later.
 Until then everything is tested on the host and in the simulator, and no
@@ -74,3 +80,51 @@ renderer stay.
    three frames, the garage, downtown, harbor and highway sets, the road
    textures, the HUD and the font.
 2. When the board has a card: the device checklist in TEST_REPORT.md.
+
+## Final ESP32 checkpoint (2026-12-24)
+
+Phase 3 stopped at the nearest safe point: everything below builds, and the
+host tests pass; nothing was tried on the board.
+
+**Done in Phase 3**
+
+- Art tools (`tools/art`, Python standard library only): a software 3D
+  renderer for the five cars and three traffic models (five race views each,
+  plus a side view for the garage and a front three-quarter view for the
+  dealership), with layers for spoilers, body kits, rims, damage, lamps and
+  underglow, and the paint kept apart as a shade per pixel. The downtown,
+  harbor and highway props, skylines, sky and road textures; the NOS and turbo
+  flames, glow, smoke and streak masks; the title, Grandpa's garage, the
+  dealership and loading backgrounds, the logo and 16 component icons.
+  Masters at twice the game's size in `assets_src/`.
+- `tools/pack_assets.py`: the PUA1 packs (nine, 11.7 MB) and a manifest in
+  `card/games/pocket_underground/assets/`, every entry with its CRC-32.
+- Runtime: `pu_pack` (reads and checks packs), `pu_carart` (composes a car
+  from its layers and any paint), `pu_art` (loads the packs when a race loads,
+  falls back to the built-in painted art for anything missing or damaged).
+- Renderer: textured road and ground with mip levels and zone fog, zone
+  blending, lamp and sign glows, light pools and wet-road reflections, the car
+  drawn 1:1 with underglow and lamps, smoke, sparks, NOS and turbo flames,
+  speed lines, rain; LOW / MEDIUM / HIGH graphics quality in Controls.
+- The game's font (10x14, outlined, nothing smaller than 14 px), the
+  interface look (`pu_ui`: panels, meters, rank badges, rows) and the new HUD.
+- Test drive: LOOK (stock, street, tuner, widebody, damaged) and WEATHER.
+
+**Not done when it stopped**
+
+- The menu screens with the packed backgrounds (title, garage, dealership,
+  loading): the art is packed, the screens still use the development style.
+- The improved PocketOS launcher icon.
+- Pack corruption tests (truncated, bad CRC, missing) and a test of the
+  painted fallback with no card; the simulator screenshots of the new art.
+- Phase 3's visual review in the simulator; the review so far was of host
+  screenshots (`tests/run_tests.sh --shots`).
+- All board tests (K2, K3, K10, K11 and the Phase 1–3 board checks).
+
+**Verified at the checkpoint**
+
+- Host tests: 1,196 checks, 0 failed (`sh tests/run_tests.sh`, WSL, gcc).
+- ESP-IDF 6.1.1 module build: `underground.so` 108,868 B, ABI 3, 70 symbols,
+  no warnings (`tools/build_apps.ps1 -Modules underground`). Not loaded on the
+  board.
+- Race memory on the host: 2,057 KB with the packed art.

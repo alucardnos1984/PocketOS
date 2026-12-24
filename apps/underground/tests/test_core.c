@@ -11,6 +11,9 @@
 #include "pu_render.h"
 #include "pu_track.h"
 #include "pu_host.h"
+
+/* the packed art, as tools/pack_assets.py leaves it (the tests run in tests/) */
+#define CARD_ROOT "../card/games/pocket_underground"
 #include "pu_input.h"
 #include "pu_json.h"
 #include "pu_profile.h"
@@ -1155,7 +1158,7 @@ static void test_race(void)
     h.quiet = true;
     pu_mem_t mem;
     pu_mem_init(&mem, &p);
-    pu_race_cfg_t cfg = { PU_MODEL_CHRONOS_D88, 1.0f, false, false, 1 };
+    pu_race_cfg_t cfg = { PU_MODEL_CHRONOS_D88, 1.0f, false, false, 1, false };
     pu_race_t *r = (pu_race_t *)calloc(1, sizeof *r);
     CHECK(pu_race_init(r, &mem, &cfg));
     const float dt = 1.0f / 60.0f;
@@ -1300,15 +1303,29 @@ static void test_render(void)
     g_test = "render";
     pu_host_t h;
     pu_platform_t p;
-    pu_host_init(&h, &p, NULL);
+    pu_host_init(&h, &p, CARD_ROOT);
     h.quiet = true;
     pu_mem_t mem;
     pu_mem_init(&mem, &p);
-    pu_race_cfg_t cfg = { PU_MODEL_SHINOBI_S13, 0.65f, true, true, 1 };
+    pu_race_cfg_t cfg = { PU_MODEL_SHINOBI_S13, 0.65f, true, true, 1, false };
     pu_race_t *r = (pu_race_t *)calloc(1, sizeof *r);
     CHECK(pu_race_init(r, &mem, &cfg));
-    pu_render_t *ren = pu_render_create(&mem, 536, 536, cfg.model);
+    pu_render_cfg_t rc;
+    memset(&rc, 0, sizeof rc);
+    rc.model = cfg.model;
+    rc.quality = PU_GFX_HIGH;
+    rc.rain = true;
+    rc.look.neon = 0x30E0FF;
+    pu_render_t *ren = pu_render_create(&mem, &p, 536, 536, &rc);
     CHECK(ren != NULL);
+    {
+        const pu_art_t *art = pu_render_art(ren);
+        printf("  art: car %s, traffic %s, env %s, fx %s, %u bad entries\n", pu_pack_status_name(art->status.car),
+               pu_pack_status_name(art->status.traffic), pu_pack_status_name(art->status.env),
+               pu_pack_status_name(art->status.fx), (unsigned)art->status.bad_entries);
+        CHECK(art->car_packed && art->zones_packed && art->ntcol[0] == 4);
+        CHECK(art->status.bad_entries == 0);
+    }
     const int W = 536, H = 240;
     uint16_t *full = (uint16_t *)calloc((size_t)W * H, 2);
     uint16_t *band = (uint16_t *)calloc((size_t)W * H, 2);
@@ -1352,7 +1369,7 @@ static void test_render(void)
     CHECK(max_draws > 20 && dropped == 0);
     printf("  render: up to %u draws a frame, %lu KB of race memory\n", (unsigned)max_draws,
            (unsigned long)(pu_render_bytes(ren) / 1024));
-    CHECK(pu_render_bytes(ren) < 1536u * 1024u);
+    CHECK(pu_render_bytes(ren) < 3072u * 1024u);           /* the race's share of the 4 MB PSRAM budget */
 
     /* the frame has a road and a sky: the bottom centre is not the sky's colour */
     pu_render_prepare(ren, r, W, H);
@@ -1462,23 +1479,38 @@ static void race_shots(void)
 {
     pu_host_t h;
     pu_platform_t p;
-    pu_host_init(&h, &p, NULL);
+    pu_host_init(&h, &p, CARD_ROOT);
     h.quiet = true;
     pu_mem_t mem;
     pu_mem_init(&mem, &p);
-    for (int model = 0; model < PU_MODEL_COUNT; model += 4) {
-        pu_race_cfg_t cfg = { model, 0.65f, true, true, 1 };
+    for (int model = 0; model < PU_MODEL_COUNT; model++) {
+        pu_race_cfg_t cfg = { model, 0.65f, true, true, 1, model == 1 };
         pu_race_t *r = (pu_race_t *)calloc(1, sizeof *r);
         pu_race_init(r, &mem, &cfg);
-        pu_render_t *ren = pu_render_create(&mem, 536, 536, model);
+        pu_render_cfg_t rc;
+        memset(&rc, 0, sizeof rc);
+        rc.model = model;
+        rc.quality = model == 3 ? PU_GFX_MEDIUM : PU_GFX_HIGH;
+        rc.rain = cfg.wet;
+        if (model == 2) {
+            rc.look.spoiler = 2, rc.look.kit = 1, rc.look.rims = 2;
+            rc.look.paint = 0x1E50D8, rc.look.neon = 0x30E0FF;
+        } else if (model == 3) {
+            rc.look.spoiler = 3, rc.look.kit = 2, rc.look.rims = 3;
+            rc.look.paint = 0xE6E4EA, rc.look.neon = 0xFF2A9A;
+        }
+        pu_render_t *ren = pu_render_create(&mem, &p, 536, 536, &rc);
         uint16_t *px = (uint16_t *)calloc(536 * 240, 2);
         pu_surface_t s;
         pu_surface_init(&s, px, 536, 240, 536);
-        static const int at[] = { 60, 200, 600, 1300, 1900, 2050, 2600, 3300, 4300, 5200 };
+        static const int at[] = { 60, 200, 600, 1300, 1890, 1900, 2050, 2600, 3300, 4300, 5200 };
         int k = 0;
         for (int i = 0; i <= 5200 && k < (int)(sizeof at / sizeof at[0]); i++) {
             pu_race_input_t in = autopilot(r, (i / 400) % 2 ? 3.0f : -2.0f);
-            if (i >= 1880 && i < 1900) in.nos = (i == 1880);
+            if (i >= 1880 && i < 1900) {
+                in.nos = (i == 1880);
+                in.brake = false;            /* braking puts the NOS out */
+            }
             pu_race_step(r, &in, 1.0f / 60.0f);
             r->events = 0;
             if (i != at[k]) continue;

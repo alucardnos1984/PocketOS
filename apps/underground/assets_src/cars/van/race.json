@@ -1,0 +1,68 @@
+{
+ "anchor": [
+  [
+   161,
+   128
+  ]
+ ],
+ "canvas": [
+  [
+   322,
+   236,
+   161,
+   128
+  ]
+ ],
+ "car": "van",
+ "cell": [
+  322,
+  236
+ ],
+ "finish": "gloss",
+ "frames": [
+  "c"
+ ],
+ "group": "race",
+ "layers": [
+  "base"
+ ],
+ "origin": "original artwork for Pocket Underground, rendered by tools/art",
+ "paint": [
+  0.8,
+  0.8,
+  0.78
+ ],
+ "points": [
+  {
+   "exh0": [
+    214.89,
+    186.41
+   ],
+   "glow": [
+    161.0,
+    172.65
+   ],
+   "lamp0": [
+    74.19,
+    132.81
+   ],
+   "lamp1": [
+    247.81,
+    132.81
+   ],
+   "mount": [
+    161.0,
+    7.36
+   ],
+   "tyre_l": [
+    83.7,
+    195.04
+   ],
+   "tyre_r": [
+    238.3,
+    195.04
+   ]
+  }
+ ],
+ "scale": "2x PocketOS"
+}
