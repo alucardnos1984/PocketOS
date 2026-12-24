@@ -1,0 +1,9 @@
+{
+  "id": "aos.underground",
+  "name": "Pocket Underground",
+  "version": "0.1.0-dev",
+  "module": "apps/underground.so",
+  "data_root": "games/pocket_underground",
+  "save_schemas": { "career": 1, "settings": 1 },
+  "origin": "original work made for Pocket Underground"
+}

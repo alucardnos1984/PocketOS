@@ -1,0 +1,16 @@
+{
+  "tilt": {
+    "axis": "x",
+    "sign": 1,
+    "full_lock_deg": 24,
+    "dead_zone_deg": 2,
+    "max_steer": 1.0,
+    "smoothing": 0.45
+  },
+  "touch": {
+    "brake_delay_ms": 60,
+    "tap_max_ms": 180,
+    "dtap_gap_ms": 280,
+    "slop_px": 14
+  }
+}
