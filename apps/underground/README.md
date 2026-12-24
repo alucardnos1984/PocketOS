@@ -1,9 +1,9 @@
 # Pocket Underground
 
 A retro pixel-art street racing career game for PocketOS, with a portable core
-meant for a later Android release. **Development build: Phases 0 and 1 of
-13.** The title screen, controls, saves and an input test run; racing starts
-in Phase 2.
+meant for a later Android release. **Development build: Phases 0–2 of 13.**
+The title screen, controls, saves, an input test, and TEST DRIVE: two laps of
+a 4.1 km development circuit in any of the five cars, with temporary art.
 
 - Card module `underground.so`, id `aos.underground`, in the Games category.
 - Data on the card in `games/pocket_underground/`.

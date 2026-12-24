@@ -7,17 +7,21 @@
  *
  *   storage   stdio under <card>/games/pocket_underground; no card = no saves
  *   clock     aos_hal_uptime_ms()
- *   input     one transparent LVGL object over the screen for touch;
- *             aos_hal_imu_read() for the accelerometer, every frame
- *   frame     the core draws a logical surface (landscape 536 x 240 by
- *             default); present() turns it onto the portrait panel in one
- *             pass, rotating and byte-swapping, then aos_hal_display_blit()
- *             pushes it. Where blit is not available (the simulator) the same
- *             buffer goes through an LVGL canvas.
+ *   input     one transparent LVGL object over the screen for touch, and
+ *             aos_hal_imu_read() in the LVGL timer; both are handed to the
+ *             worker through a small ring and a sequence-numbered sample
+ *   frame     the game runs and draws in a worker on core 0 (Turbo's way,
+ *             docs/APP-GUIDE.md section 6.8): each frame is drawn band by
+ *             band into a 24-row buffer in internal RAM, and each band is
+ *             rotated and byte-swapped straight into one of three portrait
+ *             frames in PSRAM. An LVGL timer pushes the newest finished
+ *             frame with aos_hal_display_blit(). Where blit is not available
+ *             (the simulator) the frame goes through an LVGL canvas.
  *   audio     none: the board has no audio hardware (docs/HARDWARE.md)
  *
- * Phase 1 renders in the LVGL timer. The race (Phase 2) moves the render
- * into a worker on core 0, as Turbo does (docs/APP-GUIDE.md section 6.8).
+ * Threads: the worker owns the game (every pu_game_* call but create and
+ * destroy, which run in LVGL's task while the worker is stopped). LVGL's
+ * task never touches the game; the worker never touches LVGL or the SPI.
  */
 #include "pu_game.h"
 #include "pu_platform.h"
@@ -27,6 +31,10 @@
 #include "aos_ui.h"
 #include "lvgl.h"
 
+#if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
+#include "esp_heap_caps.h"
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,7 +42,13 @@
 
 #define PANEL_W 240
 #define PANEL_H 536
-#define FRAME_MS 33              /* the timer's period: 30 frames a second at most */
+#define PUSH_MS 16               /* the push timer: 60 frames a second at most */
+#define NFB 3                    /* panel frames: one shown, one ready, one drawn */
+#define BAND_ROWS 24             /* logical rows per band: 536 x 24 x 2 = 25.7 KB of internal RAM */
+#define WORKER_STACK (12 * 1024)
+#define WORKER_CORE 0
+#define WORKER_PRIO 3            /* below LVGL's 4 (aos_hal.h, aos_hal_worker_start_on) */
+#define TOUCH_RING 64
 #define GAME_DIR "games/pocket_underground"
 
 typedef enum {
@@ -42,9 +56,17 @@ typedef enum {
     ORIENT_LANDSCAPE_LEFT,       /* USB-C on the left: panel (x, y) = (v, 535 - u) */
 } orient_t;
 
+enum { FB_FREE = 0, FB_BUSY, FB_READY, FB_SHOWN };
+
 struct pu_file {
     FILE *fp;
 };
+
+typedef struct {
+    uint8_t  kind;
+    int16_t  x, y;
+    uint32_t t;
+} touch_ev_t;
 
 typedef struct {
     aos_app_t   *self;
@@ -57,19 +79,44 @@ typedef struct {
     pu_game_t   *game;
     orient_t     orient;
     int          lw, lh;          /* the logical surface */
-    uint16_t    *logical;
-    pu_surface_t surf;
-    uint16_t    *panel[2];        /* big-endian frames for blit; [0] is the canvas's in fallback */
-    int          cur;
-    bool         use_blit;
-    bool         blit_known;
+
+    /* frames */
+    uint16_t    *fb[NFB];         /* big-endian portrait frames for blit */
+    volatile uint8_t  fb_state[NFB];
+    volatile uint32_t fb_seq[NFB];
+    uint32_t     seq;
+    int          shown;
+    uint16_t    *band;            /* internal RAM, BAND_ROWS logical rows */
+    uint16_t    *canvas_px;       /* CPU-order copy for the canvas (simulator); NULL until needed */
+    bool         blit_ok, blit_known;
+    bool         worker;
+
+    /* LVGL -> worker */
+    touch_ev_t   ring[TOUCH_RING];
+    volatile uint32_t ring_w, ring_r;
+    volatile uint32_t imu_seq;    /* odd while being written */
+    float        imu_ax, imu_ay, imu_az;
+    uint32_t     imu_seen;
+    uint32_t     imu_last_ms;
+    volatile uint32_t back_req, back_done;
+    volatile bool suspend_req;
+    volatile bool hidden;
+
+    /* worker -> LVGL */
+    volatile int  game_state;
+    volatile bool want_exit;
+    volatile uint32_t blit_ms;
 
     char         root_path[160];
     bool         storage;
-    bool         want_exit;
     bool         closing;
-    uint32_t     last_present_ms;
+    uint32_t     last_yield_ms;
 } pu_app_t;
+
+static inline void barrier(void)
+{
+    __sync_synchronize();
+}
 
 /* ---- the platform ------------------------------------------------------- */
 
@@ -231,72 +278,204 @@ static void platform_init(pu_app_t *a)
     }
 }
 
-/* ---- presenting the frame ----------------------------------------------- */
+/* ---- memory ------------------------------------------------------------- */
+
+static void *psram_alloc(size_t n)
+{
+#if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
+    void *p = heap_caps_malloc(n ? n : 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return p ? p : malloc(n ? n : 1);
+#else
+    return malloc(n ? n : 1);
+#endif
+}
+
+static void *internal_alloc(size_t n)
+{
+#if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
+    return heap_caps_malloc(n ? n : 1, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+#else
+    return malloc(n ? n : 1);
+#endif
+}
+
+/* ---- the worker: the game and its frames --------------------------------- */
 
 static inline uint16_t bswap16(uint16_t c)
 {
     return (uint16_t)((c >> 8) | (c << 8));
 }
 
-/* The logical surface onto a portrait 240 x 536 buffer, in 8-row tiles so
- * the reads of each tile stay in the same cache lines. swap: big-endian
- * for the panel, CPU order for an LVGL canvas. */
-static void present_into(const pu_app_t *a, uint16_t *dst, bool swap)
+/* Logical rows [y0, y1) from the band onto the big-endian portrait frame. */
+static void band_out(const pu_app_t *a, uint16_t *dst, int y0, int y1)
 {
-    const uint16_t *src = a->logical;
+    const uint16_t *band = a->band;
+    const int LW = a->lw;
+    const int n = y1 - y0;
     if (a->orient == ORIENT_PORTRAIT) {
-        size_t n = (size_t)PANEL_W * PANEL_H;
-        if (!swap) {
-            memcpy(dst, src, n * 2u);
-        } else {
-            for (size_t i = 0; i < n; i++) dst[i] = bswap16(src[i]);
-        }
+        uint16_t *d = dst + (size_t)y0 * PANEL_W;
+        for (int i = 0; i < n * PANEL_W; i++) d[i] = bswap16(band[i]);
         return;
     }
-    /* landscape, USB-C left: panel (x, y) shows logical (u = 535 - y, v = x) */
-    const int LW = a->lw;          /* 536 */
-    for (int y0 = 0; y0 < PANEL_H; y0 += 8) {
-        int rows = PANEL_H - y0 < 8 ? PANEL_H - y0 : 8;
-        for (int x = 0; x < PANEL_W; x++) {
-            const uint16_t *s = src + (size_t)x * LW + (PANEL_H - 1 - y0);
-            uint16_t *d = dst + (size_t)y0 * PANEL_W + x;
-            for (int k = 0; k < rows; k++) {
-                uint16_t c = s[-k];
-                d[(size_t)k * PANEL_W] = swap ? bswap16(c) : c;
-            }
-        }
+    /* landscape, USB-C left: panel (x, y) shows logical (u = 535 - y, v = x);
+     * the band's rows are panel columns y0 .. y1 */
+    for (int py = 0; py < PANEL_H; py++) {
+        const uint16_t *s = band + (PANEL_H - 1 - py);
+        uint16_t *d = dst + (size_t)py * PANEL_W + y0;
+        for (int k = 0; k < n; k++) d[k] = bswap16(s[(size_t)k * LW]);
     }
 }
 
-static void present(pu_app_t *a)
+static int free_fb(const pu_app_t *a)
 {
-    uint32_t t0 = (uint32_t)aos_hal_uptime_ms();
-    if (!a->blit_known || a->use_blit) {
-        uint16_t *buf = a->panel[a->cur];
-        present_into(a, buf, true);
-        bool ok = aos_hal_display_blit(0, 0, PANEL_W, PANEL_H, buf);
-        if (!a->blit_known) {
-            a->blit_known = true;
-            a->use_blit = ok;
-            if (ok) {
-                /* the canvas is not needed: the panel shows our frames */
-                lv_obj_add_flag(a->canvas, LV_OBJ_FLAG_HIDDEN);
-            }
-            aos_hal_log("underground", "frames go %s", ok ? "straight to the panel" : "through LVGL");
-        }
-        if (ok) {
-            a->cur ^= 1;          /* the one just queued stays untouched until the next blit */
-            a->last_present_ms = (uint32_t)aos_hal_uptime_ms() - t0;
-            return;
-        }
+    for (int i = 0; i < NFB; i++) {
+        if (a->fb_state[i] == FB_FREE) return i;
     }
-    /* the simulator, or a board without blit: an LVGL canvas over panel[0] */
-    present_into(a, a->panel[0], false);
-    lv_obj_invalidate(a->canvas);
-    a->last_present_ms = (uint32_t)aos_hal_uptime_ms() - t0;
+    return -1;
 }
 
-/* ---- the timer ---------------------------------------------------------- */
+/* What LVGL's task handed over since the last frame. */
+static void take_input(pu_app_t *a)
+{
+    uint32_t w = a->ring_w;
+    barrier();
+    while (a->ring_r != w) {
+        const touch_ev_t *e = &a->ring[a->ring_r % TOUCH_RING];
+        pu_game_touch_at(a->game, (pu_touch_kind_t)e->kind, e->x, e->y, e->t);
+        barrier();
+        a->ring_r++;
+    }
+    uint32_t s1 = a->imu_seq;
+    if (s1 != a->imu_seen && !(s1 & 1u)) {
+        barrier();
+        float ax = a->imu_ax, ay = a->imu_ay, az = a->imu_az;
+        barrier();
+        if (a->imu_seq == s1) {
+            a->imu_seen = s1;
+            pu_game_accel(a->game, ax, ay, az);
+        }
+    }
+    while (a->back_done != a->back_req) {
+        pu_game_back(a->game);
+        a->back_done++;
+    }
+    if (a->suspend_req) {
+        a->suspend_req = false;
+        pu_game_suspend(a->game);
+    }
+}
+
+static void worker_yield(pu_app_t *a)
+{
+    uint32_t now = (uint32_t)aos_hal_uptime_ms();
+    if (now - a->last_yield_ms > 1000u) {
+        /* once a second, one tick off the core keeps the idle task fed
+         * (Turbo: aos_hal_worker_sleep(10) is one 100 Hz tick) */
+        aos_hal_worker_sleep(10);
+        a->last_yield_ms = (uint32_t)aos_hal_uptime_ms();
+    }
+}
+
+static void worker_fn(void *arg)
+{
+    pu_app_t *a = (pu_app_t *)arg;
+    a->last_yield_ms = (uint32_t)aos_hal_uptime_ms();
+    while (!aos_hal_worker_should_stop()) {
+        if (a->hidden || a->want_exit) {
+            if (a->suspend_req) take_input(a);
+            aos_hal_worker_sleep(20);
+            continue;
+        }
+        int i = free_fb(a);
+        if (i < 0) {
+            aos_hal_worker_sleep(10);
+            a->last_yield_ms = (uint32_t)aos_hal_uptime_ms();
+            continue;
+        }
+        a->fb_state[i] = FB_BUSY;
+        take_input(a);
+        pu_game_note_present_ms(a->game, a->blit_ms);
+        bool go = pu_game_begin(a->game, a->lw, a->lh);
+        for (int y0 = 0; y0 < a->lh; y0 += BAND_ROWS) {
+            int y1 = y0 + BAND_ROWS < a->lh ? y0 + BAND_ROWS : a->lh;
+            pu_surface_t bs;
+            pu_surface_band(&bs, a->band, a->lw, a->lh, y0, y1);
+            pu_game_draw(a->game, &bs);
+            band_out(a, a->fb[i], y0, y1);
+        }
+        pu_game_end(a->game);
+        pu_game_stats_t st;
+        pu_game_stats(a->game, &st);
+        a->game_state = st.state;
+        a->fb_seq[i] = ++a->seq;
+        barrier();
+        a->fb_state[i] = FB_READY;
+        if (!go) a->want_exit = true;
+        worker_yield(a);
+    }
+}
+
+/* ---- LVGL's side: pushing frames, reading the IMU ------------------------- */
+
+static void canvas_show(pu_app_t *a, int i)
+{
+    if (!a->canvas_px) {
+        a->canvas_px = (uint16_t *)psram_alloc((size_t)PANEL_W * PANEL_H * 2u);
+        if (!a->canvas_px) return;
+        lv_canvas_set_buffer(a->canvas, a->canvas_px, PANEL_W, PANEL_H, LV_COLOR_FORMAT_RGB565);
+        lv_obj_remove_flag(a->canvas, LV_OBJ_FLAG_HIDDEN);
+    }
+    const uint16_t *s = a->fb[i];
+    for (size_t k = 0; k < (size_t)PANEL_W * PANEL_H; k++) a->canvas_px[k] = bswap16(s[k]);
+    lv_obj_invalidate(a->canvas);
+}
+
+static void push_frame(pu_app_t *a)
+{
+    int best = -1;
+    uint32_t bs = 0;
+    for (int i = 0; i < NFB; i++) {
+        if (a->fb_state[i] == FB_READY && (best < 0 || a->fb_seq[i] > bs)) {
+            best = i;
+            bs = a->fb_seq[i];
+        }
+    }
+    if (best < 0) return;
+    barrier();
+    /* older ready frames are dropped */
+    for (int i = 0; i < NFB; i++) {
+        if (i != best && a->fb_state[i] == FB_READY) a->fb_state[i] = FB_FREE;
+    }
+    uint32_t t0 = (uint32_t)aos_hal_uptime_ms();
+    bool ok = (a->blit_known && !a->blit_ok) ? false : aos_hal_display_blit(0, 0, PANEL_W, PANEL_H, a->fb[best]);
+    if (!a->blit_known) {
+        a->blit_known = true;
+        a->blit_ok = ok;
+        aos_hal_log("underground", "frames go %s", ok ? "straight to the panel" : "through LVGL");
+    }
+    if (!ok) canvas_show(a, best);
+    a->blit_ms = (uint32_t)aos_hal_uptime_ms() - t0;
+    /* the frame just queued stays untouched until the next one replaces it */
+    if (a->shown >= 0 && a->shown != best) a->fb_state[a->shown] = FB_FREE;
+    a->fb_state[best] = FB_SHOWN;
+    a->shown = best;
+}
+
+static void read_imu(pu_app_t *a)
+{
+    uint32_t now = (uint32_t)aos_hal_uptime_ms();
+    if (now - a->imu_last_ms < 15u) return;
+    a->imu_last_ms = now;
+    aos_imu_t imu;
+    if (!aos_hal_imu_read(&imu)) return;
+    a->imu_seq++;               /* odd: being written */
+    barrier();
+    a->imu_ax = imu.ax;
+    a->imu_ay = imu.ay;
+    a->imu_az = imu.az;
+    barrier();
+    a->imu_seq++;
+}
 
 static void frame_cb(lv_timer_t *t)
 {
@@ -304,16 +483,12 @@ static void frame_cb(lv_timer_t *t)
     if (!a || a->closing) return;
     if (a->want_exit) {
         /* aos_ui_back() destroys the app: after this call 'a' no longer exists */
-        a->want_exit = false;
         a->closing = true;
         aos_ui_back();
         return;
     }
-    aos_imu_t imu;
-    if (aos_hal_imu_read(&imu)) pu_game_accel(a->game, imu.ax, imu.ay, imu.az);
-    pu_game_note_present_ms(a->game, a->last_present_ms);
-    if (!pu_game_frame(a->game, &a->surf)) a->want_exit = true;
-    present(a);
+    read_imu(a);
+    push_frame(a);
 }
 
 /* ---- touch -------------------------------------------------------------- */
@@ -334,13 +509,6 @@ static void touch_cb(lv_event_t *e)
     pu_app_t *a = (pu_app_t *)lv_event_get_user_data(e);
     if (!a || a->closing || !a->game) return;
     lv_event_code_t code = lv_event_get_code(e);
-    lv_indev_t *indev = lv_indev_active();
-    lv_point_t pt = { 0, 0 };
-    if (indev) lv_indev_get_point(indev, &pt);
-    lv_area_t area;
-    lv_obj_get_coords(a->root, &area);
-    int lx, ly;
-    to_logical(a, pt.x - area.x1, pt.y - area.y1, &lx, &ly);
     pu_touch_kind_t kind;
     switch (code) {
     case LV_EVENT_PRESSED: kind = PU_TOUCH_DOWN; break;
@@ -349,17 +517,36 @@ static void touch_cb(lv_event_t *e)
     case LV_EVENT_PRESS_LOST: kind = PU_TOUCH_CANCEL; break;
     default: return;
     }
-    pu_game_touch(a->game, kind, lx, ly);
+    lv_indev_t *indev = lv_indev_active();
+    lv_point_t pt = { 0, 0 };
+    if (indev) lv_indev_get_point(indev, &pt);
+    lv_area_t area;
+    lv_obj_get_coords(a->root, &area);
+    int lx, ly;
+    to_logical(a, pt.x - area.x1, pt.y - area.y1, &lx, &ly);
+    uint32_t used = a->ring_w - a->ring_r;
+    /* a full ring drops moves, never a press or a release */
+    if (used >= TOUCH_RING || (kind == PU_TOUCH_MOVE && used >= TOUCH_RING - 8)) return;
+    touch_ev_t *ev = &a->ring[a->ring_w % TOUCH_RING];
+    ev->kind = (uint8_t)kind;
+    ev->x = (int16_t)lx;
+    ev->y = (int16_t)ly;
+    ev->t = (uint32_t)aos_hal_uptime_ms();
+    barrier();
+    a->ring_w++;
 }
 
 /* ---- the app ------------------------------------------------------------ */
 
 static void free_all(pu_app_t *a)
 {
-    free(a->logical);
-    free(a->panel[0]);
-    free(a->panel[1]);
-    a->logical = a->panel[0] = a->panel[1] = NULL;
+    for (int i = 0; i < NFB; i++) {
+        free(a->fb[i]);
+        a->fb[i] = NULL;
+    }
+    free(a->band);
+    free(a->canvas_px);
+    a->band = a->canvas_px = NULL;
 }
 
 static void *ug_create(aos_app_t *self, lv_obj_t *root)
@@ -368,6 +555,7 @@ static void *ug_create(aos_app_t *self, lv_obj_t *root)
     if (!a) return NULL;
     a->self = self;
     a->root = root;
+    a->shown = -1;
     a->orient = ORIENT_LANDSCAPE_LEFT;
     a->lw = a->orient == ORIENT_PORTRAIT ? PANEL_W : PANEL_H;
     a->lh = a->orient == ORIENT_PORTRAIT ? PANEL_H : PANEL_W;
@@ -377,18 +565,19 @@ static void *ug_create(aos_app_t *self, lv_obj_t *root)
     aos_hal_log("underground", "opening | internal %u B, psram %u B", (unsigned)hi, (unsigned)hp);
 
     const size_t frame_bytes = (size_t)PANEL_W * PANEL_H * 2u;
-    a->logical = (uint16_t *)malloc(frame_bytes);
-    a->panel[0] = (uint16_t *)malloc(frame_bytes);
-    a->panel[1] = (uint16_t *)malloc(frame_bytes);
-    if (!a->logical || !a->panel[0] || !a->panel[1]) {
+    bool ok = true;
+    for (int i = 0; i < NFB; i++) {
+        a->fb[i] = (uint16_t *)psram_alloc(frame_bytes);
+        if (a->fb[i]) memset(a->fb[i], 0, frame_bytes);
+        ok = ok && a->fb[i];
+    }
+    a->band = (uint16_t *)internal_alloc((size_t)PANEL_H * BAND_ROWS * 2u);
+    if (!ok || !a->band) {
         aos_hal_log("underground", "not enough memory for the frames");
         free_all(a);
         free(a);
         return NULL;
     }
-    memset(a->logical, 0, frame_bytes);
-    memset(a->panel[0], 0, frame_bytes);
-    pu_surface_init(&a->surf, a->logical, a->lw, a->lh, a->lw);
 
     platform_init(a);
     pu_game_cfg_t cfg;
@@ -410,17 +599,19 @@ static void *ug_create(aos_app_t *self, lv_obj_t *root)
         free(a);
         return NULL;
     }
+    a->game_state = PU_ST_BOOT;
 
     lv_obj_set_style_bg_color(root, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
 
+    /* the canvas gets a buffer only if blit turns out not to work */
     a->canvas = lv_canvas_create(root);
-    lv_canvas_set_buffer(a->canvas, a->panel[0], PANEL_W, PANEL_H, LV_COLOR_FORMAT_RGB565);
     lv_obj_set_size(a->canvas, PANEL_W, PANEL_H);
     lv_obj_set_pos(a->canvas, 0, 0);
     lv_image_set_antialias(a->canvas, false);
     lv_obj_remove_flag(a->canvas, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(a->canvas, LV_OBJ_FLAG_HIDDEN);
 
     a->touch = lv_obj_create(root);
     lv_obj_remove_style_all(a->touch);
@@ -434,10 +625,19 @@ static void *ug_create(aos_app_t *self, lv_obj_t *root)
     lv_obj_add_event_cb(a->touch, touch_cb, LV_EVENT_RELEASED, a);
     lv_obj_add_event_cb(a->touch, touch_cb, LV_EVENT_PRESS_LOST, a);
 
-    a->timer = lv_timer_create(frame_cb, FRAME_MS, a);
-    aos_hal_log("underground", "ready: %dx%d %s, card %s", a->lw, a->lh,
-                a->orient == ORIENT_PORTRAIT ? "portrait" : "landscape",
-                a->storage ? a->root_path : "absent");
+    if (!aos_hal_worker_start_on("underground", worker_fn, a, WORKER_STACK, WORKER_CORE, WORKER_PRIO)) {
+        aos_hal_log("underground", "no worker");
+        pu_game_destroy(a->game);
+        free_all(a);
+        free(a);
+        return NULL;
+    }
+    a->worker = true;
+    a->timer = lv_timer_create(frame_cb, PUSH_MS, a);
+    aos_hal_heap_info(&hi, &hp);
+    aos_hal_log("underground", "ready: %dx%d %s, card %s | internal %u B, psram %u B", a->lw, a->lh,
+                a->orient == ORIENT_PORTRAIT ? "portrait" : "landscape", a->storage ? a->root_path : "absent",
+                (unsigned)hi, (unsigned)hp);
     return a;
 }
 
@@ -449,7 +649,9 @@ static void ug_destroy(aos_app_t *self, void *inst)
     a->closing = true;
     if (a->timer) lv_timer_delete(a->timer);
     a->timer = NULL;
-    pu_game_destroy(a->game);         /* saves what is unsaved */
+    if (a->worker) aos_hal_worker_stop();      /* waits for it: the game is ours again */
+    a->worker = false;
+    pu_game_destroy(a->game);                  /* saves what is unsaved */
     a->game = NULL;
     /* LVGL objects under root are deleted by the runtime; the canvas must
      * not draw from a freed buffer before that, so hide it now */
@@ -462,7 +664,16 @@ static void ug_hide(aos_app_t *self, void *inst)
 {
     (void)self;
     pu_app_t *a = (pu_app_t *)inst;
-    if (a && a->game) pu_game_suspend(a->game);
+    if (!a) return;
+    a->suspend_req = true;          /* the worker pauses the race and saves */
+    a->hidden = true;
+}
+
+static void ug_show(aos_app_t *self, void *inst)
+{
+    (void)self;
+    pu_app_t *a = (pu_app_t *)inst;
+    if (a) a->hidden = false;
 }
 
 static bool ug_back(aos_app_t *self, void *inst)
@@ -470,7 +681,12 @@ static bool ug_back(aos_app_t *self, void *inst)
     (void)self;
     pu_app_t *a = (pu_app_t *)inst;
     if (!a || !a->game) return false;
-    return pu_game_back(a->game);
+    /* the same answer pu_game_back() gives, from the state the worker
+     * published: on the title, back leaves the game */
+    int st = a->game_state;
+    if (st == PU_ST_TITLE || st == PU_ST_BOOT || st == PU_ST_EXIT) return false;
+    a->back_req++;
+    return true;
 }
 
 /* The launcher icon: a car seen from behind under a neon strip. */
@@ -504,6 +720,7 @@ static bool ug_init(aos_app_t *app)
     app->create  = ug_create;
     app->destroy = ug_destroy;
     app->hide    = ug_hide;
+    app->show    = ug_show;
     app->back    = ug_back;
     return true;
 }

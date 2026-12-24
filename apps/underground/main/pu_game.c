@@ -1,14 +1,17 @@
 /*
  * Pocket Underground - the game's top level (see pu_game.h)
  *
- * Phase 1: the state machine, the fixed-timestep loop, storage, settings,
- * the starting career and an input test scene with development artwork.
- * The racing engine (Phase 2) and the career screens (Phase 5) plug in as
- * further states.
+ * The state machine, the fixed-timestep loop, storage, settings, the
+ * starting career, the input test scene and (Phase 2) the test drive: a
+ * race on the development track with any factory car. The career screens
+ * (Phase 5) plug in as further states.
  */
 #include "pu_game.h"
+#include "pu_hud.h"
 #include "pu_json.h"
 #include "pu_profile.h"
+#include "pu_race.h"
+#include "pu_render.h"
 #include "pu_save.h"
 #include "pu_util.h"
 
@@ -55,6 +58,8 @@ enum {
     A_BACK,
     A_SENS, A_DEAD, A_SMOOTH, A_INVERT, A_CALIBRATE, A_OVERLAY,
     A_RESUME, A_QUIT_RACE,
+    A_TEST_DRIVE, A_TD_CAR, A_TD_NOS, A_TD_TRAFFIC, A_TD_COND, A_TD_START,
+    A_RESTART, A_RACE_AGAIN,
 };
 
 struct pu_game {
@@ -104,6 +109,22 @@ struct pu_game {
 
     char     toast[48];
     uint32_t toast_until;
+
+    /* the test drive and the race */
+    pu_race_cfg_t td;
+    pu_figures_t  td_fig;
+    float         td_kw;
+    pu_race_t    *race;
+    pu_render_t  *ren;
+    bool          results;         /* the finish panel is up */
+    uint32_t      finish_ms;
+    bool          nos_pending;     /* a double tap since the last step */
+    char          msg[24];
+    uint16_t      msg_color;
+    uint32_t      msg_until;
+
+    /* the frame in progress (pu_game_begin .. pu_game_end) */
+    uint32_t frame_t0, frame_gap;
 };
 
 /* ---- small helpers ------------------------------------------------------ */
@@ -134,6 +155,64 @@ static rect_t pause_button(const pu_game_t *g)
     int s = 20 * g->u;
     rect_t r = { g->sw - s - 2 * g->u, 2 * g->u, s, s };
     return r;
+}
+
+static void message(pu_game_t *g, const char *text, uint16_t color, uint32_t ms)
+{
+    snprintf(g->msg, sizeof g->msg, "%s", text);
+    g->msg_color = color;
+    g->msg_until = now_ms(g) + ms;
+}
+
+/* ---- the race's lifetime ------------------------------------------------ */
+
+static void race_unload(pu_game_t *g)
+{
+    if (g->ren) pu_render_destroy(g->ren, &g->mem);
+    g->ren = NULL;
+    if (g->race) {
+        pu_race_free(g->race, &g->mem);
+        pu_mem_free(&g->mem, g->race);
+    }
+    g->race = NULL;
+    g->st.race_bytes = 0;
+}
+
+static bool race_load(pu_game_t *g)
+{
+    race_unload(g);
+    size_t before = g->mem.live_bytes;
+    g->race = (pu_race_t *)pu_mem_alloc(&g->mem, sizeof *g->race);
+    bool ok = g->race && pu_race_init(g->race, &g->mem, &g->td);
+    if (ok) {
+        int m = PU_MAX(g->sw, g->sh);
+        g->ren = pu_render_create(&g->mem, m, m, g->td.model);
+        ok = g->ren != NULL;
+    }
+    if (!ok) {
+        if (g->race && !g->race->track.seg) {
+            pu_mem_free(&g->mem, g->race);
+            g->race = NULL;
+        }
+        race_unload(g);
+        pu_logf(g->plat, "race: not enough memory");
+        return false;
+    }
+    g->st.race_bytes = (uint32_t)(g->mem.live_bytes - before);
+    pu_logf(g->plat, "race: %s, %d segments, %d props, %lu B", g->race->track.name, g->race->track.nseg,
+            g->race->track.nprop, (unsigned long)g->st.race_bytes);
+    g->results = false;
+    g->nos_pending = false;
+    g->msg[0] = 0;
+    return true;
+}
+
+static void td_figures(pu_game_t *g)
+{
+    pu_car_spec_t spec;
+    pu_race_spec(&g->td, &spec);
+    pu_car_measure(&spec, &g->td_fig);
+    g->td_kw = g->td_fig.peak_kw;
 }
 
 /* ---- storage ------------------------------------------------------------ */
@@ -291,11 +370,14 @@ static void enter(pu_game_t *g, pu_state_t st)
 {
     if (g->state == PU_ST_CONTROLS && st != PU_ST_CONTROLS && g->settings_dirty) save_settings(g);
     if ((g->state == PU_ST_CAREER || g->state == PU_ST_INPUT_TEST) && g->career_dirty) save_career(g);
+    if (g->state == PU_ST_RACE && st != PU_ST_RACE) race_unload(g);
     g->state = st;
     g->state_ms = now_ms(g);
     g->pressed = -1;
     g->paused = false;
-    if (st == PU_ST_INPUT_TEST) {
+    g->results = false;
+    if (st == PU_ST_TEST_SETUP) td_figures(g);
+    if (st == PU_ST_INPUT_TEST || st == PU_ST_RACE) {
         pu_input_set_mode(&g->in, PU_INPUT_RACE);
         g->nos_count = 0;
         g->road_x = 0;
@@ -338,6 +420,7 @@ static int screen_items(const pu_game_t *g, item_t *it, rect_t *area)
         else *area = (rect_t){ 12 * u, g->sh * 45 / 100, g->sw - 24 * u, g->sh * 50 / 100 };
         item(&it[n++], "CONTINUE", NULL, g->has_career, A_CONTINUE);
         item(&it[n++], "NEW CAREER", NULL, true, A_NEW);
+        item(&it[n++], "TEST DRIVE", NULL, true, A_TEST_DRIVE);
         item(&it[n++], "INPUT TEST", NULL, true, A_INPUT_TEST);
         item(&it[n++], "CONTROLS", NULL, true, A_CONTROLS);
         item(&it[n++], "EXIT", NULL, true, A_EXIT);
@@ -368,6 +451,32 @@ static int screen_items(const pu_game_t *g, item_t *it, rect_t *area)
         if (!g->paused) return 0;
         *area = (rect_t){ g->sw / 2 - 60 * u, g->sh / 2 - 30 * u, 120 * u, 66 * u };
         item(&it[n++], "RESUME", NULL, true, A_RESUME);
+        item(&it[n++], "CALIBRATE TILT", NULL, true, A_CALIBRATE);
+        item(&it[n++], "QUIT TO TITLE", NULL, true, A_QUIT_RACE);
+        break;
+    case PU_ST_TEST_SETUP: {
+        char v[16];
+        if (wide) *area = (rect_t){ g->sw / 2 - 4 * u, top, g->sw / 2 - 4 * u, g->sh - top - 6 * u };
+        item(&it[n++], "CAR", pu_car_factory(g->td.model)->name, true, A_TD_CAR);
+        item(&it[n++], "NOS KIT", g->td.nos_kit ? "ON" : "OFF", true, A_TD_NOS);
+        item(&it[n++], "TRAFFIC", g->td.traffic ? "ON" : "OFF", true, A_TD_TRAFFIC);
+        snprintf(v, sizeof v, "%d%%", (int)(g->td.condition * 100.0f + 0.5f));
+        item(&it[n++], "CONDITION", v, true, A_TD_COND);
+        item(&it[n++], "START", NULL, true, A_TD_START);
+        item(&it[n++], "BACK", NULL, true, A_BACK);
+        break;
+    }
+    case PU_ST_RACE:
+        if (g->results) {
+            *area = (rect_t){ g->sw / 2 + 8 * u, g->sh / 2 + 4 * u, g->sw / 2 - 16 * u, 38 * u };
+            item(&it[n++], "RACE AGAIN", NULL, true, A_RACE_AGAIN);
+            item(&it[n++], "QUIT TO TITLE", NULL, true, A_QUIT_RACE);
+            break;
+        }
+        if (!g->paused) return 0;
+        *area = (rect_t){ g->sw / 2 - 60 * u, g->sh / 2 - 34 * u, 120 * u, 82 * u };
+        item(&it[n++], "RESUME", NULL, true, A_RESUME);
+        item(&it[n++], "RESTART", NULL, true, A_RESTART);
         item(&it[n++], "CALIBRATE TILT", NULL, true, A_CALIBRATE);
         item(&it[n++], "QUIT TO TITLE", NULL, true, A_QUIT_RACE);
         break;
@@ -464,9 +573,42 @@ static void activate(pu_game_t *g, int action)
         t->lat_sign = (int8_t)-t->lat_sign;
         g->settings_dirty = true;
         break;
+    case A_TEST_DRIVE:
+        enter(g, PU_ST_TEST_SETUP);
+        break;
+    case A_TD_CAR:
+        g->td.model = (g->td.model + 1) % PU_MODEL_COUNT;
+        td_figures(g);
+        break;
+    case A_TD_NOS:
+        g->td.nos_kit = !g->td.nos_kit;
+        td_figures(g);
+        break;
+    case A_TD_TRAFFIC:
+        g->td.traffic = !g->td.traffic;
+        break;
+    case A_TD_COND:
+        g->td.condition = g->td.condition < 0.99f ? 1.0f : 0.65f;
+        td_figures(g);
+        break;
+    case A_TD_START:
+        if (race_load(g)) enter(g, PU_ST_RACE);
+        else toast(g, "NOT ENOUGH MEMORY");
+        break;
+    case A_RESTART:
+    case A_RACE_AGAIN:
+        if (g->race) {
+            pu_race_restart(g->race);
+            g->paused = false;
+            g->results = false;
+            g->nos_pending = false;
+            g->msg[0] = 0;
+            pu_input_set_mode(&g->in, PU_INPUT_RACE);
+        }
+        break;
     case A_CALIBRATE:
         calibrate(g);
-        if (g->state == PU_ST_INPUT_TEST) {
+        if (g->state == PU_ST_INPUT_TEST || g->state == PU_ST_RACE) {
             g->paused = false;
             pu_input_set_mode(&g->in, PU_INPUT_RACE);
         }
@@ -516,7 +658,7 @@ static void handle_events(pu_game_t *g)
             break;
         }
         case PU_EV_PAUSE:
-            if (g->state == PU_ST_INPUT_TEST && !g->paused) {
+            if ((g->state == PU_ST_INPUT_TEST || (g->state == PU_ST_RACE && !g->results)) && !g->paused) {
                 g->paused = true;
                 pu_input_set_mode(&g->in, PU_INPUT_MENU);
             }
@@ -527,6 +669,7 @@ static void handle_events(pu_game_t *g)
                 g->nos_flash_ms = now_ms(g);
                 sfx(g, PU_SFX_NOS);
             }
+            if (g->state == PU_ST_RACE && !g->paused && !g->results) g->nos_pending = true;
             break;
         default:
             break;
@@ -534,10 +677,60 @@ static void handle_events(pu_game_t *g)
     }
 }
 
+static void race_events(pu_game_t *g)
+{
+    pu_race_t *r = g->race;
+    uint32_t ev = r->events;
+    r->events = 0;
+    char line[24];
+    if (ev & PU_RACE_EV_COUNT_TICK) sfx(g, PU_SFX_COUNTDOWN);
+    if (ev & PU_RACE_EV_GO) {
+        message(g, "GO!", PU_HEX(0x4CFF7A), 900);
+        sfx(g, PU_SFX_GO);
+    }
+    if (ev & PU_RACE_EV_LAP) {
+        if (r->lap >= r->track.laps) snprintf(line, sizeof line, "FINAL LAP");
+        else snprintf(line, sizeof line, "LAP %d", r->lap);
+        message(g, line, PU_HEX(0xF2ECFF), 1500);
+    }
+    if (ev & PU_RACE_EV_BEST_LAP) message(g, "BEST LAP!", PU_HEX(0x36E2FF), 1500);
+    if (ev & PU_RACE_EV_FINISH) {
+        message(g, "FINISH!", PU_HEX(0xFFB43C), 2500);
+        g->finish_ms = now_ms(g);
+        sfx(g, PU_SFX_VICTORY);
+    }
+    if (ev & PU_RACE_EV_NOS) sfx(g, PU_SFX_NOS);
+    if (ev & PU_RACE_EV_NOS_NO_KIT) message(g, "NO NOS KIT", PU_HEX(0xFFB43C), 1200);
+    if (ev & PU_RACE_EV_NOS_EMPTY) message(g, "NOS EMPTY", PU_HEX(0xFFB43C), 1200);
+    if (ev & PU_RACE_EV_CRASH) sfx(g, PU_SFX_COLLISION);
+}
+
+static void race_step(pu_game_t *g, uint32_t t)
+{
+    pu_race_t *r = g->race;
+    pu_race_input_t ri;
+    ri.steer = pu_tilt_steer(&g->tilt);
+    ri.brake = pu_input_brake(&g->in);
+    ri.nos = g->nos_pending;
+    g->nos_pending = false;
+    if (g->results) {
+        ri.steer = 0;
+        ri.brake = false;
+        ri.nos = false;
+    }
+    pu_race_step(r, &ri, SIM_DT);
+    race_events(g);
+    if (r->phase == PU_RACE_FINISHED && !g->results && t - g->finish_ms > 2500u) {
+        g->results = true;
+        pu_input_set_mode(&g->in, PU_INPUT_MENU);
+    }
+}
+
 static void step(pu_game_t *g, uint32_t t)
 {
     pu_input_update(&g->in, t);
     handle_events(g);
+    if (g->state == PU_ST_RACE && g->race && !g->paused) race_step(g, t);
     if (g->state == PU_ST_CAREER || g->state == PU_ST_INPUT_TEST) {
         g->play_ms_accum += 1000u / SIM_HZ;
         if (g->has_career) g->career_dirty = true;
@@ -728,6 +921,90 @@ static void draw_input_test(pu_game_t *g, pu_surface_t *s)
     }
 }
 
+static void draw_test_setup(pu_game_t *g, pu_surface_t *s)
+{
+    const int u = g->u;
+    draw_header(g, s, "TEST DRIVE");
+    const pu_figures_t *f = &g->td_fig;
+    const pu_car_spec_t *b = pu_car_factory(g->td.model);
+    char line[40];
+    int x = 10 * u, y = 32 * u, dy = 10 * u;
+    int ts = u > 1 ? u - 1 : 1;
+    int kw = (int)(f->peak_kw + 0.5f);
+    snprintf(line, sizeof line, "POWER  %d KW  %d HP", kw, (int)(f->peak_kw * 1.341f + 0.5f));
+    pu_text(s, x, y, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    snprintf(line, sizeof line, "TORQUE %d NM", (int)(f->peak_nm + 0.5f));
+    pu_text(s, x, y + dy, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    snprintf(line, sizeof line, "WEIGHT %d KG  %s", (int)(b->mass_kg + 0.5f),
+             b->drive == PU_DRIVE_FWD ? "FWD" : b->drive == PU_DRIVE_RWD ? "RWD" : "AWD");
+    pu_text(s, x, y + 2 * dy, line, ts, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    int t1 = (int)(f->t_0_100 * 10.0f + 0.5f), tq = (int)(f->t_quarter * 10.0f + 0.5f);
+    snprintf(line, sizeof line, "0-100  %d.%d S", t1 / 10, t1 % 10);
+    pu_text(s, x, y + 3 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    snprintf(line, sizeof line, "1/4 MI %d.%d S", tq / 10, tq % 10);
+    pu_text(s, x, y + 4 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    snprintf(line, sizeof line, "TOP    %d KM/H", (int)(f->top_kmh + 0.5f));
+    pu_text(s, x, y + 5 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    snprintf(line, sizeof line, "100-0  %d M", (int)(f->brake_100_m + 0.5f));
+    pu_text(s, x, y + 6 * dy, line, ts, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    pu_text(s, x, s->h - 14 * u, "HARBOR LOOP  4.1 KM  2 LAPS", ts, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
+    pu_text(s, x, s->h - 8 * u, "DEVELOPMENT TRACK, TEMPORARY ART", ts, C_DIM, C_SHADOW, PU_ALIGN_LEFT);
+    draw_items(g, s);
+}
+
+static void draw_results(pu_game_t *g, pu_surface_t *s)
+{
+    const int u = g->u;
+    const pu_race_t *r = g->race;
+    pu_shade(s, 0, 0, s->w, s->h, C_BG0);
+    pu_text(s, s->w / 2, 10 * u, "FINISH", 3 * u, C_AMBER, C_ACCENT, PU_ALIGN_CENTER);
+    char line[40], t[16];
+    int x = 14 * u, y = s->h / 2 - 14 * u, dy = 11 * u;
+    pu_hud_time(t, sizeof t, r->race_t);
+    snprintf(line, sizeof line, "TOTAL     %s", t);
+    pu_text(s, x, y, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    pu_hud_time(t, sizeof t, r->best_lap);
+    snprintf(line, sizeof line, "BEST LAP  %s", t);
+    pu_text(s, x, y + dy, line, u, C_CYAN, C_SHADOW, PU_ALIGN_LEFT);
+    snprintf(line, sizeof line, "TOP SPEED %d %s", (int)((g->settings.units_mph ? r->top_speed * 0.621371f : r->top_speed) + 0.5f),
+             g->settings.units_mph ? "MPH" : "KM/H");
+    pu_text(s, x, y + 2 * dy, line, u, C_TEXT, C_SHADOW, PU_ALIGN_LEFT);
+    snprintf(line, sizeof line, "HITS      %lu", (unsigned long)r->collisions);
+    pu_text(s, x, y + 3 * dy, line, u, r->collisions ? C_AMBER : C_GREEN, C_SHADOW, PU_ALIGN_LEFT);
+    draw_items(g, s);
+}
+
+static void draw_race(pu_game_t *g, pu_surface_t *s)
+{
+    const int u = g->u;
+    if (!g->race || !g->ren) {
+        pu_fill(s, C_BG0);
+        return;
+    }
+    pu_render_band(g->ren, s, g->race);
+    pu_hud_cfg_t hc;
+    memset(&hc, 0, sizeof hc);
+    hc.u = u;
+    hc.mph = g->settings.units_mph;
+    if (g->msg[0] && (int32_t)(g->msg_until - now_ms(g)) > 0) {
+        hc.message = g->msg;
+        hc.message_color = g->msg_color;
+    }
+    rect_t pb = pause_button(g);
+    hc.pause_x = pb.x;
+    hc.pause_y = pb.y;
+    hc.pause_w = pb.w;
+    hc.pause_h = pb.h;
+    if (!g->results) pu_hud_draw(s, g->race, &hc);
+    if (g->results) {
+        draw_results(g, s);
+    } else if (g->paused) {
+        pu_shade(s, 0, 0, s->w, s->h, C_BG0);
+        pu_text(s, s->w / 2, s->h / 2 - 50 * u, "PAUSED", 2 * u, C_TEXT, C_ACCENT, PU_ALIGN_CENTER);
+        draw_items(g, s);
+    }
+}
+
 static void draw_overlay(pu_game_t *g, pu_surface_t *s)
 {
     const int u = g->u;
@@ -749,6 +1026,8 @@ static void draw(pu_game_t *g, pu_surface_t *s)
     case PU_ST_CAREER: draw_career(g, s); break;
     case PU_ST_CONTROLS: draw_controls(g, s); break;
     case PU_ST_INPUT_TEST: draw_input_test(g, s); break;
+    case PU_ST_TEST_SETUP: draw_test_setup(g, s); break;
+    case PU_ST_RACE: draw_race(g, s); break;
     default: pu_fill(s, C_BG0); break;
     }
     if (g->toast[0] && (int32_t)(g->toast_until - now_ms(g)) > 0) {
@@ -788,7 +1067,17 @@ pu_game_t *pu_game_create(const pu_platform_t *plat, const pu_game_cfg_t *cfg)
     g->sh = 240;
     g->u = 2;
     g->state = PU_ST_BOOT;
+    g->td.model = PU_MODEL_CHRONOS_D88;
+    g->td.condition = 0.65f;
+    g->td.nos_kit = true;
+    g->td.traffic = true;
+    g->td.seed = 1;
     load_all(g);
+    if (g->has_career) {
+        const pu_owned_car_t *c = &g->career.cars[g->career.current_car];
+        g->td.model = PU_CLAMP((int)c->model, 0, PU_MODEL_COUNT - 1);
+        g->td.condition = PU_CLAMP((float)c->condition / 100.0f, 0.0f, 1.0f);
+    }
     pu_logf(plat, "pocket underground: ready, %lu B in %lu blocks", (unsigned long)g->mem.live_bytes,
             (unsigned long)g->mem.live_blocks);
     return g;
@@ -799,6 +1088,7 @@ void pu_game_destroy(pu_game_t *g)
     if (!g) return;
     if (g->settings_dirty) save_settings(g);
     if (g->career_dirty) save_career(g);
+    race_unload(g);
     pu_mem_free(&g->mem, g->work);
     pu_mem_free(&g->mem, g->tok);
     if (g->mem.live_blocks) pu_logf(g->plat, "pocket underground: %lu blocks still live", (unsigned long)g->mem.live_blocks);
@@ -806,20 +1096,21 @@ void pu_game_destroy(pu_game_t *g)
     p->release(p->user, g);
 }
 
-static void layout_for(pu_game_t *g, const pu_surface_t *s)
+static void layout_for(pu_game_t *g, int w, int h)
 {
-    g->sw = s->w;
-    g->sh = s->h;
-    int m = PU_MIN(s->w, s->h);
+    g->sw = w;
+    g->sh = h;
+    int m = PU_MIN(w, h);
     g->u = PU_MAX(1, m / 120);
     rect_t pb = pause_button(g);
     pu_input_set_pause_zone(&g->in, pb.x, pb.y, pb.w, pb.h);
 }
 
-bool pu_game_frame(pu_game_t *g, pu_surface_t *dst)
+bool pu_game_begin(pu_game_t *g, int w, int h)
 {
     uint32_t t = now_ms(g);
-    if (dst->w != g->sw || dst->h != g->sh || !g->started) layout_for(g, dst);
+    g->frame_t0 = t;
+    if (w != g->sw || h != g->sh || !g->started) layout_for(g, w, h);
     if (!g->started) {
         g->started = true;
         g->last_frame_ms = t;
@@ -828,6 +1119,7 @@ bool pu_game_frame(pu_game_t *g, pu_surface_t *dst)
     }
     uint32_t gap = t - g->last_frame_ms;
     g->last_frame_ms = t;
+    g->frame_gap = gap;
     g->acc += (float)gap / 1000.0f;
     int steps = 0;
     while (g->acc >= SIM_DT && steps < MAX_STEPS) {
@@ -844,13 +1136,32 @@ bool pu_game_frame(pu_game_t *g, pu_surface_t *dst)
         pu_input_update(&g->in, t);
         handle_events(g);
     }
-    draw(g, dst);
+    if (g->state == PU_ST_RACE && g->race && g->ren) pu_render_prepare(g->ren, g->race, w, h);
+    if (g->plat->engine) {
+        if (g->state == PU_ST_RACE && g->race && !g->paused && !g->results) {
+            const pu_race_t *r = g->race;
+            g->plat->engine(g->plat->user, PU_CLAMP(r->car.rpm / r->spec.redline_rpm, 0.0f, 1.0f),
+                            r->phase == PU_RACE_RUNNING && !r->brake_vis ? 1.0f : 0.0f);
+        } else {
+            g->plat->engine(g->plat->user, 0.0f, 0.0f);
+        }
+    }
+    return !g->exit_requested;
+}
 
+void pu_game_draw(pu_game_t *g, pu_surface_t *band)
+{
+    draw(g, band);
+}
+
+void pu_game_end(pu_game_t *g)
+{
     /* statistics over one second */
     uint32_t t1 = now_ms(g);
+    uint32_t gap = g->frame_gap;
     g->st.frames++;
     g->sec_frames++;
-    g->sec_work += t1 - t;
+    g->sec_work += t1 - g->frame_t0;
     g->sec_gap_sum += gap;
     if (gap > g->sec_max) g->sec_max = gap;
     if (t1 - g->sec_t0 >= 1000) {
@@ -865,13 +1176,26 @@ bool pu_game_frame(pu_game_t *g, pu_surface_t *dst)
         g->sec_gap_sum = 0;
         g->sec_max = 0;
     }
-    return !g->exit_requested;
+}
+
+bool pu_game_frame(pu_game_t *g, pu_surface_t *dst)
+{
+    bool go = pu_game_begin(g, dst->w, dst->h);
+    pu_game_draw(g, dst);
+    pu_game_end(g);
+    return go;
 }
 
 void pu_game_touch(pu_game_t *g, pu_touch_kind_t kind, int x, int y)
 {
     if (!g) return;
     pu_input_touch(&g->in, kind, x, y, now_ms(g));
+}
+
+void pu_game_touch_at(pu_game_t *g, pu_touch_kind_t kind, int x, int y, uint32_t t_ms)
+{
+    if (!g) return;
+    pu_input_touch(&g->in, kind, x, y, t_ms);
 }
 
 void pu_game_accel(pu_game_t *g, float ax, float ay, float az)
@@ -895,6 +1219,17 @@ bool pu_game_back(pu_game_t *g)
         g->paused = !g->paused;
         pu_input_set_mode(&g->in, g->paused ? PU_INPUT_MENU : PU_INPUT_RACE);
         return true;
+    case PU_ST_RACE:
+        if (g->results) {
+            enter(g, PU_ST_TITLE);
+            return true;
+        }
+        g->paused = !g->paused;
+        pu_input_set_mode(&g->in, g->paused ? PU_INPUT_MENU : PU_INPUT_RACE);
+        return true;
+    case PU_ST_TEST_SETUP:
+        enter(g, PU_ST_TITLE);
+        return true;
     default:
         enter(g, PU_ST_TITLE);
         return true;
@@ -904,7 +1239,7 @@ bool pu_game_back(pu_game_t *g)
 void pu_game_suspend(pu_game_t *g)
 {
     if (!g) return;
-    if (g->state == PU_ST_INPUT_TEST && !g->paused) {
+    if ((g->state == PU_ST_INPUT_TEST || (g->state == PU_ST_RACE && !g->results)) && !g->paused) {
         g->paused = true;
         pu_input_set_mode(&g->in, PU_INPUT_MENU);
     }
@@ -943,6 +1278,13 @@ void pu_game_debug_goto(pu_game_t *g, pu_state_t st)
     if (st == PU_ST_CAREER && !g->has_career) {
         pu_career_new(&g->career, 1);
         g->has_career = true;
+    }
+    if (st == PU_ST_RACE) {
+        if (g->state != PU_ST_RACE && !race_load(g)) return;
+        if (g->state == PU_ST_RACE) {
+            pu_race_restart(g->race);
+            return;
+        }
     }
     enter(g, st);
 }
